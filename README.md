@@ -4,7 +4,7 @@
 Le site est en service : <https://datacommune.fr>.
 
 [![Site](https://img.shields.io/badge/site-datacommune.fr-355b50)](https://datacommune.fr) [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-355b50)](LICENSE) [![CI API](https://github.com/DataCommune/datacommune/actions/workflows/ci-api.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/ci-api.yml) [![CI Data Contracts](https://github.com/DataCommune/datacommune/actions/workflows/ci-data-contracts.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/ci-data-contracts.yml) [![CI Frontend](https://github.com/DataCommune/datacommune/actions/workflows/ci-frontend.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/ci-frontend.yml)
-[![Docs Guard](https://github.com/DataCommune/datacommune/actions/workflows/docs-garde.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/docs-garde.yml) [![Secret Scan](https://github.com/DataCommune/datacommune/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/secret-scan.yml) [![Security Audit](https://github.com/DataCommune/datacommune/actions/workflows/security-audit.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/security-audit.yml) [![DCO](https://github.com/DataCommune/datacommune/actions/workflows/dco.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/dco.yml)
+[![Docs Guard](https://github.com/DataCommune/datacommune/actions/workflows/docs-garde.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/docs-garde.yml) [![Secret Scan](https://github.com/DataCommune/datacommune/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/secret-scan.yml) [![Security Audit](https://github.com/DataCommune/datacommune/actions/workflows/security-audit.yml/badge.svg)](https://github.com/DataCommune/datacommune/actions/workflows/security-audit.yml)
 
 ![La fiche de Nantes sur datacommune.fr : prix médians au mètre carré, tendance sur cinq ans, classe énergétique médiane, toutes les valeurs à l'échelle de la commune](docs/images/commune-desktop.png)
 
@@ -140,10 +140,9 @@ les jeux eux-mêmes. Les fixtures de test sont synthétiques ou anonymisées.
 
 ## Provenance
 
-Le code de ce dépôt reprend le commit `3394395a32e9a778c89930ad7544406da265163e` (branche `dev`, 10/09/2026) du
-dépôt d'origine du projet, non public, copié sans historique le 19/09/2026, puis retravaillé. Le dépôt public a été
-ouvert sans historique : son premier commit nomme le commit du dépôt de travail dont il est l'arbre.
-Les grandes étapes depuis la reprise, datées : [CHANGELOG.md](CHANGELOG.md).
+Le code de ce dépôt reprend le commit `3394395a32e9a778c89930ad7544406da265163e` (branche `dev`, 10/09/2026) du dépôt d'origine du projet, non
+public, copié sans historique le 19/09/2026, puis retravaillé. Le dépôt public a été ouvert sans historique : son premier commit nomme le commit
+du dépôt de travail dont il est l'arbre. Les grandes étapes depuis la reprise, datées : [CHANGELOG.md](CHANGELOG.md).
 
 ## Qui
 
