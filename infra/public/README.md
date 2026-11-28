@@ -1,6 +1,6 @@
 # Instance publique 44/85
 
-`https://datacommune.fr` (frontend) et `https://api.datacommune.fr` (API), servis par un conteneur dédié de l'hyperviseur (`datacommune-public`, le conteneur public) et exposés par un Tunnel Cloudflare : aucun port entrant. Les fichiers : `api/docker-compose.public.yml`, `api/Caddyfile.public`, `api/.env.public.example`, `frontend/Dockerfile`, et les scripts de ce dossier. C'est une sous-section de la procédure du projet (README racine, « Procédure locale »), pas une procédure à part.
+`https://datacommune.fr` (frontend) et `https://api.datacommune.fr` (API), servis par un conteneur dédié de l'hyperviseur (`datacommune-public`, le conteneur public) et exposés par un Tunnel Cloudflare : aucun port entrant. Les fichiers : `api/docker-compose.public.yml`, `api/Caddyfile.public`, `api/.env.public.example`, `frontend/Dockerfile`, et les scripts de ce dossier. C'est une sous-section de la procédure du projet (`docs/DEVELOPPEMENT.md`), pas une procédure à part.
 
 ```
 visiteur -> Cloudflare (TLS) -> cloudflared -> caddy:80 -> frontend:3000 (datacommune.fr)

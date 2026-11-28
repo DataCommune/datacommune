@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  Source of docs/images/partage.png (1280 x 640), the share image of the repository.
+  Rendered by scripts/captures-vitrine.mjs. Colours: the hero palette of the site
+  (frontend/src/app.css, --color-hero-*; frontend/src/lib/server/og/rendu.ts).
+  Figures tagged as in the README; check them with
+  python scripts/mesures-depot.py --verifier docs/images/partage.html
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>DataCommune</title>
+<style>
+@font-face { font-family: "Inter"; font-weight: 400 600; src: url("../../frontend/static/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 200 800; src: url("../../frontend/static/fonts/newsreader-latin.woff2") format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1280px; height: 640px; overflow: hidden; }
+body {
+  background: #1f3d33;
+  color: #f4f6f2;
+  font-family: "Inter", Arial, sans-serif;
+  position: relative;
+  padding: 72px 88px;
+}
+.anneau { position: absolute; border-radius: 50%; border: 1.5px dashed #798b82; opacity: .55; }
+.a1 { width: 760px; height: 760px; right: -220px; top: -60px; background: #27453c; border: none; opacity: 1; }
+.a2 { width: 1120px; height: 1120px; right: -400px; top: -240px; }
+.contenu { position: relative; }
+.marque { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 30px; }
+.carres { display: grid; grid-template-columns: 16px 16px; gap: 4px; }
+.carres span { width: 16px; height: 16px; background: #d8ecdb; }
+.carres span:last-child { background: #798b82; }
+h1 { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 54px; line-height: 1.08; margin-top: 44px; max-width: 1000px; }
+.phrase { font-size: 24px; line-height: 1.4; color: #cfd8d4; margin-top: 20px; max-width: 860px; }
+.chiffres { display: flex; gap: 0; margin-top: 40px; }
+.chiffre { padding: 0 40px; border-left: 1.5px solid #46645a; }
+.chiffre:first-child { padding-left: 0; border-left: none; }
+.valeur { font-family: "Newsreader", Georgia, serif; font-size: 44px; font-weight: 500; }
+.libelle { font-size: 19px; color: #a9bcb2; margin-top: 2px; }
+.pied { position: absolute; left: 88px; bottom: 40px; font-size: 21px; color: #cfd8d4; }
+</style>
+</head>
+<body>
+<div class="anneau a2"></div>
+<div class="anneau a1"></div>
+<div class="contenu">
+  <div class="marque"><span class="carres"><span></span><span></span><span></span><span></span></span>DataCommune</div>
+  <h1>Chaque chiffre avec sa source, chaque affirmation avec sa preuve</h1>
+  <p class="phrase">Les données publiques ouvertes d'une commune française, réunies et datées. Code ouvert, sous AGPL.</p>
+  <div class="chiffres">
+    <div class="chiffre"><div class="valeur"><!-- mesure:sources_servies -->40<!-- /mesure --></div><div class="libelle">jeux de données publics</div></div>
+    <div class="chiffre"><div class="valeur"><!-- mesure:modules_import -->23<!-- /mesure --></div><div class="libelle">imports contrôlés</div></div>
+    <div class="chiffre"><div class="valeur">+ <!-- mesure:tests_python -->5 900<!-- /mesure --></div><div class="libelle">tests Python</div></div>
+  </div>
+</div>
+<div class="pied">datacommune.fr · github.com/DataCommune/datacommune</div>
+</body>
+</html>

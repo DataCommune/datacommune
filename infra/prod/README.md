@@ -1,6 +1,6 @@
 # Serveur de production (phase 04.2)
 
-Serveur loué chez OVH (datacenter en France), qui sert `https://prod.datacommune.fr` et `https://api-prod.datacommune.fr` (préproduction), puis l'apex `datacommune.fr` et `api.datacommune.fr` après la publication (plan 04.2-05). Même modèle que l'instance publique du conteneur public (`infra/public/README.md`, qui reste la référence pour le modèle, la clé anonyme, l'IP du visiteur et le retour par le dump), sans hyperviseur ni `pct` : les scripts tournent sur le poste et joignent le serveur directement par ssh. C'est une sous-section de la procédure du projet (README racine, « Procédure locale »), pas une procédure à part.
+Serveur loué chez OVH (datacenter en France), qui sert `https://prod.datacommune.fr` et `https://api-prod.datacommune.fr` (préproduction), puis l'apex `datacommune.fr` et `api.datacommune.fr` après la publication (plan 04.2-05). Même modèle que l'instance publique du conteneur public (`infra/public/README.md`, qui reste la référence pour le modèle, la clé anonyme, l'IP du visiteur et le retour par le dump), sans hyperviseur ni `pct` : les scripts tournent sur le poste et joignent le serveur directement par ssh. C'est une sous-section de la procédure du projet (`docs/DEVELOPPEMENT.md`), pas une procédure à part.
 
 ```
 visiteur -> Cloudflare (TLS) -> cloudflared -> caddy:80 -> frontend:3000      (prod.datacommune.fr)

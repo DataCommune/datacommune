@@ -1,0 +1,72 @@
+name: Docs Guard
+
+# The figures and links of the public documents (VIT-05, D-08 of phase 4.13).
+# Every figure the README quotes is tagged and comes from
+# scripts/mesures-depot.py; this job fails the day a figure drifts above its
+# measure or below 90 % of it, or a link points to a missing file, a missing
+# heading or a path the public export leaves out (scripts/public-paths.sh).
+#
+# A workflow of its own on purpose: ci-data-contracts.yml skips a push that only
+# touches docs/ (`!docs/**`, kept and guarded by test_stabilisation_ci_gate.py),
+# and a push that only touches prose is exactly the one this guard must see.
+#
+# Runner: `ubuntu-24.04`, GitHub-hosted, like every workflow here (REPO-04); a
+# self-hosted label stays refused. No secret, read-only token, standard library
+# only: the image's Python runs the script; pytest is pinned for its tests.
+# Online links are never checked here (`--en-ligne` is a manual step).
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "scripts/mesures-depot.py"
+      - "scripts/tests/test_mesures_depot.py"
+      - "scripts/public-paths.sh"
+      - ".github/workflows/docs-garde.yml"
+  pull_request:
+    paths:
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "scripts/mesures-depot.py"
+      - "scripts/tests/test_mesures_depot.py"
+      - "scripts/public-paths.sh"
+      - ".github/workflows/docs-garde.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-garde-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  figures-and-links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      # The image's Python, never a downloaded interpreter.
+      UV_PYTHON_PREFERENCE: only-system
+    steps:
+      # The script reads `git ls-files` and HEAD only, never `git log`: the
+      # default shallow checkout is enough.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
+
+      - name: Tests of the guard
+        # Same pytest as api/backend/uv.lock.
+        run: uv run --no-project --with pytest==9.1.1 pytest scripts/tests/test_mesures_depot.py -q
+
+      - name: Tagged figures match the measure
+        # An unexpanded glob (no file yet) is reported `MESURES absent` and skipped.
+        run: uv run --no-project python scripts/mesures-depot.py --verifier README.md docs/*.md docs/recits/*.md
+
+      - name: Relative links are tracked, public and anchored
+        run: uv run --no-project python scripts/mesures-depot.py --liens README.md CONTRIBUTING.md CHANGELOG.md docs/*.md docs/recits/*.md

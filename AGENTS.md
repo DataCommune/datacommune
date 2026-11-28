@@ -7,8 +7,7 @@
   manque, hors couverture et panne.
 - Annoncer le résultat attendu et son contrôle avant un changement ; réutiliser les commandes du
   projet (`scripts/test-*.ps1`). Mesurer avant et après une optimisation, sur les mêmes entrées.
-- La procédure locale est unique : section « Procédure locale » du `README.md` ; ne pas en écrire
-  une deuxième.
+- La procédure locale est unique : `docs/DEVELOPPEMENT.md` ; ne pas en écrire une deuxième.
 - Tests web uniquement par Playwright, sans interface et en contexte isolé ; arrêter les
   ressources créées.
 - Secrets hors dépôt, `.env` et `*.local.env` ignorés. Aucune donnée réelle identifiante dans les

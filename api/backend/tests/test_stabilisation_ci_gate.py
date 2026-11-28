@@ -39,6 +39,18 @@ def _github_glob(pattern):
     return re.compile(out + r"\Z")
 
 
+def is_github_hosted_ubuntu(label):
+    """REPO-04: a GitHub-hosted Ubuntu image, never a self-hosted runner (once
+    the repository is public, any fork could run code on one through a pull
+    request). The image is pinned (`ubuntu-24.04`), not GitHub's moving
+    default, so a label list or anything naming `self-hosted` is refused."""
+    return (
+        isinstance(label, str)
+        and label.startswith("ubuntu-")
+        and "self-hosted" not in label
+    )
+
+
 def push_triggers(push, path):
     """Whether a push changing `path` runs the workflow: `paths` patterns apply
     in order, the last one matching decides, a `!` pattern excludes."""
@@ -61,11 +73,37 @@ def test_sources_trigger_their_postgis_gate(source):
     # still reaches the PostGIS gate on master.
     assert push_triggers(push, source)
     # REPO-04: no kept job may route back to the stopped homelab runner.
-    assert all(job["runs-on"] == "ubuntu-latest" for job in workflow["jobs"].values())
+    assert all(
+        is_github_hosted_ubuntu(job["runs-on"]) for job in workflow["jobs"].values()
+    )
     pull_request = workflow["on"]["pull_request"]
     assert any(fnmatchcase(source, p) for p in pull_request["paths"])
     assert "postgis-integration" in workflow["jobs"]
     assert "postgis-integration" in workflow["jobs"]["required-contracts"]["needs"]
+
+
+@pytest.mark.parametrize(
+    ("runs_on", "accepted"),
+    [
+        ("ubuntu-24.04", True),
+        ("self-hosted", False),
+        ("[self-hosted, linux]", False),
+        ("ubuntu-self-hosted", False),
+        ("windows-2025", False),
+    ],
+)
+def test_runner_rule_refuses_self_hosted_labels(runs_on, accepted):
+    # Parsed like a workflow, so a label list stays a list.
+    job = yaml.load(f"runs-on: {runs_on}", Loader=yaml.BaseLoader)
+    assert is_github_hosted_ubuntu(job["runs-on"]) is accepted
+
+
+def test_every_workflow_job_runs_on_a_pinned_hosted_ubuntu():
+    # REPO-04 for all workflows, not only this gate's: the image is pinned.
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        jobs = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        for name, job in jobs["jobs"].items():
+            assert job["runs-on"] == "ubuntu-24.04", (path.name, name)
 
 
 @pytest.mark.parametrize(
@@ -151,6 +189,62 @@ def test_required_gate_uses_real_process_exit(
     assert result.returncode == (1 if collect_only else expected), (
         result.stdout + result.stderr
     )
+
+
+ROLLBACK = "tests/integration/test_migration_100_rollback.py"
+NOT_RUN = (
+    "NOT_RUN test_migration_100_rollback: needs the private history, "
+    "run on the private CI"
+)
+
+
+@pytest.mark.parametrize(
+    ("repository", "public"),
+    [
+        ("DataCommune/datacommune", True),
+        ("AnythingLegalConsidered/app-datacommune", False),
+        ("someone/datacommune", False),
+        ("DataCommune/datacommune-fork", False),
+    ],
+)
+def test_rollback_test_runs_everywhere_but_the_public_repository(
+    tmp_path, repository, public
+):
+    # The rollback test archives the previously deployed SHA, which only the
+    # private history holds; the public export has one commit. It is never
+    # skipped (the gate above refuses skips): the public CI does not pass it
+    # to the harness and says so in one line, every other repository must.
+    workflow = yaml.load(WORKFLOW.read_text(), Loader=yaml.BaseLoader)
+    steps = workflow["jobs"]["postgis-integration"]["steps"]
+    step = next(s for s in steps if ROLLBACK in s.get("run", ""))
+    assert step["shell"] == "pwsh"
+    condition = "$env:GITHUB_REPOSITORY -eq 'DataCommune/datacommune'"
+    assert step["run"].count(condition) == 1
+    harness = tmp_path / "harness.ps1"
+    harness.write_text(
+        "param([Parameter(ValueFromRemainingArguments = $true)]"
+        "[string[]]$TestPaths)\n"
+        '$TestPaths | ForEach-Object { "PATH $_" }\n',
+        encoding="utf-8",
+    )
+    script = step["run"].replace(
+        "./scripts/run_contract_integration.ps1", f"& '{harness}'"
+    )
+    result = subprocess.run(
+        ["pwsh", "-NoProfile", "-NonInteractive", "-Command", script],
+        env=dict(os.environ, GITHUB_REPOSITORY=repository),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    passed = [line.removeprefix("PATH ") for line in lines if line.startswith("PATH ")]
+    listed = set(re.findall(r"tests/integration/\S+\.py", step["run"]))
+    assert (ROLLBACK in passed) is not public
+    assert (NOT_RUN in lines) is public
+    assert set(passed) == listed - ({ROLLBACK} if public else set())
+    assert len(passed) == len(set(passed))
 
 
 def test_wrapper_enforces_required_test_gate():

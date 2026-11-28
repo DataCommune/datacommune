@@ -12,9 +12,8 @@ les échanges sont en français, une issue ou une pull request en anglais est ac
 
 ## Installer et tester
 
-La procédure est unique : section « Procédure locale » du `README.md` (prérequis, environnement,
-commandes). Avant d'ouvrir une pull request, jouez au moins les suites touchées par votre
-modification :
+La procédure est unique : `docs/DEVELOPPEMENT.md` (prérequis, environnement, commandes). Avant
+d'ouvrir une pull request, jouez au moins les suites touchées par votre modification :
 
 - API : `scripts/test-backend.ps1` (lint, contrats, tests sans base) et, si vous touchez aux
   requêtes, `scripts/test-postgis.ps1` ;

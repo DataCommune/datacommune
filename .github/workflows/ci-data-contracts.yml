@@ -1,6 +1,6 @@
 name: CI Data Contracts
 
-# Runner: `ubuntu-latest`, GitHub-hosted. The private runner on the hypervisor is
+# Runner: `ubuntu-24.04`, GitHub-hosted. The private runner on the hypervisor is
 # stopped and is not coming back -- plan 01-07 ported every kept workflow off it
 # (REPO-04; D-13: the hypervisor is not the test machine). A runner you host yourself is
 # also what must never survive a repository going public: any fork could then
@@ -12,9 +12,11 @@ name: CI Data Contracts
 # `timeout-minutes` on every job plus the concurrency group below bound that
 # budget; D-15 (one active lot, no commit storms) is what makes it sufficient.
 #
-# `docker` and `pwsh` are preinstalled on `ubuntu-latest`, so the disposable
-# PostGIS harness runs the same command developers run locally. Returning to a
-# local runner is one `runs-on:` line.
+# `docker` and `pwsh` are preinstalled on `ubuntu-24.04`, so the disposable
+# PostGIS harness runs the same command developers run locally. The image is
+# pinned on purpose: GitHub's moving default label switched to Ubuntu 26.04,
+# which Playwright 1.58 does not support. Changing image is one `runs-on:`
+# line per job; a self-hosted label stays refused (REPO-04 guard).
 
 # Phase 43 (contrats semantiques & golden cases) gate: offline suites run
 # first (backend pytest + frontend vitest, no DB/network), then the
@@ -108,7 +110,7 @@ concurrency:
 
 jobs:
   resource-ownership:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -126,7 +128,7 @@ jobs:
           path: reports/reliability-lot0/
 
   offline-backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
@@ -161,7 +163,7 @@ jobs:
           DEBUG: "true"
 
   offline-frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
@@ -190,7 +192,7 @@ jobs:
   # refuses every live option itself. No `needs:` on purpose — this is a leak
   # gate, it must run even when another suite fails.
   audit-artifacts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -207,7 +209,7 @@ jobs:
 
   postgis-integration:
     needs: [resource-ownership, offline-backend, offline-frontend]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 45, not 30: this job provisions a disposable PostGIS container and replays
     # 46 integration files plus two golden SQL probes through it. Measured at
     # ~20 min locally; the extra margin covers a cold image pull on the runner.
@@ -241,9 +243,17 @@ jobs:
       # (2026-08-07 measurement: 9/14 corpus repetitions got a wrong ban_id):
       # the tiebreak lives in the SQL ORDER BY, only a real PostGIS can tie
       # word_similarity scores and break them on `rep`.
+      #
+      # test_migration_100_rollback.py archives the previously deployed SHA,
+      # which only the private history holds: the public repository is a
+      # one-commit export. There, and only there, it is left out of the list
+      # (never skipped: the harness gate refuses skips) and the log says so in
+      # one NOT_RUN line; every other repository still runs it. The paths stay
+      # one per line, in order: scripts/test-postgis.ps1 replays this list.
+      # Proof of both branches: tests/test_stabilisation_ci_gate.py.
       - shell: pwsh
         run: >-
-          ./scripts/run_contract_integration.ps1
+          $paths = -split '
           tests/integration/test_postgis_harness.py
           tests/integration/test_cadastre_makevalid.py
           tests/integration/test_recovery_partial_start.py
@@ -358,6 +368,11 @@ jobs:
           tests/integration/test_carte_parcelles_contract.py
           tests/integration/test_carte_fond_territoire.py
           tests/integration/test_carte_ventes_contract.py
+          ';
+          if ($env:GITHUB_REPOSITORY -eq 'DataCommune/datacommune') {
+          $paths = @($paths -notmatch '/test_migration_100_rollback\.py$');
+          Write-Host 'NOT_RUN test_migration_100_rollback: needs the private history, run on the private CI' };
+          ./scripts/run_contract_integration.ps1 @paths
       # Independently compare public DPE fields inside real PostgreSQL. Use a
       # separate disposable database because this probe owns its source table.
       - name: Verify documentary source comparison SQL
@@ -369,7 +384,7 @@ jobs:
 
   recovery-image:
     needs: [resource-ownership, offline-backend]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
@@ -377,7 +392,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       # test_l11_recovery_image.py refuses to restore with less than 10 GB free
-      # in its pytest tmp dir, and ubuntu-latest leaves 9.9-10.0 GB once the
+      # in its pytest tmp dir, and the hosted Ubuntu 24.04 leaves 9.9-10.0 GB once the
       # image is built: the job failed on that margin alone (runs 38248006422,
       # 38281713777, 39661032124, 39663854668). This job uses uv, docker and a
       # self-contained pwsh only, so the preinstalled .NET, Android, Haskell and
@@ -391,6 +406,7 @@ jobs:
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
+          # shellcheck disable=SC2016 # pwsh, not bash, expands this variable
           pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
       - run: uv sync --locked --group dev
@@ -433,7 +449,7 @@ jobs:
   required-contracts:
     if: ${{ always() }}
     needs: [resource-ownership, offline-backend, offline-frontend, audit-artifacts, postgis-integration, recovery-image]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require every contract job on this candidate

@@ -5,6 +5,108 @@ complet vit dans le suivi interne du projet (cadrage, bilans de la phase 1) et d
 `DataCommune-Analyse-Contexte/`.
 Une décision amendée le dit et garde sa date.
 
+## Dix décisions qui comptent
+
+Le registre complet suit, dans l'ordre où les décisions ont été prises. Ces dix-là disent le plus du projet.
+Chacune donne son contexte, les options pesées, la décision, sa conséquence, et l'entrée qui fait foi.
+
+### 1. Le code est ouvert, sous AGPL
+
+- **Contexte** : un site qui demande qu'on croie ses chiffres doit montrer comment il les calcule.
+- **Options** : code fermé ; licence permissive ; AGPL avec accord de cession des contributions ; AGPL avec DCO.
+- **Décision** : `AGPL-3.0-or-later`, contributions sous Developer Certificate of Origin (DCO), sans cession.
+- **Conséquence** : qui modifie le code et le sert en ligne publie ses changements. Le choix devient
+  irréversible dès la première contribution extérieure acceptée.
+- **Registre** : [D-136](#décisions-de-phase-5).
+
+### 2. Le dépôt porte le code, pas les données
+
+- **Contexte** : chaque source a sa licence, parfois avec des restrictions (DVF, les ventes immobilières).
+- **Options** : publier un extrait des données avec le code ; publier seulement le code qui les télécharge.
+- **Décision** : aucune donnée redistribuée ; les fixtures de test sont synthétiques ou anonymisées.
+- **Conséquence** : une instance importe ses données chez les producteurs. L'export public refuse une adresse ou
+  une vente réelle (`scripts/check-real-data.py`).
+- **Registre** : [README](../README.md#ce-que-contient-ce-dépôt).
+
+### 3. Cinq états pour une valeur
+
+- **Contexte** : un zéro mesuré et une zone non couverte étaient confondus
+  ([KI-D4](KNOWN-ISSUES.md#registre-données)).
+- **Options** : une valeur ou rien ; un drapeau « donnée manquante » ; des états distincts.
+- **Décision** : servi, zéro, manquant, hors couverture, panne. Seuls les deux premiers portent une valeur.
+- **Conséquence** : chaque route et chaque page dit pourquoi une valeur manque ; une absence n'est jamais un zéro.
+- **Registre** : [I-4](#invariants), [D-143](#décisions-de-phase-412) ; [METHODE.md](METHODE.md#4-les-cinq-états-dune-valeur).
+
+### 4. Pas d'estimation d'un bien
+
+- **Contexte** : le site montre des prix de vente ; un visiteur peut attendre qu'on lui dise ce que vaut un logement.
+- **Options** : un estimateur à partir des ventes voisines ; des repères de commune seulement.
+- **Décision** : des repères ; ni estimation, ni prix d'une vente isolée, ni note globale d'un lieu.
+- **Conséquence** : le site renonce à une fonction courante des sites immobiliers ; chaque chiffre affiché reste
+  vérifiable à sa source.
+- **Registre** : [METHODE.md](METHODE.md#5-ce-que-nous-refusons-de-conclure).
+
+### 5. Le DPE se lit au document, pas au logement
+
+- **Contexte** : un diagnostic de performance énergétique (DPE) est un document déclaré à une adresse, où vivent
+  souvent plusieurs logements. Le rattacher à un logement, c'est risquer de montrer le DPE du voisin.
+- **Options** : deviner le logement ; lister les documents déclarés à l'adresse.
+- **Décision** : « DPE déclarés à cette adresse », liste datée, aucun logement désigné.
+- **Conséquence** : le site ne dit jamais « ce logement est classé D ».
+- **Registre** : [I-1](#invariants), [DPE-01](#décisions-de-phase-4).
+
+### 6. Publier d'un seul bloc
+
+- **Contexte** : un import peut échouer à mi-chemin ; une table à moitié remplie donnerait des chiffres faux sans
+  avertissement.
+- **Options** : écrire dans la table servie ; écrire dans une table candidate, puis l'échanger.
+- **Décision** : table candidate, contrôles, échange inscrit au journal des publications. Un état que l'API ne
+  peut pas prouver cohérent répond 503, jamais un mélange de deux générations.
+- **Conséquence** : une panne se voit au lieu de se cacher dans un chiffre ; chaque restauration doit recaler le
+  journal ([récit](recits/restauration-et-garde-de-publication.md)).
+- **Registre** : [D-132](#décisions-de-phase-5), [I-7](#invariants).
+
+### 7. Hébergé par le mainteneur, hébergeable par chacun
+
+- **Contexte** : le projet n'a pas d'offre payante ([D-133](#décisions-de-phase-5)), et son code doit rester
+  utilisable par d'autres.
+- **Options** : plateforme gérée ; serveur loué ; machine personnelle, puis serveur acheté.
+- **Décision** : l'instance publique tourne chez le mainteneur, sur un hyperviseur personnel, puis sur un serveur
+  acheté. Aucun réglage de machine dans le dépôt : une autre instance se monte avec les mêmes scripts.
+- **Conséquence** : l'exploitation repose sur une personne, d'où des scripts qui refusent plutôt que de deviner
+  ([EXPLOITATION.md](EXPLOITATION.md)).
+- **Registre** : [cadrage](#décisions-de-cadrage), [D-130](#décisions-de-phase-42),
+  [D-131](#décisions-de-phase-5), [D-140](#décisions-de-phase-5).
+
+### 8. Un dépôt public sans historique
+
+- **Contexte** : le dépôt de travail porte le pilotage interne et des valeurs de machines, et son historique en
+  garde la trace.
+- **Options** : ouvrir le dépôt de travail ; réécrire son historique ; exporter un arbre propre.
+- **Décision** : deux dépôts. Le public part d'un export d'un seul commit et porte la vérité du code ; le privé en
+  est un sur-ensemble. Une commande vérifie que le code est le même des deux côtés.
+- **Conséquence** : l'historique d'avant l'ouverture n'est pas public ; rien n'est servi qui ne soit public.
+- **Registre** : [D-135](#décisions-de-phase-5).
+
+### 9. Une seule procédure
+
+- **Contexte** : la documentation de l'ancien dépôt était abondante et périmée.
+- **Options** : un guide par usage ; une procédure unique à laquelle tout renvoie.
+- **Décision** : une procédure locale ([DEVELOPPEMENT.md](DEVELOPPEMENT.md)), un script de déploiement de
+  l'instance publique, et une CI qui rejoue les commandes locales.
+- **Conséquence** : changer une commande, c'est changer un seul texte.
+- **Registre** : [cadrage](#décisions-de-cadrage), [D-10](#décisions-de-phase-1).
+
+### 10. Une preuve nomme sa commande et son commit
+
+- **Contexte** : des barres vertes ont déjà caché des défauts, trouvés ensuite par une personne
+  ([KI-A1](KNOWN-ISSUES.md#registre-acceptation)).
+- **Options** : « les tests passent » ; une preuve qui nomme la commande, le commit examiné (SHA) et ce qu'elle
+  couvre.
+- **Décision** : une preuve nomme sa commande, son commit et son registre : code, données, déploiement ou parcours.
+- **Conséquence** : un contrôle local ne prouve pas un déploiement ; un « corrigé » dit où il l'est.
+- **Registre** : [I-8](#invariants), [D-11](#décisions-de-phase-1).
+
 ## Décisions de cadrage
 
 Source : suivi interne (Key Decisions).
@@ -257,6 +359,8 @@ Tous datés du **2026-09-20**.
 | Commits sur `master` autorisés | Dépôt à branche unique en phase 1 ; en pratique, branches de travail par session fusionnées dans `master` par l'orchestrateur, et branche `dev` prévue par D-130 amendée (2026-11-02) quand l'hyperviseur redeviendra banc de dev |
 | Une entrée gitleaks `[[allowlists]]` : un chemin, une règle, une valeur exacte, avec date, motif et **preuve** | Une allowlist large aveugle le scanner en silence |
 | Un test écarté sans ligne `KI-NN` n'a pas le droit d'exister | Un vert obtenu par désélection n'est pas un vert |
+
+Note du 27/11/2026 : image épinglée sur `ubuntu-24.04` le 27/11/2026 après le passage d'`ubuntu-latest` à Ubuntu 26.04, que Playwright 1.58 ne prend pas en charge. Le garde des workflows refuse toujours un runner auto-hébergé.
 
 ## Invariants
 

@@ -1,6 +1,6 @@
 name: CI Frontend
 
-# Runner: `ubuntu-latest`, GitHub-hosted. The private runner on the hypervisor is
+# Runner: `ubuntu-24.04`, GitHub-hosted. The private runner on the hypervisor is
 # stopped and is not coming back -- plan 01-07 ported every kept workflow off it
 # (REPO-04; D-13: the hypervisor is not the test machine). A runner you host yourself is
 # also what must never survive a repository going public: any fork could then
@@ -12,9 +12,11 @@ name: CI Frontend
 # `timeout-minutes` on every job plus the concurrency group below bound that
 # budget; D-15 (one active lot, no commit storms) is what makes it sufficient.
 #
-# `docker` and `pwsh` are preinstalled on `ubuntu-latest`, so the disposable
-# PostGIS harness runs the same command developers run locally. Returning to a
-# local runner is one `runs-on:` line.
+# `docker` and `pwsh` are preinstalled on `ubuntu-24.04`, so the disposable
+# PostGIS harness runs the same command developers run locally. The image is
+# pinned on purpose: GitHub's moving default label switched to Ubuntu 26.04,
+# which Playwright 1.58 does not support. Changing image is one `runs-on:`
+# line per job; a self-hosted label stays refused (REPO-04 guard).
 
 on:
   push:
@@ -55,11 +57,11 @@ jobs:
     # The JOB-level `ci-frontend-e2e-serial` group that used to sit here was a
     # property of the removed runner, not of the suite: the CI box ran 3 runner
     # instances on ONE machine, so two runs of the same commit fought over the
-    # port 5173 that playwright.config.ts hardcodes. Each `ubuntu-latest` job
+    # port 5173 that playwright.config.ts hardcodes. Each GitHub-hosted job
     # gets its own VM, so that collision cannot occur and serialising the jobs
     # would only lengthen the queue. Restore the group before ever pointing this
     # workflow back at a shared runner.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Hard cap well under GitHub's 6h default: a hung browser download (apt mirror
     # outage, 2026-08-19) otherwise burns a full runner-day before being killed.
     timeout-minutes: 30
@@ -164,6 +166,7 @@ jobs:
           set -euo pipefail
           CRITICAL_SPECS=$(node -e "const manifest = JSON.parse(require('node:fs').readFileSync('e2e-manifest.json', 'utf8')); const specs = Object.entries(manifest.specs).filter(([, entry]) => entry.classification === 'critical').map(([name]) => 'tests/e2e/' + name); if (specs.length === 0) { console.error('no critical spec found'); process.exit(1); } console.log(specs.join(' '));")
           echo "Critical specs: ${CRITICAL_SPECS}"
+          # shellcheck disable=SC2086 # one argument per spec path, split on purpose
           npx playwright test ${CRITICAL_SPECS} --project=chromium --reporter=line
         env:
           VITE_API_URL: http://127.0.0.1:8000

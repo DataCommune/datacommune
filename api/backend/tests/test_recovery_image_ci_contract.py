@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from tests.integration.test_l11_recovery_image import ROOT, evidence_directory
-from tests.test_stabilisation_ci_gate import push_triggers
+from tests.test_stabilisation_ci_gate import is_github_hosted_ubuntu, push_triggers
 
 WORKFLOW = ROOT / ".github/workflows/ci-data-contracts.yml"
 IMAGE = "sha256:" + "a" * 64
@@ -42,8 +42,8 @@ def test_recovery_job_builds_candidate_before_disposable_test():
     document = workflow()
     job = document["jobs"]["recovery-image"]
     # Hosted runner since plan 01-07 (REPO-04): `docker` is preinstalled on
-    # `ubuntu-latest`, so the image build below needs no self-hosted box.
-    assert job["runs-on"] == "ubuntu-latest"
+    # the GitHub-hosted Ubuntu image, so the build below needs no self-hosted box.
+    assert is_github_hosted_ubuntu(job["runs-on"])
     assert "environment" not in job
     assert "if" not in job and "continue-on-error" not in job
     assert job["defaults"]["run"]["working-directory"] == "api/backend"

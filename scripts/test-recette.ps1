@@ -9,7 +9,7 @@
     Hors gate hermetique : ce rejeu n'est ni dans e2e-manifest.json ni dans
     test-all.ps1.
 
-    Prerequis (README, Procedure locale) :
+    Prerequis (docs/DEVELOPPEMENT.md) :
       - SHA de la phase deploye (`workbase-deploy.sh <sha>`, script prive) ;
       - cle publique de recette dans $env:PUBLIC_DC_API_KEY, tiree sur le
         poste et enregistree par `workbase-anon-key.sh` (script prive) ; sa
@@ -80,7 +80,7 @@ try {
     $key = [string]$env:PUBLIC_DC_API_KEY
     if ($key -notmatch '^dc_anon_[A-Za-z0-9_-]{43,128}$') {
         # Jamais la valeur : seulement le constat.
-        throw 'PUBLIC_DC_API_KEY doit contenir la cle dc_anon_ de la seance (voir README, Procedure locale)'
+        throw 'PUBLIC_DC_API_KEY doit contenir la cle dc_anon_ de la seance (voir docs/DEVELOPPEMENT.md)'
     }
 
     $env:DEV_API_PROXY_TARGET = $ApiTarget

@@ -9,7 +9,7 @@
     serveur par `handleFetch` (hooks.server.ts), tous deux vers l'API de la
     base de travail (DEV_API_PROXY_TARGET).
 
-    Prerequis (README, Procedure locale) :
+    Prerequis (docs/DEVELOPPEMENT.md) :
       - SHA de la phase deploye ; fenetre de l'API ouverte par
         `workbase-recette.sh up` (script prive de l'hyperviseur) ;
       - cle publique de la seance dans $env:PUBLIC_DC_API_KEY (tiree sur le
@@ -279,7 +279,7 @@ public static class DcRecetteJob {
         throw "ApiTarget doit etre http://<ipv4>:<port> : $ApiTarget"
     }
     if ([string]$env:PUBLIC_DC_API_KEY -notmatch '^dc_anon_[A-Za-z0-9_-]{43,128}$') {
-        throw 'PUBLIC_DC_API_KEY doit contenir la cle dc_anon_ de la seance (voir README, Procedure locale)'
+        throw 'PUBLIC_DC_API_KEY doit contenir la cle dc_anon_ de la seance (voir docs/DEVELOPPEMENT.md)'
     }
 
     # C43: every process started from here on lives in a job closed with this one.

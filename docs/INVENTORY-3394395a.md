@@ -332,7 +332,7 @@ Présents à `3394395a`, absents ici par décision : ils n'ont jamais été copi
 | Chemin | Type | Décision | Motif | SHA |
 |---|---|---|---|---|
 | docs/adr | non-transféré | retirer | 8 ADR de l'ancien dépôt : non transféré (D-01) ; les décisions en vigueur sont réécrites dans `docs/DECISIONS.md` | `3394395a` |
-| docs/ARCHITECTURE.md | non-transféré | retirer | Documentation d'architecture périmée : non transférée (D-01) | `3394395a` |
+| docs/ARCHITECTURE.md | docs | garder | Celle de l'ancien dépôt, périmée, n'a pas été transférée (`3394395a`, D-01). Page d'architecture écrite ici le 2026-11-27 pour un lecteur extérieur, sans rien reprendre de l'ancienne | `24c6b011` |
 | docs/database | non-transféré | retirer | Documentation de schéma générée : non transférée (D-01) | `3394395a` |
 | docs/etl-runbook.md | non-transféré | retirer | Runbook ETL de l'ancien hébergement : non transféré (D-01) | `3394395a` |
 | docs/preproduction-runbook.md | non-transféré | retirer | Runbook de préproduction : non transféré (D-01) | `3394395a` |
