@@ -64,7 +64,10 @@ jobs:
     runs-on: ubuntu-24.04
     # Hard cap well under GitHub's 6h default: a hung browser download (apt mirror
     # outage, 2026-08-19) otherwise burns a full runner-day before being killed.
-    timeout-minutes: 30
+    # 30 was too tight: on 2026-11-28 the Chromium gate alone took 23.5 min
+    # (1 231 tests, one worker) and the job was cancelled inside the
+    # cross-browser matrix with no test failed. 60 leaves room for both.
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: frontend
