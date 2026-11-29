@@ -533,6 +533,8 @@
 				{#if filtresActifs(filtres)}
 					<a class="bouton-secondaire" href="/communes">Effacer les filtres</a>
 				{/if}
+				<!-- Phase 4.14: prices, rents, fibre… are filtered on the search by criteria. -->
+				<a class="bouton-secondaire" href="/recherche">Plus de critères</a>
 			</div>
 		</form>
 		</details>

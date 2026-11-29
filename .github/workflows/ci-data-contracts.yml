@@ -329,6 +329,7 @@ jobs:
           tests/integration/test_commune_search_contract.py
           tests/integration/test_commune_list_population_contract.py
           tests/integration/test_commune_annuaire_contract.py
+          tests/integration/test_recherche_postgis.py
           tests/integration/test_commune_absences_http.py
           tests/integration/test_commune_comparison_contract.py
           tests/integration/test_commune_at_point.py

@@ -1242,6 +1242,144 @@
         "title": "AdresseRNB",
         "type": "object"
       },
+      "AmbiguiteServie": {
+        "additionalProperties": false,
+        "properties": {
+          "choix": {
+            "items": {
+              "$ref": "#/components/schemas/CommuneNommee"
+            },
+            "title": "Choix",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "texte": {
+            "title": "Texte",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "texte",
+          "choix"
+        ],
+        "title": "AmbiguiteServie",
+        "type": "object"
+      },
+      "AnalysePhrase": {
+        "additionalProperties": false,
+        "properties": {
+          "ambiguites": {
+            "items": {
+              "$ref": "#/components/schemas/AmbiguiteServie"
+            },
+            "title": "Ambiguites",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "comprise": {
+            "description": "entier, partiel ou rien.",
+            "title": "Comprise",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "criteres": {
+            "items": {
+              "$ref": "#/components/schemas/CritereLuServi"
+            },
+            "title": "Criteres",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "hypotheses": {
+            "description": "Lectures faites d'office et dites (homonyme, ancienne région).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Hypotheses",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nombre de communes demandé ; null sinon.",
+            "title": "Limite",
+            "x-source": "datacommune"
+          },
+          "non_compris": {
+            "items": {
+              "$ref": "#/components/schemas/NonComprisServi"
+            },
+            "title": "Non Compris",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "perimetre": {
+            "$ref": "#/components/schemas/PerimetreLu",
+            "x-source": "datacommune"
+          },
+          "propositions": {
+            "items": {
+              "$ref": "#/components/schemas/PropositionServie"
+            },
+            "title": "Propositions",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "renvoi_fiche": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommuneNommee"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Commune nommée seule : sa fiche répond mieux qu'une liste.",
+            "x-source": "datacommune"
+          },
+          "requete": {
+            "description": "Chaîne de requête de GET /v1/communes/recherche ; vide quand rien n'a été compris. Elle porte les critères, jamais la phrase.",
+            "title": "Requete",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "tri": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriServi"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ordre lu dans la phrase ; null sinon.",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "criteres",
+          "perimetre",
+          "tri",
+          "limite",
+          "non_compris",
+          "propositions",
+          "ambiguites",
+          "hypotheses",
+          "renvoi_fiche",
+          "comprise",
+          "requete"
+        ],
+        "title": "AnalysePhrase",
+        "type": "object"
+      },
       "AncrageDvfInconnu": {
         "additionalProperties": false,
         "properties": {
@@ -3281,6 +3419,39 @@
         "title": "CommuneListRow",
         "type": "object"
       },
+      "CommuneNommee": {
+        "additionalProperties": false,
+        "properties": {
+          "code_insee": {
+            "title": "Code Insee",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "departement": {
+            "title": "Departement",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "population": {
+            "title": "Population",
+            "type": "integer",
+            "x-source": "referentiel-communes"
+          }
+        },
+        "required": [
+          "code_insee",
+          "nom",
+          "departement",
+          "population"
+        ],
+        "title": "CommuneNommee",
+        "type": "object"
+      },
       "CommunePrincipale": {
         "description": "One of the most populated zones of the departement, linked to its page.",
         "properties": {
@@ -3394,6 +3565,69 @@
           "code_insee"
         ],
         "title": "CommuneRef",
+        "type": "object"
+      },
+      "CommuneTrouvee": {
+        "additionalProperties": false,
+        "properties": {
+          "code_insee": {
+            "title": "Code Insee",
+            "type": "string",
+            "x-source": "identite-territoriale"
+          },
+          "departement": {
+            "title": "Departement",
+            "type": "string",
+            "x-source": "identite-territoriale"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "x-source": "identite-territoriale"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population",
+            "x-source": "demographie"
+          },
+          "population_annee": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Annee",
+            "x-source": "demographie"
+          },
+          "valeurs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ValeurServie"
+            },
+            "description": "Valeur servie de chaque critère et de l'indicateur de tri.",
+            "title": "Valeurs",
+            "type": "object",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "code_insee",
+          "nom",
+          "departement",
+          "population",
+          "population_annee",
+          "valeurs"
+        ],
+        "title": "CommuneTrouvee",
         "type": "object"
       },
       "CommuneVoisine": {
@@ -3940,6 +4174,197 @@
           "cellules"
         ],
         "title": "CritereComparaison",
+        "type": "object"
+      },
+      "CritereLuServi": {
+        "additionalProperties": false,
+        "properties": {
+          "bornes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bornes",
+            "x-source": "datacommune"
+          },
+          "classes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classes",
+            "x-source": "datacommune"
+          },
+          "indicateur": {
+            "title": "Indicateur",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "par_defaut": {
+            "description": "Vrai quand une valeur par défaut a servi à le lire (D-06).",
+            "title": "Par Defaut",
+            "type": "boolean",
+            "x-source": "datacommune"
+          },
+          "parametre": {
+            "description": "Valeur canonique du paramètre f.",
+            "title": "Parametre",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "valeur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valeur",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "indicateur",
+          "op",
+          "parametre",
+          "libelle",
+          "par_defaut"
+        ],
+        "title": "CritereLuServi",
+        "type": "object"
+      },
+      "CritereServi": {
+        "additionalProperties": false,
+        "properties": {
+          "bornes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bornes incluses [bas, haut] de between ; null sinon.",
+            "title": "Bornes",
+            "x-source": "datacommune"
+          },
+          "classes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Classes retenues de in ; null sinon.",
+            "title": "Classes",
+            "x-source": "datacommune"
+          },
+          "indicateur": {
+            "description": "Clé de la liste blanche.",
+            "title": "Indicateur",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "libelle": {
+            "description": "Le critère dit en français.",
+            "title": "Libelle",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "op": {
+            "description": "lt, lte, gt, gte, between ou in.",
+            "title": "Op",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "parametre": {
+            "description": "Valeur canonique du paramètre f.",
+            "title": "Parametre",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "plage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Plage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plus petite et plus grande valeur servie du critère dans le périmètre ; null pour une classe ou sans aucune valeur servie.",
+            "x-source": "datacommune"
+          },
+          "source": {
+            "description": "Clé du jeu de données qui sert la valeur.",
+            "title": "Source",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "unite": {
+            "description": "Unité affichée de la valeur (vide : sans unité).",
+            "title": "Unite",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "valeur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seuil (lt, lte, gt, gte) ; null sinon.",
+            "title": "Valeur",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "indicateur",
+          "op",
+          "parametre",
+          "libelle",
+          "unite",
+          "source"
+        ],
+        "title": "CritereServi",
         "type": "object"
       },
       "CriteresAppliques": {
@@ -8106,6 +8531,54 @@
         "title": "EtlRunRow",
         "type": "object"
       },
+      "Exclues": {
+        "additionalProperties": false,
+        "properties": {
+          "hors_couverture": {
+            "description": "Détail des communes hors couverture : motif et départements.",
+            "items": {
+              "$ref": "#/components/schemas/HorsCouverture"
+            },
+            "title": "Hors Couverture",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "par_critere": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "propertyNames": {
+                "enum": [
+                  "out_of_coverage",
+                  "insufficient_sample",
+                  "not_available",
+                  "not_reported",
+                  "zero_denominator"
+                ]
+              },
+              "type": "object"
+            },
+            "description": "Par indicateur, nombre de communes sans valeur, par état d'absence de la fiche ; une commune sans valeur sur deux critères compte dans chacun.",
+            "title": "Par Critere",
+            "type": "object",
+            "x-source": "datacommune"
+          },
+          "total": {
+            "description": "Communes du périmètre sans valeur pour au moins un critère (ou pour l'indicateur de tri), comptées une fois.",
+            "title": "Total",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "total",
+          "par_critere",
+          "hors_couverture"
+        ],
+        "title": "Exclues",
+        "type": "object"
+      },
       "ExpositionArgiles": {
         "description": "RGA clay shrink-swell exposure level.",
         "properties": {
@@ -8788,6 +9261,43 @@
         "title": "HeritageCommune",
         "type": "object"
       },
+      "HorsCouverture": {
+        "additionalProperties": false,
+        "properties": {
+          "communes": {
+            "title": "Communes",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "departements": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Departements",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "indicateur": {
+            "title": "Indicateur",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "motif": {
+            "description": "Clé D-24 (source_sans_couverture…).",
+            "title": "Motif",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "indicateur",
+          "motif",
+          "departements",
+          "communes"
+        ],
+        "title": "HorsCouverture",
+        "type": "object"
+      },
       "IdentiteAdresse": {
         "description": "Identity of one BAN key, without coordinate.\n\n``etat=indeterminee``: several BAN rows carry the key and disagree; no\nrow is chosen, the fields they do not share stay null.",
         "properties": {
@@ -8966,6 +9476,35 @@
           "valeur"
         ],
         "title": "IndicateurNombre",
+        "type": "object"
+      },
+      "IndicateurServi": {
+        "additionalProperties": false,
+        "description": "Name and unit of an indicator, as the page and the agent word it.",
+        "properties": {
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "unite": {
+            "description": "Unité affichée (vide : sans unité).",
+            "title": "Unite",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "nom",
+          "unite",
+          "source"
+        ],
+        "title": "IndicateurServi",
         "type": "object"
       },
       "IndicateursDpe": {
@@ -9655,6 +10194,28 @@
         "title": "MinimisationVente",
         "type": "object"
       },
+      "NonComprisServi": {
+        "additionalProperties": false,
+        "properties": {
+          "raison": {
+            "title": "Raison",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "texte": {
+            "description": "Les mots de la phrase, normalisés.",
+            "title": "Texte",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "texte",
+          "raison"
+        ],
+        "title": "NonComprisServi",
+        "type": "object"
+      },
       "OutOfCoverageReason": {
         "description": "Why a dataset is « hors couverture » (D-24).\n\nA reason qualifies the existing ``out_of_coverage`` state; it is never a\nfifth state. Order of precedence when several apply: the order below.",
         "enum": [
@@ -9900,6 +10461,69 @@
         "title": "PasswordChange",
         "type": "object"
       },
+      "Perimetre": {
+        "additionalProperties": false,
+        "properties": {
+          "communes": {
+            "description": "Communes du périmètre avant tout critère.",
+            "title": "Communes",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "departements": {
+            "description": "Départements servis du périmètre.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Departements",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "departements_hors_couverture": {
+            "description": "Départements demandés où la synthèse communale n'est pas servie.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Departements Hors Couverture",
+            "type": "array",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "communes",
+          "departements",
+          "departements_hors_couverture"
+        ],
+        "title": "Perimetre",
+        "type": "object"
+      },
+      "PerimetreLu": {
+        "additionalProperties": false,
+        "properties": {
+          "departements": {
+            "items": {
+              "$ref": "#/components/schemas/TerritoireLu"
+            },
+            "title": "Departements",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/TerritoireLu"
+            },
+            "title": "Regions",
+            "type": "array",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "departements",
+          "regions"
+        ],
+        "title": "PerimetreLu",
+        "type": "object"
+      },
       "PeriodeAppliquee": {
         "description": "Calendar years applied, counted back from the last imported DVF date.",
         "properties": {
@@ -9937,6 +10561,30 @@
           "annees"
         ],
         "title": "PeriodeAppliquee",
+        "type": "object"
+      },
+      "Plage": {
+        "additionalProperties": false,
+        "description": "Lowest and highest value served in the scope, whatever the criteria.",
+        "properties": {
+          "max": {
+            "description": "Plus grande valeur servie dans le périmètre.",
+            "title": "Max",
+            "type": "number",
+            "x-source": "par-valeur"
+          },
+          "min": {
+            "description": "Plus petite valeur servie dans le périmètre.",
+            "title": "Min",
+            "type": "number",
+            "x-source": "par-valeur"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "Plage",
         "type": "object"
       },
       "PlotInfo": {
@@ -10624,6 +11272,35 @@
           }
         },
         "title": "ProfileUpdate",
+        "type": "object"
+      },
+      "PropositionServie": {
+        "additionalProperties": false,
+        "description": "A parameter the page may add in one gesture; never applied.",
+        "properties": {
+          "libelle": {
+            "title": "Libelle",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "parametre": {
+            "description": "Nom du paramètre de la recherche (f, dep).",
+            "title": "Parametre",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "valeur": {
+            "title": "Valeur",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "libelle",
+          "parametre",
+          "valeur"
+        ],
+        "title": "PropositionServie",
         "type": "object"
       },
       "ProprietesParcelle": {
@@ -11866,6 +12543,36 @@
         "title": "ReperesDocument",
         "type": "object"
       },
+      "ReponseApi_AnalysePhrase_": {
+        "properties": {
+          "donnees": {
+            "$ref": "#/components/schemas/AnalysePhrase",
+            "x-source": "datacommune"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaReponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "statut": {
+            "default": "ok",
+            "title": "Statut",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "donnees"
+        ],
+        "title": "ReponseApi[AnalysePhrase]",
+        "type": "object"
+      },
       "ReponseApi_CommunesAnnuaireResponse_": {
         "properties": {
           "donnees": {
@@ -12434,6 +13141,36 @@
           "donnees"
         ],
         "title": "ReponseApi[ResultatRNB]",
+        "type": "object"
+      },
+      "ReponseApi_ResultatRecherche_": {
+        "properties": {
+          "donnees": {
+            "$ref": "#/components/schemas/ResultatRecherche",
+            "x-source": "datacommune"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaReponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "statut": {
+            "default": "ok",
+            "title": "Statut",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "donnees"
+        ],
+        "title": "ReponseApi[ResultatRecherche]",
         "type": "object"
       },
       "ReponseApi_ResultatRisques_": {
@@ -18941,6 +19678,111 @@
         "title": "ResultatRNB",
         "type": "object"
       },
+      "ResultatRecherche": {
+        "additionalProperties": false,
+        "properties": {
+          "criteres": {
+            "items": {
+              "$ref": "#/components/schemas/CritereServi"
+            },
+            "title": "Criteres",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "ecartees": {
+            "description": "Communes qui ont toutes les valeurs mais ne satisfont pas un critère. total + exclues.total + ecartees = perimetre.communes.",
+            "title": "Ecartees",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "exclues": {
+            "$ref": "#/components/schemas/Exclues",
+            "x-source": "datacommune"
+          },
+          "fenetre_mediane_dvf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fenêtre des médianes DVF quand un critère de prix est lu.",
+            "title": "Fenetre Mediane Dvf",
+            "x-source": "datacommune"
+          },
+          "has_next": {
+            "title": "Has Next",
+            "type": "boolean",
+            "x-source": "datacommune"
+          },
+          "indicateurs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/IndicateurServi"
+            },
+            "description": "Nom et unité de chaque indicateur lu (critères, puis tri).",
+            "title": "Indicateurs",
+            "type": "object",
+            "x-source": "datacommune"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "par_page": {
+            "title": "Par Page",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "perimetre": {
+            "$ref": "#/components/schemas/Perimetre",
+            "x-source": "datacommune"
+          },
+          "requete": {
+            "description": "Chaîne de requête canonique des critères.",
+            "title": "Requete",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "resultats": {
+            "items": {
+              "$ref": "#/components/schemas/CommuneTrouvee"
+            },
+            "title": "Resultats",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "total": {
+            "description": "Communes qui satisfont tous les critères.",
+            "title": "Total",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "tri": {
+            "$ref": "#/components/schemas/TriServi",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "criteres",
+          "indicateurs",
+          "tri",
+          "resultats",
+          "total",
+          "page",
+          "par_page",
+          "has_next",
+          "perimetre",
+          "ecartees",
+          "exclues",
+          "requete",
+          "fenetre_mediane_dvf"
+        ],
+        "title": "ResultatRecherche",
+        "type": "object"
+      },
       "ResultatRechercheAdresse": {
         "description": "One search result: a numbered BAN address, or a street without number.\n\nA ``voie`` has neither ``numero`` nor ``ban_id``: an address page needs a\nnumber (D-107).",
         "properties": {
@@ -21176,6 +22018,27 @@
         "title": "TendancePrixType",
         "type": "object"
       },
+      "TerritoireLu": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string",
+            "x-source": "identite-territoriale"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "x-source": "identite-territoriale"
+          }
+        },
+        "required": [
+          "code",
+          "nom"
+        ],
+        "title": "TerritoireLu",
+        "type": "object"
+      },
       "TerritoireRecherche": {
         "description": "Territory named by the input (commune name or postal code).\n\nA postal code names a departement only: ``code_insee`` and ``nom`` stay\nnull, never guessed.",
         "properties": {
@@ -21459,6 +22322,41 @@
         "title": "ToggleAdminRequest",
         "type": "object"
       },
+      "TriServi": {
+        "additionalProperties": false,
+        "properties": {
+          "indicateur": {
+            "title": "Indicateur",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "par_defaut": {
+            "description": "Vrai quand le tri n'a pas été demandé (règle D-08).",
+            "title": "Par Defaut",
+            "type": "boolean",
+            "x-source": "datacommune"
+          },
+          "sens": {
+            "description": "asc ou desc.",
+            "title": "Sens",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "indicateur",
+          "sens",
+          "par_defaut",
+          "libelle"
+        ],
+        "title": "TriServi",
+        "type": "object"
+      },
       "TriggerEtlRequest": {
         "description": "Body for POST /admin/etl/{pipeline_name}/trigger.\n\nreason is mandatory for audit trail (min_length=10) — mirrors\nPhase 18 SyncSubscriptionRequest.",
         "properties": {
@@ -21664,6 +22562,55 @@
           "etat"
         ],
         "title": "ValeurLieu",
+        "type": "object"
+      },
+      "ValeurServie": {
+        "additionalProperties": false,
+        "description": "A value of the commune, exactly as its fiche serves it.",
+        "properties": {
+          "effectif": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ventes retenues derrière une médiane DVF ; omis sinon.",
+            "title": "Effectif",
+            "x-source": "par-valeur"
+          },
+          "millesime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Année de la valeur quand la source en donne une ; omis sinon.",
+            "title": "Millesime",
+            "x-source": "par-valeur"
+          },
+          "valeur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Valeur",
+            "x-source": "par-valeur"
+          }
+        },
+        "required": [
+          "valeur"
+        ],
+        "title": "ValeurServie",
         "type": "object"
       },
       "ValeurTheme": {
@@ -31191,6 +32138,219 @@
         "summary": "Comparaison de 2 à 4 communes",
         "tags": [
           "Commune"
+        ]
+      }
+    },
+    "/v1/communes/recherche": {
+      "get": {
+        "description": "Communes qui satisfont tous les critères, avec les valeurs de leur fiche (/v1/commune). Critères : f=<indicateur>.<op>.<valeur>, répété jusqu'à 6 fois ; indicateurs : prix_maison, prix_appartement, prix_m2, ventes, loyer_appartement, loyer_maison, population, densite, revenu_median, pauvrete, taxe_fonciere, teom, taxe_residence_secondaire, zone_abc, vacance, fibre, passoires, dpe_median, annee_construction ; op : lt, lte, gt, gte, between (a..b, bornes incluses) pour un nombre, in (classes séparées par des virgules) pour zone_abc et dpe_median. Une commune sans valeur pour un critère ou pour l'indicateur de tri n'est jamais listée ni lue comme zéro : elle est comptée dans exclues, par critère et par état. Les arrondissements de Paris, Lyon et Marseille ne sont pas listés. Tout paramètre inconnu ou hors liste est refusé (422) ; une indisponibilité est un 503 avec Retry-After, jamais une liste vide.",
+        "operationId": "rechercher_communes_v1_communes_recherche_get",
+        "parameters": [
+          {
+            "description": "Critère <indicateur>.<op>.<valeur>, 0 à 6 fois.",
+            "in": "query",
+            "name": "f",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Critère <indicateur>.<op>.<valeur>, 0 à 6 fois.",
+              "title": "F"
+            }
+          },
+          {
+            "description": "Code de département, 12 au plus (union avec region).",
+            "in": "query",
+            "name": "dep",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code de département, 12 au plus (union avec region).",
+              "title": "Dep"
+            }
+          },
+          {
+            "description": "Code INSEE de région, 3 au plus.",
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code INSEE de région, 3 au plus.",
+              "title": "Region"
+            }
+          },
+          {
+            "description": "<indicateur>.<asc|desc> ; défaut : premier critère numérique (croissant sous un plafond, décroissant sur un plancher), sinon population décroissante. Égalités départagées par code INSEE.",
+            "in": "query",
+            "name": "tri",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "<indicateur>.<asc|desc> ; défaut : premier critère numérique (croissant sous un plafond, décroissant sur un plancher), sinon population décroissante. Égalités départagées par code INSEE.",
+              "title": "Tri"
+            }
+          },
+          {
+            "description": "Page, de 1 à 1000.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Page, de 1 à 1000.",
+              "title": "Page"
+            }
+          },
+          {
+            "description": "Lignes par page, de 1 à 100 (50).",
+            "in": "query",
+            "name": "par_page",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lignes par page, de 1 à 100 (50).",
+              "title": "Par Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseApi_ResultatRecherche_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Chercher des communes par critères",
+        "tags": [
+          "Recherche"
+        ]
+      }
+    },
+    "/v1/communes/recherche/analyse": {
+      "get": {
+        "description": "Lit une phrase française (q, 200 caractères au plus) en critères de GET /v1/communes/recherche, sans modèle de langage : règles et lexique. Rend ce qui a été compris (critères, périmètre, ordre), ce qui ne l'a pas été avec sa raison, des propositions jamais appliquées, les homonymes à choisir et la chaîne de requête des critères. Aucune donnée publiée n'est lue ; la phrase n'est ni gardée ni journalisée.",
+        "operationId": "analyser_phrase_v1_communes_recherche_analyse_get",
+        "parameters": [
+          {
+            "description": "La phrase, de 1 à 200 caractères.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "La phrase, de 1 à 200 caractères.",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseApi_AnalysePhrase_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Lire une phrase en critères de recherche",
+        "tags": [
+          "Recherche"
         ]
       }
     },

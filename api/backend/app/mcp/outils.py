@@ -1,4 +1,4 @@
-"""The six tools of the MCP server (D-07): /v1 replayed, values projected.
+"""The tools of the MCP server (D-07): /v1 replayed, values projected.
 
 Each tool replays one existing /v1 route through ``canal.lire_v1`` and projects
 its values with ``contrat.mesure``; nothing here reads data or computes a
@@ -8,8 +8,9 @@ never an empty result.
 
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Annotated, Any, Literal
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.requests import Request
@@ -53,6 +54,7 @@ from app.mcp.contrat import (
     source_du_catalogue,
     sources_des,
 )
+from app.recherche.criteres import INDICATEURS as INDICATEURS_RECHERCHE
 
 # Same syntax as the /v1 path parameter (app.adresse.router.BAN_ID_PATTERN).
 _CLE_BAN = Annotated[
@@ -851,6 +853,368 @@ async def lister_jeux_de_donnees(
     )
 
 
+# --- Search by criteria (phase 4.14, D-07) -------------------------------------
+
+# The whitelist of /v1/communes/recherche (app.recherche.criteres.INDICATEURS;
+# test_mcp_outils checks the two lists are the same).
+IndicateurRecherche = Literal[
+    "prix_maison",
+    "prix_appartement",
+    "prix_m2",
+    "ventes",
+    "loyer_appartement",
+    "loyer_maison",
+    "population",
+    "densite",
+    "revenu_median",
+    "pauvrete",
+    "taxe_fonciere",
+    "teom",
+    "taxe_residence_secondaire",
+    "zone_abc",
+    "vacance",
+    "fibre",
+    "passoires",
+    "dpe_median",
+    "annee_construction",
+]
+ClasseRecherche = Literal["Abis", "A", "B1", "B2", "C", "D", "E", "F", "G"]
+
+
+class CritereRecherche(_Entree):
+    indicateur: IndicateurRecherche = Field(
+        description=(
+            "prix_maison, prix_appartement, prix_m2 (toutes ventes) : prix médian "
+            "au m² sur 12 mois ; ventes : ventes de logements sur 12 mois ; "
+            "loyer_appartement, loyer_maison : loyer d'annonce prédit, €/m²/mois ; "
+            "population ; densite (hab./km²) ; revenu_median (€ par an et par "
+            "unité de consommation) ; pauvrete, taxe_fonciere (taux de taxe "
+            "foncière sur le bâti), teom, taxe_residence_secondaire, vacance "
+            "(logements vacants du parc privé), fibre (immeubles raccordables), "
+            "passoires (DPE F ou G) : en points de % ; zone_abc ; dpe_median "
+            "(classe médiane des DPE) ; annee_construction (médiane des logements "
+            "diagnostiqués)."
+        )
+    )
+    op: Literal["lt", "lte", "gt", "gte", "between", "in"] = Field(
+        description=(
+            "lt <, lte ≤, gt >, gte ≥ avec « valeur » ; between avec « bornes » "
+            "(incluses) ; in avec « classes », pour zone_abc et dpe_median seulement."
+        )
+    )
+    valeur: float | None = Field(default=None, description="Seuil de lt, lte, gt, gte.")
+    bornes: list[float] | None = Field(
+        default=None, min_length=2, max_length=2, description="[bas, haut] de between."
+    )
+    classes: list[ClasseRecherche] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=7,
+        description=(
+            "Classes de in : Abis, A, B1, B2, C (zone_abc) ; A à G (dpe_median)."
+        ),
+    )
+
+
+class TriRecherche(_Entree):
+    indicateur: IndicateurRecherche
+    sens: Literal["asc", "desc"]
+
+
+class EntreeRechercherCommunes(_Entree):
+    criteres: list[CritereRecherche] = Field(
+        default_factory=list,
+        max_length=6,
+        description="0 à 6 critères, tous satisfaits ; un par indicateur et par sens.",
+    )
+    departements: list[str] = Field(
+        default_factory=list,
+        max_length=12,
+        description="Codes de département (44, 2A, 974) ; toute la France si vide.",
+    )
+    regions: list[str] = Field(
+        default_factory=list,
+        max_length=3,
+        description="Codes INSEE de région (53 Bretagne, 11 Île-de-France…).",
+    )
+    tri: TriRecherche | None = Field(
+        default=None,
+        description=(
+            "Ordre des communes ; par défaut le premier critère chiffré (croissant "
+            "sous un plafond, décroissant au-dessus d'un plancher), sinon la "
+            "population décroissante."
+        ),
+    )
+    page: int = Field(default=1, ge=1, le=1000)
+    par_page: int = Field(default=20, ge=1, le=100)
+
+
+class PlageRecherche(BaseModel):
+    min: float
+    max: float
+
+
+class CritereRetenu(BaseModel):
+    indicateur: str
+    champ: str = Field(description="Identifiant fiche-fields de la valeur.")
+    libelle: str
+    parametre: str = Field(description="Critère tel que /v1/communes/recherche le lit.")
+    plage: PlageRecherche | None = Field(
+        default=None,
+        description=(
+            "Plus petite et plus grande valeur servie dans le périmètre : dit "
+            "pourquoi une liste est vide."
+        ),
+    )
+
+
+class TriRetenu(BaseModel):
+    indicateur: str
+    sens: Literal["asc", "desc"]
+    par_defaut: bool
+
+
+class CommuneRecherchee(BaseModel):
+    code_insee: str
+    nom: str
+    departement: str
+    mesures: list[Mesure] = Field(
+        description="Valeurs de la commune pour les critères et le tri, comme "
+        "lire_commune les rend."
+    )
+
+
+class ExclusionRecherche(BaseModel):
+    etat: EtatMcp
+    motif: MotifMcp
+    communes: int
+    departements: list[str] | None = None
+
+
+class ExcluesRecherche(BaseModel):
+    total: int = Field(
+        description="Communes du périmètre sans valeur pour un critère, comptées une "
+        "fois ; jamais listées, jamais lues comme zéro."
+    )
+    par_critere: dict[str, list[ExclusionRecherche]] = Field(
+        description="Par indicateur : combien de communes, dans quel état, pourquoi."
+    )
+
+
+class PerimetreRecherche(BaseModel):
+    communes: int = Field(description="Communes du périmètre avant tout critère.")
+    departements: list[str]
+    departements_hors_couverture: list[str]
+
+
+class SortieRechercherCommunes(_Sortie):
+    criteres: list[CritereRetenu]
+    tri: TriRetenu
+    communes: list[CommuneRecherchee]
+    total: int = Field(description="Communes qui satisfont tous les critères.")
+    page: int
+    par_page: int
+    page_suivante: bool
+    perimetre: PerimetreRecherche
+    hors_criteres: int = Field(
+        description="Communes qui ont toutes les valeurs sans satisfaire un critère. "
+        "total + exclues.total + hors_criteres = perimetre.communes."
+    )
+    exclues: ExcluesRecherche
+    sources: dict[str, SourceMcp] = Field(default_factory=dict)
+    ecartees: list[Ecartee] = Field(default_factory=list)
+
+
+def _nombre_de_critere(valeur: float) -> str:
+    """A threshold as /v1 reads it: no exponent, no trailing zeros (2000.0 -> 2000)."""
+    return format(Decimal(repr(valeur)).normalize(), "f")
+
+
+def _parametre_de_critere(critere: CritereRecherche) -> str:
+    if critere.op == "in":
+        if not critere.classes:
+            raise OutilError(f"{critere.indicateur} : « in » demande « classes ».")
+        return f"{critere.indicateur}.in.{','.join(critere.classes)}"
+    if critere.op == "between":
+        if not critere.bornes:
+            raise OutilError(f"{critere.indicateur} : « between » demande « bornes ».")
+        bas, haut = (_nombre_de_critere(b) for b in critere.bornes)
+        return f"{critere.indicateur}.between.{bas}..{haut}"
+    if critere.valeur is None:
+        raise OutilError(f"{critere.indicateur} : « {critere.op} » demande « valeur ».")
+    return f"{critere.indicateur}.{critere.op}.{_nombre_de_critere(critere.valeur)}"
+
+
+def _parametres_de_recherche(entree: EntreeRechercherCommunes) -> list[tuple[str, str]]:
+    params = [("f", _parametre_de_critere(c)) for c in entree.criteres]
+    params += [("dep", d) for d in entree.departements]
+    params += [("region", r) for r in entree.regions]
+    if entree.tri is not None:
+        params.append(("tri", f"{entree.tri.indicateur}.{entree.tri.sens}"))
+    params += [("page", str(entree.page)), ("par_page", str(entree.par_page))]
+    return params
+
+
+def _mesure_recherchee(
+    cle: str, champ: str, source: str, valeur: object, date: str | None
+) -> Mesure:
+    projetee = mesure(
+        champ=champ,
+        etat_v1="value",
+        valeur=valeur,
+        motif_v1=None,
+        source=source_du_catalogue(source),
+        date=date,
+        echelle="commune",
+    )
+    return projetee.model_copy(update={"cle": cle})
+
+
+def _mesures_recherchees(
+    commune: dict, fenetre: str | None
+) -> tuple[list[Mesure], list[Ecartee]]:
+    """The values of a listed commune; each one exists (the route never lists a gap)."""
+    mesures: list[Mesure] = []
+    ecartees: list[Ecartee] = []
+    for cle, valeur in commune["valeurs"].items():
+        definition = INDICATEURS_RECHERCHE[cle]
+        millesime = valeur.get("millesime")
+        date = fenetre if definition.source == "dvf" else millesime and str(millesime)
+        _ajouter(
+            mesures,
+            ecartees,
+            definition.field_id,
+            _mesure_recherchee,
+            cle,
+            definition.field_id,
+            definition.source,
+            valeur["valeur"],
+            date,
+        )
+        if definition.effectif and valeur.get("effectif") is not None:
+            champ = f"dvf.{definition.effectif}"
+            _ajouter(
+                mesures,
+                ecartees,
+                champ,
+                _mesure_recherchee,
+                f"{cle}.effectif",
+                champ,
+                "dvf",
+                valeur["effectif"],
+                fenetre,
+            )
+    if "population" not in commune["valeurs"] and commune.get("population"):
+        annee = commune.get("population_annee")
+        _ajouter(
+            mesures,
+            ecartees,
+            "demographie.population",
+            _mesure_recherchee,
+            "population",
+            "demographie.population",
+            "demographie",
+            commune["population"],
+            annee and str(annee),
+        )
+    return mesures, ecartees
+
+
+def _exclusions(cle: str, etats: dict, hors: list[dict]) -> list[ExclusionRecherche]:
+    """The excluded communes of one key, by state and reason (the D-143 mapping)."""
+    liste: list[ExclusionRecherche] = []
+    for etat_v1, communes in etats.items():
+        if etat_v1 != "out_of_coverage":
+            etat, _, motif, _ = projeter_etat(etat_v1, None, None, None)
+            liste.append(
+                ExclusionRecherche(
+                    etat=etat,
+                    motif=motif or MOTIF_RAISON_NON_DECLAREE,
+                    communes=communes,
+                )
+            )
+            continue
+        details = [h for h in hors if h["indicateur"] == cle]
+        for detail in details:
+            etat, _, motif, _ = projeter_etat(etat_v1, None, detail["motif"], None)
+            liste.append(
+                ExclusionRecherche(
+                    etat=etat,
+                    motif=motif or MOTIF_RAISON_NON_DECLAREE,
+                    communes=detail["communes"],
+                    departements=detail["departements"] or None,
+                )
+            )
+        reste = communes - sum(detail["communes"] for detail in details)
+        if reste > 0:
+            liste.append(
+                ExclusionRecherche(
+                    etat="hors_couverture", motif="non_precise", communes=reste
+                )
+            )
+    return liste
+
+
+async def rechercher_communes(
+    request: Request, entree: EntreeRechercherCommunes
+) -> SortieRechercherCommunes:
+    route = "/v1/communes/recherche"
+    donnees = _donnees(
+        # The criteria repeat ``f``: the query string is encoded here, in order.
+        await lire_v1(
+            request, f"{route}?{urlencode(_parametres_de_recherche(entree))}"
+        ),
+        route,
+    )
+    fenetre = donnees.get("fenetre_mediane_dvf")
+    communes: list[CommuneRecherchee] = []
+    ecartees: list[Ecartee] = []
+    for commune in donnees["resultats"]:
+        mesures, ecartees_commune = _mesures_recherchees(commune, fenetre)
+        ecartees.extend(ecartees_commune)
+        communes.append(
+            CommuneRecherchee(
+                code_insee=commune["code_insee"],
+                nom=commune["nom"],
+                departement=commune["departement"],
+                mesures=mesures,
+            )
+        )
+    exclues = donnees["exclues"]
+    return SortieRechercherCommunes(
+        criteres=[
+            CritereRetenu(
+                indicateur=c["indicateur"],
+                champ=INDICATEURS_RECHERCHE[c["indicateur"]].field_id,
+                libelle=c["libelle"],
+                parametre=c["parametre"],
+                plage=c.get("plage"),
+            )
+            for c in donnees["criteres"]
+        ],
+        tri=TriRetenu.model_validate(
+            {k: donnees["tri"][k] for k in ("indicateur", "sens", "par_defaut")}
+        ),
+        communes=communes,
+        total=donnees["total"],
+        page=donnees["page"],
+        par_page=donnees["par_page"],
+        page_suivante=donnees["has_next"],
+        perimetre=PerimetreRecherche.model_validate(donnees["perimetre"]),
+        hors_criteres=donnees["ecartees"],
+        exclues=ExcluesRecherche(
+            total=exclues["total"],
+            par_critere={
+                cle: _exclusions(cle, etats, exclues["hors_couverture"])
+                for cle, etats in exclues["par_critere"].items()
+                if etats
+            },
+        ),
+        sources=sources_des(m for c in communes for m in c.mesures),
+        ecartees=ecartees,
+    )
+
+
 # --- Registry -----------------------------------------------------------------
 
 
@@ -981,6 +1345,26 @@ OUTILS: dict[str, Outil] = {
             EntreeListerJeux,
             SortieListerJeux,
             lister_jeux_de_donnees,
+        ),
+        Outil(
+            "rechercher_communes",
+            "Rechercher des communes par critères",
+            "Liste les communes qui satisfont jusqu'à 6 critères chiffrés : prix "
+            "médian au m² (maisons, appartements, tous logements), ventes, loyers "
+            "d'annonce, population, densité, revenu médian, taux de pauvreté, de "
+            "taxe foncière, de TEOM ou de taxe d'habitation des résidences "
+            "secondaires, logements vacants, fibre, part de DPE F ou G, zone ABC, "
+            "classe DPE médiane, année de construction médiane ; périmètre par "
+            "départements ou régions. Les valeurs sont celles de lire_commune. Une "
+            "commune sans valeur pour un critère n'est jamais listée ni lue comme "
+            "zéro : « exclues » la compte, par critère, avec son état et son "
+            "motif. L'outil ne lit pas de phrase : traduire la demande en "
+            "critères et dire ce qui ne s'y traduit pas (distance, littoral, "
+            "calme, prix total d'un bien…). Arrondissements de Paris, Lyon, "
+            "Marseille non listés." + _COMMUN,
+            EntreeRechercherCommunes,
+            SortieRechercherCommunes,
+            rechercher_communes,
         ),
     )
 }

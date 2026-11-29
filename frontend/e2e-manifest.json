@@ -23,6 +23,7 @@
     "fiche-grid.spec.ts": { "classification": "critical" },
     "fiche-par-question.spec.ts": { "classification": "critical" },
     "forme-publique.spec.ts": { "classification": "critical" },
+    "recherche-criteres.spec.ts": { "classification": "critical" },
     "socle-partage.spec.ts": { "classification": "critical" },
     "revue-r02-comparer-messages-identiques.spec.ts": { "classification": "critical" },
     "revue-r20-reponse-inattendue.spec.ts": { "classification": "critical" },

@@ -1,0 +1,20 @@
+{
+  "description": "Held-out queries written and annotated after the analyser was fixed on corpus.json, played once without any change to the analyser (see resultats-temoin.md). Same format as corpus.json.",
+  "requetes": [
+    {"id": 101, "profil": "P", "texte": "je cherche une commune dans le Morbihan avec des maisons à moins de 2500€ le m2", "classe": "v1", "attendu": ["dep=56", "prix_maison<2500"]},
+    {"id": 102, "profil": "P", "texte": "appartements les moins chers de Gironde", "classe": "v1", "attendu": ["dep=33", "tri=prix_appartement:asc"]},
+    {"id": 103, "profil": "E", "texte": "communes de l'Isère de plus de 3 000 habitants avec un taux de pauvreté au dessus de 15%", "classe": "v1", "attendu": ["dep=38", "pauvrete>15", "population>3000"]},
+    {"id": 104, "profil": "P", "texte": "maisons entre 1 200 et 1 600 euros du m2 en normandie", "classe": "v1", "attendu": ["prix_maison=1200..1600", "region=28"]},
+    {"id": 105, "profil": "P", "texte": "loyer maison moins de 9€ dans la nièvre", "classe": "v1", "attendu": ["dep=58", "loyer_maison<9"]},
+    {"id": 106, "profil": "J", "texte": "les 15 communes avec la plus forte part de passoires thermiques", "classe": "v1", "attendu": ["limite=15", "tri=passoires:desc"]},
+    {"id": 107, "profil": "P", "texte": "commune avec plus de 95% de fibre pas loin de Rennes", "classe": "v1", "attendu": ["fibre>95", "rayon=35238:20"]},
+    {"id": 108, "profil": "P", "texte": "maison pas chère avec beaucoup de commerces", "classe": "partiel", "attendu": ["tri=prix_maison:asc"]},
+    {"id": 109, "profil": "E", "texte": "communes en zone B2 du 49", "classe": "v1", "attendu": ["dep=49", "zone_abc=B2"]},
+    {"id": 110, "profil": "P", "texte": "acheter un appart de 60m2 pour 180000€ à Angers", "classe": "hors"},
+    {"id": 111, "profil": "J", "texte": "communes où la taxe foncière dépasse 50 %", "classe": "v1", "attendu": ["taxe_fonciere>50"]},
+    {"id": 112, "profil": "P", "texte": "ville étudiante pas chère", "classe": "partiel", "attendu": ["tri=prix_m2:asc"]},
+    {"id": 113, "profil": "P", "texte": "village de moins de 1000 habitants dans les landes avec maison sous 1500 €/m²", "classe": "v1", "attendu": ["dep=40", "population<1000", "prix_maison<1500"]},
+    {"id": 114, "profil": "E", "texte": "communes avec un revenu médian inférieur à 18 000 € en occitanie", "classe": "v1", "attendu": ["region=76", "revenu_median<18000"]},
+    {"id": 115, "profil": "P", "texte": "les villes les plus denses de bretagne", "classe": "v1", "attendu": ["region=53", "tri=densite:desc"]}
+  ]
+}

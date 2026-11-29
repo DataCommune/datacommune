@@ -61,6 +61,7 @@ from app.permis.router import router as permis_router
 from app.rapport.partage import prechauffer_delinquance
 from app.rapport.router import rapport_router
 from app.rate_limit import RateLimitMiddleware
+from app.recherche.router import router as recherche_router
 from app.resolve.router import router as resolve_router
 from app.revenus.router import router as revenus_router
 from app.rnb.router import router as rnb_router
@@ -342,6 +343,7 @@ protected_router.include_router(
 protected_router.include_router(datasets_router)
 protected_router.include_router(scoring_router)
 protected_router.include_router(zone_router)
+protected_router.include_router(recherche_router)
 app.include_router(protected_router)
 
 # Admin routes — require_admin dependency (is_admin=True + 50 req/min per admin)

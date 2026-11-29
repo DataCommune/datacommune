@@ -75,6 +75,11 @@ EXCLUDED_ROUTES: dict[str, str] = {
         "est hébergée (04.7-10) ; jour d'import lu dans le journal, aucune table "
         "de source lue"
     ),
+    "/v1/communes/recherche/analyse": (
+        "lecture d'une phrase en critères (04.14-02) : seuls les noms, codes et "
+        "populations du référentiel geo_communes sont lus pour reconnaître un "
+        "lieu, aucune table de source lue, aucune valeur servie"
+    ),
     "/v1/communes/voisines": (
         "référentiel national geo_communes et geo_arrondissements (liens "
         "internes des fiches, audit SEO 2026-11-14), aucune table de source lue"

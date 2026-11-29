@@ -29,6 +29,7 @@ OUTILS_ATTENDUS = {
     "lire_commune",
     "comparer_communes",
     "lister_jeux_de_donnees",
+    "rechercher_communes",
 }
 INITIALIZE = {
     "jsonrpc": "2.0",
@@ -122,7 +123,7 @@ async def test_json_rpc_errors_and_notifications(ouverte):
     assert (await _post({"id": 4})).status_code == 400
 
 
-async def test_the_official_client_lists_seven_french_read_only_tools(ouverte):
+async def test_the_official_client_lists_eight_french_read_only_tools(ouverte):
     async with client_mcp() as session:
         outils = (await session.list_tools()).tools
         await session.send_ping()

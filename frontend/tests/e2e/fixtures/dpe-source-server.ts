@@ -87,10 +87,14 @@ let lifecycleDate = '2026-09-08';
 let lifecyclePresent = false;
 let configuredProxy: { status: number; body: unknown } | null = null;
 
+// A repeated parameter (the `f` criteria of the search by criteria, 04.14) keeps every value, in
+// order, joined by `|`: never the last one alone, which would hide a dropped or reordered criterion.
 function queryRecord(url: URL): Record<string, string> {
-	return Object.fromEntries(
-		[...url.searchParams.entries()].sort(([left], [right]) => left.localeCompare(right))
-	);
+	const record: Record<string, string> = {};
+	for (const name of [...new Set(url.searchParams.keys())].sort((left, right) => left.localeCompare(right))) {
+		record[name] = url.searchParams.getAll(name).join('|');
+	}
+	return record;
 }
 
 function sameQuery(left: Record<string, string>, right: Record<string, string>): boolean {

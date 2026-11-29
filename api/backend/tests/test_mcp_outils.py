@@ -504,3 +504,255 @@ async def test_a_value_published_by_arrondissement_says_so(monkeypatch, ouverte)
     ]
     assert (loyer["etat"], loyer["motif"]) == ("manquant", "publie_par_arrondissement")
     assert "valeur" not in loyer
+
+
+# --- Search by criteria (plan 04.14-05) ---------------------------------------
+
+
+def _recherche_servie(**surcharge):
+    """A served answer of /v1/communes/recherche: one Vendée commune listed,
+    one under the sample threshold counted, never listed."""
+    from app.recherche.schemas import ResultatRecherche
+
+    donnees = {
+        "criteres": [
+            {
+                "indicateur": "prix_maison",
+                "op": "lt",
+                "valeur": 2000,
+                "parametre": "prix_maison.lt.2000",
+                "libelle": "Prix médian des maisons inférieur à 2 000 €/m²",
+                "unite": "€/m²",
+                "source": "dvf",
+                "plage": {"min": 847, "max": 4615},
+            }
+        ],
+        "indicateurs": {
+            "prix_maison": {
+                "nom": "prix médian des maisons",
+                "unite": "€/m²",
+                "source": "dvf",
+            }
+        },
+        "tri": {
+            "indicateur": "prix_maison",
+            "sens": "asc",
+            "par_defaut": True,
+            "libelle": "Trié par prix médian des maisons, ordre croissant",
+        },
+        "resultats": [
+            {
+                "code_insee": "85092",
+                "nom": "Fontenay-le-Comte",
+                "departement": "85",
+                "population": 13806,
+                "population_annee": 2022,
+                "valeurs": {"prix_maison": {"valeur": 1296, "effectif": 42}},
+            }
+        ],
+        "total": 1,
+        "page": 1,
+        "par_page": 20,
+        "has_next": False,
+        "perimetre": {
+            "communes": 3,
+            "departements": ["85"],
+            "departements_hors_couverture": [],
+        },
+        "ecartees": 1,
+        "exclues": {
+            "total": 1,
+            "par_critere": {"prix_maison": {"insufficient_sample": 1}},
+            "hors_couverture": [],
+        },
+        "requete": "f=prix_maison.lt.2000&dep=85",
+        "fenetre_mediane_dvf": "2024-12-31 → 2025-12-31",
+    }
+    donnees.update(surcharge)
+    return ResultatRecherche.model_validate(donnees)
+
+
+@pytest.fixture
+def recherche_double(monkeypatch, ouverte):
+    from app.recherche import router as recherche_router
+
+    appels: list = []
+    reponse: dict = {"resultat": _recherche_servie()}
+
+    async def rechercher(_db, _scope, recherche):
+        appels.append(recherche)
+        return reponse["resultat"]
+
+    monkeypatch.setattr(recherche_router, "rechercher", rechercher)
+    return appels, reponse
+
+
+async def test_rechercher_communes_lists_measures_and_counts_the_excluded(
+    recherche_double,
+):
+    appels, _ = recherche_double
+
+    resultat = await _appeler(
+        "rechercher_communes",
+        {
+            "criteres": [{"indicateur": "prix_maison", "op": "lt", "valeur": 2000}],
+            "departements": ["85"],
+        },
+    )
+
+    assert resultat.isError is False, resultat.content
+    sortie = resultat.structuredContent
+    # The route received the same whitelisted criteria a page would send.
+    (recherche,) = appels
+    assert recherche.requete() == "f=prix_maison.lt.2000&dep=85&par_page=20"
+    (commune,) = sortie["communes"]
+    assert commune["code_insee"] == "85092"
+    prix = next(m for m in commune["mesures"] if m["cle"] == "prix_maison")
+    assert prix["etat"] == "servi"
+    assert prix["valeur"] == 1296
+    assert prix["source"] == "dvf"
+    assert prix["date"] == "2024-12-31 → 2025-12-31"
+    assert prix["echelle"] == "commune"
+    population = next(m for m in commune["mesures"] if m["cle"] == "population")
+    assert (population["valeur"], population["date"]) == (13806, "2022")
+    # The commune under the threshold is never listed: counted, with its reason.
+    assert sortie["exclues"] == {
+        "total": 1,
+        "par_critere": {
+            "prix_maison": [
+                {"etat": "manquant", "motif": "effectif_insuffisant", "communes": 1}
+            ]
+        },
+    }
+    assert (
+        sortie["total"] + sortie["exclues"]["total"] + sortie["hors_criteres"]
+        == (sortie["perimetre"]["communes"])
+    )
+    assert set(sortie["sources"]) == {"dvf", "demographie"}
+
+
+async def test_an_out_of_coverage_exclusion_keeps_its_reason(recherche_double):
+    _, reponse = recherche_double
+    reponse["resultat"] = _recherche_servie(
+        resultats=[],
+        total=0,
+        ecartees=0,
+        perimetre={
+            "communes": 725,
+            "departements": ["57"],
+            "departements_hors_couverture": [],
+        },
+        exclues={
+            "total": 725,
+            "par_critere": {"prix_maison": {"out_of_coverage": 725}},
+            "hors_couverture": [
+                {
+                    "indicateur": "prix_maison",
+                    "motif": "source_sans_couverture",
+                    "departements": ["57"],
+                    "communes": 725,
+                }
+            ],
+        },
+    )
+
+    resultat = await _appeler(
+        "rechercher_communes",
+        {
+            "criteres": [{"indicateur": "prix_maison", "op": "lt", "valeur": 2000}],
+            "departements": ["57"],
+        },
+    )
+
+    assert resultat.isError is False, resultat.content
+    sortie = resultat.structuredContent
+    assert sortie["communes"] == []
+    assert sortie["exclues"]["par_critere"]["prix_maison"] == [
+        {
+            "etat": "hors_couverture",
+            "motif": "source_sans_couverture",
+            "communes": 725,
+            "departements": ["57"],
+        }
+    ]
+
+
+async def test_a_measured_zero_of_a_listed_commune_is_zero(recherche_double):
+    _, reponse = recherche_double
+    reponse["resultat"] = _recherche_servie(
+        criteres=[],
+        indicateurs={
+            "passoires": {
+                "nom": "part des DPE classés F ou G",
+                "unite": "%",
+                "source": "dpe",
+            }
+        },
+        resultats=[
+            {
+                "code_insee": "85001",
+                "nom": "L'Aiguillon-la-Presqu'île",
+                "departement": "85",
+                "population": 2808,
+                "population_annee": 2022,
+                "valeurs": {"passoires": {"valeur": 0.0}},
+            }
+        ],
+        exclues={"total": 0, "par_critere": {"passoires": {}}, "hors_couverture": []},
+    )
+
+    resultat = await _appeler(
+        "rechercher_communes",
+        {"criteres": [{"indicateur": "passoires", "op": "lte", "valeur": 0}]},
+    )
+
+    assert resultat.isError is False, resultat.content
+    (commune,) = resultat.structuredContent["communes"]
+    passoires = next(m for m in commune["mesures"] if m["cle"] == "passoires")
+    assert passoires["etat"] == "zero"
+    assert passoires["valeur"] == 0
+
+
+async def test_a_criterion_outside_the_plausible_range_is_a_tool_error(
+    recherche_double,
+):
+    appels, _ = recherche_double
+
+    resultat = await _appeler(
+        "rechercher_communes",
+        {"criteres": [{"indicateur": "population", "op": "gt", "valeur": -1}]},
+    )
+
+    assert resultat.isError is True
+    texte = resultat.content[0].text
+    assert "422" in texte
+    assert "f : " in texte
+    assert appels == []
+
+
+@pytest.mark.parametrize(
+    "critere",
+    [
+        {"indicateur": "nom_commune", "op": "lt", "valeur": 1},
+        {"indicateur": "prix_maison", "op": "eq", "valeur": 1},
+        {"indicateur": "prix_maison", "op": "lt"},
+        {"indicateur": "prix_maison", "op": "between", "bornes": [1]},
+        {"indicateur": "zone_abc", "op": "in", "classes": ["A';DROP"]},
+    ],
+)
+async def test_a_criterion_the_tool_cannot_state_is_refused(recherche_double, critere):
+    appels, _ = recherche_double
+
+    resultat = await _appeler("rechercher_communes", {"criteres": [critere]})
+
+    assert resultat.isError is True
+    assert appels == []
+
+
+def test_the_search_tool_knows_every_whitelisted_indicator():
+    from typing import get_args
+
+    from app.mcp.outils import IndicateurRecherche
+    from app.recherche.criteres import INDICATEURS
+
+    assert set(get_args(IndicateurRecherche)) == set(INDICATEURS)

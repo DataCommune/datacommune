@@ -209,6 +209,33 @@ async def commune_synthese_par_codes(
     return documents
 
 
+async def synthese_sous_barriere(
+    session: AsyncSession,
+    sources: Collection[str],
+    select: str,
+    params: dict,
+) -> RowMapping:
+    """The single row of *select*, behind the barrier of the commune synthesis.
+
+    For a read of ``v_commune_synthese`` that is not a lookup by code (the
+    search by criteria, plan 04.14-01): same readiness, same datasets, same
+    edges and same 503 as ``commune_synthese_par_codes``. *select* continues
+    the CTE list after ``readiness`` (it may start with ``, name AS (...)``)
+    and returns one row with ``r.ready`` from ``readiness r``.
+    """
+    if not sources:
+        raise ValueError("synthese_sous_barriere needs the hosted sources")
+    rows = await _read_behind_barrier(
+        session,
+        edges=_hosted_edges(sources),
+        select=select,
+        params=params,
+        datasets=[s for s in COMMUNE_SOURCES if s in sources],
+        unavailable="Synthèse communale temporairement indisponible.",
+    )
+    return rows[0]
+
+
 async def synthese_autre_maille(
     session: AsyncSession,
     codes: list[str],

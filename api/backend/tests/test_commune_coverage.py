@@ -357,6 +357,8 @@ def test_every_consumer_of_the_synthesis_imports_the_projection():
             # 04-03: landmark 4 of the address page, the commune median.
             str(Path("app/adresse/service.py")),
             str(Path("app/commune/router.py")),
+            # 04.14-01: the communes listed by the search by criteria.
+            str(Path("app/recherche/requete.py")),
             str(Path("app/resolve/multi.py")),
             str(Path("app/zone/router.py")),
         ]

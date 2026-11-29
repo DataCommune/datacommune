@@ -2469,6 +2469,13 @@ const PROPRIETAIRES_048 = {
 		'src/lib/components/adresse/carte/ParcelPanel.svelte',
 		// The list of the parcels of the view (04.10-08).
 		'src/lib/components/adresse/carte/ParcelList.svelte'
+	],
+	// The search of communes by criteria (phase 04.14), born after 04.8.
+	'04.14-04': [
+		'src/routes/(marketing)/recherche/+page.svelte',
+		'src/routes/(marketing)/recherche/Facettes.svelte',
+		'src/routes/(marketing)/recherche/Pastilles.svelte',
+		'src/routes/(marketing)/recherche/ResultatsCommunes.svelte'
 	]
 };
 

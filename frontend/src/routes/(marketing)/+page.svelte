@@ -159,7 +159,7 @@
 			<div class="acc-champ" bind:this={champ}>
 				<CommuneSearch variante="grand" surAplat prefillFromUrl sansDepartement />
 			</div>
-			<p class="hero-suite">Pas d’adresse en tête&nbsp;? <a href="/communes">Parcourez l’annuaire des communes</a></p>
+			<p class="hero-suite">Pas d’adresse en tête&nbsp;? <a href="/communes">Parcourez l’annuaire des communes</a> ou <a href="/recherche">cherchez-les par critères</a></p>
 			<div class="note-exemple pile" data-exemple>
 				{#each EXEMPLES_FICHES as e, i (e.id)}
 					<p class:cache={i !== choisi} inert={i !== choisi}>Autour du champ, un exemple réel&nbsp;: {e.adresse}, lu le {e.date}.</p>

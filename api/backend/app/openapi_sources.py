@@ -98,6 +98,7 @@ MODULE_SOURCES: dict[str, str] = {
     "app.health": DATACOMMUNE,
     "app.logements": DATACOMMUNE,
     "app.rapport": DATACOMMUNE,
+    "app.recherche": DATACOMMUNE,
     "app.resolve": DATACOMMUNE,
     "app.zone": DATACOMMUNE,
 }
@@ -389,6 +390,16 @@ PROPERTY_SOURCES: dict[str, str] = {
     ),
     **_props("ResultatMultiResolution", PAR_VALEUR, *_RESOLVED_BY_PATH, "datasets"),
     # -- communes and zones: identities read in geo_communes --
+    # -- search by criteria (app.recherche, 04.14): a listed value is read from
+    #    the source its indicator names (``indicateurs[cle].source``); the
+    #    communes are rows of the synthesis; a commune named in a sentence and
+    #    its homonyms come from geo_communes. Counts and labels: DataCommune.
+    **_props("ValeurServie", PAR_VALEUR, "valeur", "effectif", "millesime"),
+    **_props("Plage", PAR_VALEUR, "min", "max"),
+    **_props("CommuneTrouvee", IDENTITE_TERRITORIALE, *_REFERENTIAL_IDENTITY),
+    **_props("CommuneTrouvee", "demographie", *_SERVED_POPULATION),
+    **_props("CommuneNommee", REFERENTIEL, *_REFERENTIAL_IDENTITY, "population"),
+    **_props("TerritoireLu", IDENTITE_TERRITORIALE, "code", "nom"),
     **_props("CommuneAnnuaireRow", REFERENTIEL, *_REFERENTIAL_IDENTITY),
     **_props("CommuneAnnuaireRow", PAR_VALEUR, *_SERVED_POPULATION),
     **_props("CommuneListRow", REFERENTIEL, *_REFERENTIAL_IDENTITY),

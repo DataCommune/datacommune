@@ -359,6 +359,40 @@ Géorisques et l'IGN).
       complètes vertes, sans paragraphe sur `/developpeurs` ni inscription à un registre tant qu'un vrai assistant
       n'a pas été essayé à travers Cloudflare. La condition « publication après la bascule de la phase 5 » du
       ROADMAP est levée. Réponse d'Ianis : « Ouvrir sans annoncer ».
+  - **Huitième outil, 2026-11-29 (phase 4.14, à relire par Ianis avant l'ouverture de `/mcp`)** :
+    `rechercher_communes` (D-144) rejoue `/v1/communes/recherche` avec des critères structurés ; il ne lit pas de
+    phrase. Ses valeurs sont des `Mesure` aux cinq états ; les communes exclues sont comptées par critère, état et
+    motif, jamais listées.
+
+## Décisions de phase 4.14
+
+- **D-144 — Recherche de communes par critères, sans modèle** (cadrage et exécution du 2026-11-29,
+  consignés dans le suivi interne). Demande d'Ianis : interroger la base depuis le site « en
+  langage naturel notamment (sans forcément passer par un modèle d'IA) ». Ce qui est retenu :
+  - **Les critères sont l'état, la phrase n'est qu'un moyen de les remplir.** Une liste blanche figée de
+    dix-neuf indicateurs de `v_commune_synthese` (`app/recherche/criteres.py`) ; opérateurs d'une liste fermée,
+    valeurs numériques dans la plage plausible de `fiche-fields`, classes d'un vocabulaire fermé. Toute autre
+    entrée est un 422 qui nomme le paramètre ; aucune chaîne libre n'atteint le SQL. L'URL de la page porte les
+    critères (`f=`, `dep=`, `region=`, `tri=`), jamais la phrase.
+  - **Deux routes, une pure** : `GET /v1/communes/recherche/analyse?q=` lit une phrase par des règles et un
+    lexique (aucun modèle, aucune donnée publiée lue, seulement les noms du référentiel `geo_communes`) et rend les
+    critères, ce qui n'est pas compris avec sa raison, des propositions jamais appliquées et les homonymes à
+    choisir ; `GET /v1/communes/recherche` exécute des critères. L'outil MCP n'appelle que la seconde.
+  - **Les valeurs sont celles de la fiche** : même lecture sous la garde de publication, même projection
+    `apply_commune_coverage` ; une valeur listée qui ne satisfait pas son critère est un défaut qui échoue.
+  - **Exclues et comptées** : une commune sans valeur pour un critère (ou pour l'indicateur de tri) n'est jamais
+    listée ni lue comme zéro ; elle est comptée par critère sous l'état que sa fiche servirait, établi par la
+    règle unique d'`app/commune/absences.py`. Invariant : listées + exclues + écartées par un critère = périmètre.
+    Une panne est un 503 avec `Retry-After`, jamais une liste vide (R-2).
+  - **Mieux vaut « Non compris » qu'une lecture fausse** : sur le corpus du cadrage (60 requêtes) et son témoin
+    (15), aucun critère appliqué n'est faux ; un nombre suivi de chiffres ou d'une unité n'est jamais un
+    département ; une distance autour d'une commune, non servie, est dite « non comprise », jamais ignorée.
+  - **Coût borné** : une requête lit le périmètre une fois (budget de 2 s), six critères au plus, 100 lignes
+    par page au plus ; plafonds par IP existants ; aucun index nouveau.
+  - **Hypothèses en attente d'Ianis** : forme A+C (phrase, pastilles, « Ajouter un critère »), page `/recherche`,
+    valeurs par défaut dites (prix sans type = toutes ventes, loyer sans type = appartement) — [VI-1] à [VI-3],
+    prises selon les recommandations du cadrage pour la recette. Non décidés et non livrés : le rayon autour
+    d'une commune ([VI-4]) et le journal anonyme des mots non compris ([VI-5]).
 
 ## Choix techniques de phase 1
 

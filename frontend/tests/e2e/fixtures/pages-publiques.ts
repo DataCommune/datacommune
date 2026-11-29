@@ -12,6 +12,7 @@ import {
 	sourceDocument,
 	sourceResultats
 } from './surfaces-phase4';
+import { CRITERES_MAQUETTE, RESULTAT_MAQUETTE, requeteSource } from './recherche';
 
 // Every public page on the synthetic source, for the guards that sweep the whole site at every width
 // (`forme-publique.spec.ts`). Shapes come from the fixtures the page specs already use. The reads are
@@ -150,12 +151,18 @@ const bornees = (source: () => Array<Omit<LecturePublique, 'minCalls' | 'maxCall
 
 const aucune = () => [];
 
+const sourceRecherche = () => [
+	lecture('/v1/communes/recherche', requeteSource(CRITERES_MAQUETTE), { statut: 'ok', donnees: RESULTAT_MAQUETTE })
+];
+
 export const PAGES_PUBLIQUES: readonly PagePublique[] = [
 	{ id: 'accueil', chemin: '/', source: aucune },
 	{ id: 'adresse', chemin: `/adresse/${FICHE_43.banId}`, source: sourceFiche43, carte: true },
 	{ id: 'commune', chemin: `/commune/${CODE_COMMUNE}`, source: sourceCommune },
 	{ id: 'annuaire', chemin: '/communes', source: sourceAnnuaire },
 	{ id: 'resultats', chemin: '/communes?q=12+rue+des+Lilas', source: bornees(sourceResultats) },
+	{ id: 'recherche', chemin: '/recherche', source: aucune },
+	{ id: 'recherche-criteres', chemin: `/recherche?${CRITERES_MAQUETTE}`, source: sourceRecherche },
 	{ id: 'departement', chemin: '/departement/44', source: sourceDepartements },
 	{ id: 'departements', chemin: '/departements', source: sourceDepartements },
 	{ id: 'comparer-vide', chemin: '/comparer', source: aucune },
