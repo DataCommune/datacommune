@@ -123,9 +123,9 @@ Une entrée `[[allowlists]]` est toujours bornée à un chemin, une règle et un
 ## Serveur MCP (agents)
 
 L'API porte aussi un serveur [MCP](https://modelcontextprotocol.io) pour les assistants et agents :
-`POST /mcp` (HTTP en streaming, sans état, réponses JSON). Six outils en lecture seule
-(`chercher_adresse`, `lire_adresse`, `comparer_adresses`, `lire_commune`, `comparer_communes`,
-`lister_jeux_de_donnees`) rejouent les routes `/v1` ; chaque valeur rendue porte sa source, sa date,
+`POST /mcp` (HTTP en streaming, sans état, réponses JSON). Sept outils en lecture seule
+(`chercher_adresse`, `chercher_commune`, `lire_adresse`, `comparer_adresses`, `lire_commune`,
+`comparer_communes`, `lister_jeux_de_donnees`) rejouent les routes `/v1` ; chaque valeur rendue porte sa source, sa date,
 son échelle et un état parmi `servi`, `zero`, `manquant`, `hors_couverture`, `panne` (seuls les deux premiers
 portent une valeur). Ce n'est pas un service à part : il tourne dans le conteneur de l'API.
 

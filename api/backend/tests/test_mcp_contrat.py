@@ -132,7 +132,7 @@ def test_the_model_refuses_a_number_in_an_absence(forme):
         Mesure(
             champ="dvf.nb_mutations_12m",
             echelle="commune",
-            source=DVF,
+            source="dvf",
             date="2025",
             **forme,
         )
@@ -153,3 +153,16 @@ def test_the_model_refuses_a_number_in_an_absence(forme):
 )
 def test_scale_from_the_attachment(rattachement, champ, echelle):
     assert echelle_du_rattachement(rattachement, champ) == echelle
+
+
+def test_the_model_accepts_a_value_named_by_its_source_key():
+    # The control of the refusals above: the same shape with a value is valid.
+    valeur = Mesure(
+        champ="dvf.nb_mutations_12m",
+        echelle="commune",
+        source="dvf",
+        date="2025",
+        etat="servi",
+        valeur=3,
+    )
+    assert valeur.source == "dvf"

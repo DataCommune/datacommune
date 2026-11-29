@@ -125,6 +125,7 @@ const MOTIFS: Record<string, string> = {
 	revenu_non_publie: 'Revenu non publié',
 	taux_non_publie: 'Taux non publié',
 	zone_non_publiee: 'Zone non publiée',
+	suite_non_listee: 'Prorogation ou nouvel arrêté pas encore dans la liste lue',
 	categorie_non_couverte: 'Catégorie non couverte',
 	categories_non_couvertes: 'Catégories non couvertes',
 	commune_errial_differente: 'L’état des risques porte sur une autre commune',

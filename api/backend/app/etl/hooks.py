@@ -402,6 +402,20 @@ class DependentMatviewHook:
             )
 
 
+def matview_sources() -> dict[str, frozenset[str]]:
+    """Datasets whose published import rebuilds each materialized view.
+
+    Updates are manual (D-12) and no refresh timer runs: these imports are the
+    only path that rebuilds a view, so /v1/health reads the view's freshness
+    against them. A view absent from the result has no served source.
+    """
+    sources: dict[str, set[str]] = {}
+    for dataset_name, refreshers in DependentMatviewHook._DEPENDENCIES.items():
+        for matview_name, _ in refreshers:
+            sources.setdefault(matview_name, set()).add(dataset_name)
+    return {name: frozenset(datasets) for name, datasets in sources.items()}
+
+
 def build_default_hooks() -> list:
     """Build the standard hook list for ETL pipeline execution.
 

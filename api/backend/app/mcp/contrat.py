@@ -10,9 +10,10 @@ key is omitted, not null) and says why. The /v1 states map onto these five in
 scale cannot be established is set aside (``ValeurEcartee``), never returned.
 """
 
-from typing import Literal, Self
+from collections.abc import Iterable
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from app.common.semantic_contract import FieldContract, load_registry
 from app.common.source_catalog import DATASET_CATALOG
@@ -71,9 +72,10 @@ REGLE_DE_LECTURE = (
     "« zero » ont une clé « valeur » ; un « manquant », un « hors_couverture » ou "
     "une « panne » ne vaut jamais zéro et ne doit pas être présenté comme tel, ni "
     "être confondu avec un autre de ces états. Chaque valeur "
-    "dit aussi sa source, sa date (« inconnue » quand elle l'est) et son "
-    "échelle : adresse, bâtiment, parcelle, rayon autour de l'adresse, commune, "
-    "arrondissement ou département."
+    "dit aussi sa source (sa clé dans « sources », qui en donne le nom, le "
+    "producteur, l'adresse et la licence), sa date (« inconnue » quand elle "
+    "l'est) et son échelle : adresse, bâtiment, parcelle, rayon autour de "
+    "l'adresse, commune, arrondissement ou département."
 )
 
 
@@ -109,8 +111,36 @@ class ElementMcp(BaseModel):
     nature: str | None = None
 
 
+_DESCRIPTION_VALEUR = "Présente pour « servi » et « zero » seulement."
+_DESCRIPTION_MOTIF = "Pour « manquant », « hors_couverture » et « panne » : pourquoi."
+_DESCRIPTION_PRECISION = "Phrase de la source sur la cause ou la limite."
+_DESCRIPTION_SOURCE = "Clé de la source, décrite dans « sources » de la réponse."
+_DESCRIPTION_DATE = "Millésime ou période de la valeur, « inconnue » si elle l'est."
+
+
+def _verifier_cinq_etats(
+    etat: EtatMcp, valeur: object, motif: str | None, elements: list | None
+) -> None:
+    """A value exists in servi and zero only; an absence says why."""
+    porte_une_valeur = etat in ("servi", "zero")
+    if porte_une_valeur != (valeur is not None):
+        raise ValueError("a value exists in the states servi and zero only")
+    if (etat == "zero") != (valeur is not None and est_zero(valeur)):
+        raise ValueError("zero is the state of a served value equal to 0")
+    if (motif is not None) == porte_une_valeur:
+        raise ValueError("a reason qualifies an absence, and every absence")
+    if not porte_une_valeur and elements:
+        raise ValueError("an absence lists no item")
+
+
 class Mesure(BaseModel):
-    """One value with its state, source, date and scale (D-05, D-06)."""
+    """One value with its state, source, date and scale (D-05, D-06).
+
+    The source is named by its catalogue key; the answer describes each source
+    once in ``sources`` (real-data trial, 2026-11-29: the whole source object
+    repeated on every value weighed up to a third of an answer). The full
+    ``SourceMcp`` travels beside the value, never serialised.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -121,40 +151,68 @@ class Mesure(BaseModel):
     definition: str | None = None
     etat: EtatMcp
     valeur: bool | int | float | str | None = Field(
-        default=None,
-        description="Présente pour « servi » et « zero » seulement.",
+        default=None, description=_DESCRIPTION_VALEUR
     )
     unite: str | None = None
-    motif: str | None = Field(
-        default=None,
-        description="Pour « manquant », « hors_couverture » et « panne » : pourquoi.",
-    )
-    precision: str | None = Field(
-        default=None, description="Phrase de la source sur la cause ou la limite."
-    )
+    motif: str | None = Field(default=None, description=_DESCRIPTION_MOTIF)
+    precision: str | None = Field(default=None, description=_DESCRIPTION_PRECISION)
     echelle: Echelle
     rayon_m: int | None = None
-    source: SourceMcp
-    date: str = Field(
-        min_length=1,
-        description="Millésime ou période de la valeur, « inconnue » si elle l'est.",
-    )
+    source: str = Field(min_length=1, description=_DESCRIPTION_SOURCE)
+    date: str = Field(min_length=1, description=_DESCRIPTION_DATE)
     elements: list[ElementMcp] | None = None
     liste_incomplete: bool | None = None
+    _source: SourceMcp | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
     def cinq_etats(self) -> Self:
-        """A value exists in servi and zero only; an absence says why."""
-        porte_une_valeur = self.etat in ("servi", "zero")
-        if porte_une_valeur != (self.valeur is not None):
-            raise ValueError("a value exists in the states servi and zero only")
-        if (self.etat == "zero") != (self.valeur is not None and est_zero(self.valeur)):
-            raise ValueError("zero is the state of a served value equal to 0")
-        if (self.motif is not None) == porte_une_valeur:
-            raise ValueError("a reason qualifies an absence, and every absence")
-        if not porte_une_valeur and self.elements:
-            raise ValueError("an absence lists no item")
+        _verifier_cinq_etats(self.etat, self.valeur, self.motif, self.elements)
         return self
+
+
+class CelluleMcp(BaseModel):
+    """One value of a compared row: a ``Mesure`` without what its row says.
+
+    Field, definition and unit belong to the row and are said once there
+    (real-data trial: repeated in every cell they weighed a tenth of a
+    comparison).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    etat: EtatMcp
+    valeur: bool | int | float | str | None = Field(
+        default=None, description=_DESCRIPTION_VALEUR
+    )
+    motif: str | None = Field(default=None, description=_DESCRIPTION_MOTIF)
+    precision: str | None = Field(default=None, description=_DESCRIPTION_PRECISION)
+    echelle: Echelle
+    rayon_m: int | None = None
+    source: str = Field(min_length=1, description=_DESCRIPTION_SOURCE)
+    date: str = Field(min_length=1, description=_DESCRIPTION_DATE)
+    elements: list[ElementMcp] | None = None
+    liste_incomplete: bool | None = None
+    _source: SourceMcp | None = PrivateAttr(default=None)
+
+    @model_validator(mode="after")
+    def cinq_etats(self) -> Self:
+        _verifier_cinq_etats(self.etat, self.valeur, self.motif, self.elements)
+        return self
+
+    @classmethod
+    def de_mesure(cls, valeur: Mesure, **colonne: Any) -> Self:
+        """The cell of *valeur*, with the fields of its column (key, gap)."""
+        cellule = cls(
+            **valeur.model_dump(exclude={"champ", "cle", "definition", "unite"}),
+            **colonne,
+        )
+        cellule._source = valeur._source
+        return cellule
+
+
+def sources_des(valeurs: Iterable[Mesure | CelluleMcp]) -> dict[str, SourceMcp]:
+    """Each source named by *valeurs*, described once, keyed as they name it."""
+    return {v.source: v._source for v in valeurs if v._source is not None}
 
 
 class Ecartee(BaseModel):
@@ -257,7 +315,7 @@ def mesure(
     contrat = contrat_du_champ(champ)
     etat, valeur, motif, precision = projeter_etat(etat_v1, valeur, motif_v1, contrat)
     servie = etat in ("servi", "zero")
-    return Mesure(
+    projetee = Mesure(
         champ=champ,
         definition=contrat.description if contrat else None,
         etat=etat,
@@ -267,8 +325,10 @@ def mesure(
         precision=precision,
         echelle=echelle,
         rayon_m=rayon_m,
-        source=source,
+        source=source.cle,
         date=date or DATE_INCONNUE,
         elements=elements if servie and elements else None,
         liste_incomplete=True if servie and liste_incomplete else None,
     )
+    projetee._source = source
+    return projetee

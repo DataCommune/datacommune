@@ -203,6 +203,7 @@ describe('import absent (04.7-19)', () => {
 			'calendrier_outre_mer_non_servi',
 			'carreau_impute',
 			'commune_indeterminee',
+			'suite_non_listee',
 			'departement_non_heberge',
 			'taux_manquants_au_departement'
 		]) {

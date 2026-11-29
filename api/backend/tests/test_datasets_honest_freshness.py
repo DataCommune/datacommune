@@ -289,6 +289,12 @@ class TestHealthDegradedOnDatasetEchec:
                 r = MagicMock()
                 r.__iter__ = lambda s: iter([matview_row])
                 return r
+            if "last_success_started_at" in sql:
+                # No source run after the view's rebuild: the view is on time,
+                # so the degradation asserted below comes from the dataset alone.
+                r = MagicMock()
+                r.__iter__ = lambda s: iter([])
+                return r
             # Default = dataset lateral query
             r = MagicMock()
             r.__iter__ = lambda s: iter([dataset_row])

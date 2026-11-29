@@ -28,10 +28,15 @@ def _install_db(
     dataset_row=None,
     dataset_rows=None,
     matview_row=None,
+    matview_rows=None,
+    source_runs=None,
     raise_postgis=False,
     now=_NOW,
 ):
-    """Override get_db with a fake session dispatching on SQL text."""
+    """Override get_db with a fake session dispatching on SQL text.
+
+    ``source_runs`` maps a dataset to the start of its last successful run.
+    """
 
     async def _execute(query, *args, **kwargs):
         sql = str(query)
@@ -42,8 +47,17 @@ def _install_db(
             r.scalar = MagicMock(return_value="3.5 USE_GEOS=1")
             return r
         if "matview_metadata" in sql:
+            mv = matview_rows if matview_rows is not None else [matview_row]
             r = MagicMock()
-            r.__iter__ = lambda s: iter([matview_row] if matview_row else [])
+            r.__iter__ = lambda s: iter([m for m in mv if m])
+            return r
+        if "last_success_started_at" in sql:
+            runs = [
+                _row({"dataset_name": name, "last_success_started_at": started})
+                for name, started in (source_runs or {}).items()
+            ]
+            r = MagicMock()
+            r.__iter__ = lambda s: iter(runs)
             return r
         rows = (
             dataset_rows
@@ -185,7 +199,13 @@ class TestHealthDecisionMatrix:
                 "freshness_threshold_days": 2,
             }
         )
-        _install_db(monkeypatch, dataset_row=None, matview_row=stale_matview)
+        # D-12: age alone no longer degrades; a source import after the rebuild does.
+        _install_db(
+            monkeypatch,
+            dataset_row=None,
+            matview_row=stale_matview,
+            source_runs={"dvf": _NOW - timedelta(days=4)},
+        )
         resp = await client.get("/v1/health")
         assert resp.status_code == 200, resp.text
         data = resp.json()
@@ -319,3 +339,190 @@ class TestManualUpdateFreshness:
             resp = await client.get("/v1/health")
             entry = resp.json()["datasets_status"][0]
             assert entry["etat_pipeline"] == expected, (name, days, entry)
+
+
+# State served by production on 2026-11-29 (d78d51bc): the 19 datasets sain, yet
+# /v1/health degraded by its three materialized views. Their threshold of 2 days dates
+# from the daily refresh timers, gone since updates became manual (D-12): a view is
+# rebuilt only by the import of one of its sources (DependentMatviewHook), so it ages
+# with its sources. Starts of the last successful runs read on the work base (CT 102)
+# on 2026-11-29, which the public base was cloned from.
+_MV_NOW = datetime(2026, 11, 29, 15, 0, 0, tzinfo=UTC)
+
+
+def _ts(text: str) -> datetime:
+    return datetime.fromisoformat(text).replace(tzinfo=UTC)
+
+
+_MV_DATASETS = [
+    # name, stored threshold, last publication (= last success served)
+    ("antennes", 45, "2026-10-29T23:27:58"),
+    ("ban", 10, "2026-10-29T19:59:33"),
+    ("batiments", 135, "2026-10-31T15:17:16"),
+    ("cadastre", 135, "2026-11-01T00:31:09"),
+    ("connectivite", 135, "2026-10-31T19:48:03"),
+    ("copropriete", 135, "2026-11-11T19:08:24"),
+    ("demographie", 545, "2026-10-30T19:47:35"),
+    ("dpe", 21, "2026-10-31T02:12:00"),
+    ("dvf", 270, "2026-10-31T21:18:53"),
+    ("equipements", 545, "2026-10-29T23:32:43"),
+    ("fiscalite", 545, "2026-11-02T13:32:00"),
+    ("foncier_pm", 545, "2026-10-31T15:27:17"),
+    ("loyers", 545, "2026-10-29T20:58:11"),
+    ("monuments", 545, "2026-11-01T05:16:21"),
+    ("revenus", 545, "2026-10-30T19:46:24"),
+    ("scolaire", 545, "2026-10-30T19:45:23"),
+    ("transports", 45, "2026-10-29T23:17:09"),
+    ("vacance", 545, "2026-10-29T23:21:20"),
+    ("zonage_abc", 545, "2026-10-29T23:18:21"),
+]
+_MV_SOURCE_STARTS = {
+    name: _ts(started)
+    for name, started in [
+        ("ban", "2026-10-29T19:39:53"),
+        ("connectivite", "2026-10-31T18:22:54"),
+        ("demographie", "2026-10-30T19:47:15"),
+        ("dpe", "2026-10-30T19:48:58"),
+        ("dvf", "2026-10-31T20:50:42"),
+        ("equipements", "2026-10-29T23:28:12"),
+        ("fiscalite", "2026-11-02T13:30:59"),
+        ("foncier_pm", "2026-10-31T15:17:48"),
+        ("loyers", "2026-10-29T20:58:05"),
+        ("monuments", "2026-11-01T05:16:08"),
+        ("revenus", "2026-10-30T19:46:15"),
+        ("scolaire", "2026-10-30T19:45:14"),
+        ("vacance", "2026-10-29T23:21:17"),
+        ("zonage_abc", "2026-10-29T23:18:20"),
+        # not a source of any view: never compared
+        ("copropriete", "2026-11-11T18:58:19"),
+    ]
+}
+_MV_REFRESHES = {
+    "scoring_renov_target": "2026-09-23T00:06:25",
+    "communes_lookup": "2026-10-29T19:59:33",
+    "v_commune_synthese": "2026-11-02T13:32:00",
+}
+
+
+def _mv_dataset_rows():
+    return [
+        _row(
+            {
+                "dataset_name": name,
+                "last_updated_at": _ts(published),
+                "freshness_threshold_days": threshold,
+                "cron_schedule": None,
+                "last_run_status": "success",
+                "last_run_started_at": _ts(published),
+                "last_success_at": _ts(published),
+            }
+        )
+        for name, threshold, published in _MV_DATASETS
+    ]
+
+
+def _mv_row(name: str, refreshed: datetime | None, status: str = "success"):
+    return _row(
+        {
+            "matview_name": name,
+            "last_refresh_at": refreshed,
+            "last_refresh_status": status,
+            "last_error": None if status == "success" else "rebuild failed",
+            "freshness_threshold_days": 2,  # stored value of the timers era
+        }
+    )
+
+
+def _mv_rows(**overrides):
+    rows = {name: _mv_row(name, _ts(at)) for name, at in _MV_REFRESHES.items()}
+    rows.update(overrides)
+    return list(rows.values())
+
+
+class TestMatviewsUnderManualUpdates:
+    """A view promises to be no older than its sources, not to be two days old."""
+
+    async def _health(self, client, monkeypatch, *, matview_rows, source_runs):
+        _install_db(
+            monkeypatch,
+            dataset_rows=_mv_dataset_rows(),
+            matview_rows=matview_rows,
+            source_runs=source_runs,
+            now=_MV_NOW,
+        )
+        resp = await client.get("/v1/health")
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    @pytest.mark.asyncio
+    async def test_production_state_of_2026_11_29_is_current(
+        self, client, monkeypatch, _teardown_overrides
+    ):
+        data = await self._health(
+            client, monkeypatch, matview_rows=_mv_rows(), source_runs=_MV_SOURCE_STARTS
+        )
+        assert {d["etat_pipeline"] for d in data["datasets_status"]} == {"sain"}
+        assert {m["nom"] for m in data["matviews"]} == set(_MV_REFRESHES)
+        assert data["editorial_status"] == "current"
+        assert data["statut"] == "ok"
+
+    @pytest.mark.asyncio
+    async def test_source_imported_after_the_refresh_degrades(
+        self, client, monkeypatch, _teardown_overrides
+    ):
+        # A successful dvf import started after the last rebuild of the synthese:
+        # the view no longer shows what its source serves.
+        runs = {**_MV_SOURCE_STARTS, "dvf": _ts("2026-11-02T13:32:01")}
+        data = await self._health(
+            client, monkeypatch, matview_rows=_mv_rows(), source_runs=runs
+        )
+        assert data["editorial_status"] == "degraded"
+        assert data["statut"] == "degradee"
+
+    @pytest.mark.asyncio
+    async def test_the_import_that_rebuilt_the_view_does_not_degrade(
+        self, client, monkeypatch, _teardown_overrides
+    ):
+        # The hook rebuilds inside the publication, after the run row was written:
+        # the run that refreshed the view started before the refresh.
+        runs = {**_MV_SOURCE_STARTS, "fiscalite": _ts("2026-11-02T13:31:59")}
+        data = await self._health(
+            client, monkeypatch, matview_rows=_mv_rows(), source_runs=runs
+        )
+        assert data["editorial_status"] == "current"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "row",
+        [
+            _mv_row("communes_lookup", _ts("2026-10-29T19:59:33"), status="failed"),
+            _mv_row("v_commune_synthese", None),
+        ],
+        ids=["last-refresh-failed", "never-built"],
+    )
+    async def test_failed_or_missing_refresh_degrades(
+        self, client, monkeypatch, _teardown_overrides, row
+    ):
+        overrides = {row._mapping["matview_name"]: row}
+        data = await self._health(
+            client,
+            monkeypatch,
+            matview_rows=_mv_rows(**overrides),
+            source_runs=_MV_SOURCE_STARTS,
+        )
+        assert data["editorial_status"] == "degraded"
+
+    @pytest.mark.asyncio
+    async def test_a_view_without_a_served_source_promises_nothing(
+        self, client, monkeypatch, _teardown_overrides
+    ):
+        # scoring_renov_target: its surface is quarantined (COR-09), no import
+        # rebuilds it; like a quarantined dataset, its age is no promise.
+        old = _mv_row("scoring_renov_target", _ts("2025-01-01T00:00:00"))
+        data = await self._health(
+            client,
+            monkeypatch,
+            matview_rows=_mv_rows(scoring_renov_target=old),
+            source_runs=_MV_SOURCE_STARTS,
+        )
+        assert data["editorial_status"] == "current"

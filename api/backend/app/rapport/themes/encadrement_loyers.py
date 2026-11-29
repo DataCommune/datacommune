@@ -37,10 +37,40 @@ from app.rapport.socle import (
 
 LOYERS_REFERENCE = {"etat": "hors_couverture", "motif": "loyers_reference_non_importes"}
 HORS_LISTE = "La commune n'est pas dans la liste des communes à loyers encadrés."
-# End of the experiment of article 140 of the loi ELAN (eight years, loi 3DS
-# of 21 February 2022), as the prefectoral orders of 2026 state it (Paris,
-# IDF-2026-06-12-00003): an order without end date is not read beyond it.
-FIN_EXPERIMENTATION = date(2026, 11, 24)
+# End of the experiment of article 140 of the loi ELAN: « pour une durée de
+# dix ans à compter de la publication de la présente loi » (JORF of 24
+# November 2018), ten years since loi n° 2026-1072 of 21 November 2026,
+# art. 1 (in force on 23 November 2026), eight before (loi 3DS). The last day
+# follows the orders of 2026, which ended the eight years on 24 November 2026
+# at midnight (Paris, IDF-2026-06-12-00003). An order without end date is not
+# read beyond it. Source:
+# https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000055125155
+FIN_EXPERIMENTATION = date(2028, 11, 24)
+# The ends the orders of 2026 wrote for the eight years: 24 November at
+# midnight (Paris), 23 November inclusive (Lyon, Montpellier). The law moved
+# the experiment after they were listed; such an order may be prorogued
+# (Paris, Est Ensemble and Plaine Commune were, without end, on 23 November
+# 2026: recueil IDF-041-2026-11) while the list still ends it. Read between
+# that end and FIN_EXPERIMENTATION, it is a gap, neither ended nor in force.
+ANCIENNES_FINS = frozenset({date(2026, 11, 23), date(2026, 11, 24)})
+SUITE_NON_LISTEE = "suite_non_listee"
+
+
+def _fin_ancienne(periode: PeriodeEncadrement, statut, jour: date) -> date | None:
+    """The listed end when it is an old end of the experiment, read before
+    the new one; None otherwise (the order is judged on its dates)."""
+    fin = periode.au
+    if statut == "echu" and fin in ANCIENNES_FINS and jour <= FIN_EXPERIMENTATION:
+        return fin
+    return None
+
+
+def _verdict_suite_non_listee(fin: date) -> str:
+    return (
+        f"Arrêté listé jusqu'au {date_longue(fin)} ; la loi prolonge "
+        f"l'expérimentation jusqu'en {FIN_EXPERIMENTATION.year}, la liste lue ne "
+        "dit pas encore la suite."
+    )
 
 
 def _statut(periode: PeriodeEncadrement, jour: date) -> str | None:
@@ -145,6 +175,16 @@ async def lire(contexte: ContexteRapport) -> Theme:
     jour = contexte.as_of
     periode = _retenue(lu.periodes, jour)
     statut = _statut(periode, jour)
+    fin_ancienne = _fin_ancienne(periode, statut, jour)
+    if fin_ancienne is not None:
+        return sans_reponse(
+            THEME,
+            "manque",
+            SUITE_NON_LISTEE,
+            verdict=_verdict_suite_non_listee(fin_ancienne),
+            details=_details(lu, periode, None),
+            sources=sources,
+        )
     details = _details(lu, periode, statut)
     if statut is None:
         return sans_reponse(

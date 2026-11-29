@@ -5,7 +5,7 @@ Tests verify that:
 - refresh_commune_synthese_view writes status='failed' + last_error on failure
 - refresh_communes_lookup has the same write behavior
 - /v1/health matviews block returns non-null derniere_maj from matview_metadata
-- /v1/health degrades when a matview is older than freshness_threshold_days
+- /v1/health degrades when a source was imported after the matview's last rebuild
 
 All tests run without a real DB (CI-friendly, uses monkeypatching).
 """
@@ -399,7 +399,7 @@ class TestHealthMatviewsBlock:
 
     @pytest.fixture()
     def _mock_health_stale_matview(self, monkeypatch):
-        """Return a stale matview (5 days old, threshold 2 days)."""
+        """Return a stale matview: rebuilt 5 days ago, dvf imported 4 days ago."""
         matview_row = type(
             "Row",
             (),
@@ -423,6 +423,20 @@ class TestHealthMatviewsBlock:
             if "matview_metadata" in sql:
                 r = MagicMock()
                 r.__iter__ = lambda s: iter([matview_row])
+                return r
+            if "last_success_started_at" in sql:
+                run = type(
+                    "Row",
+                    (),
+                    {
+                        "_mapping": {
+                            "dataset_name": "dvf",
+                            "last_success_started_at": _NOW - timedelta(days=4),
+                        }
+                    },
+                )()
+                r = MagicMock()
+                r.__iter__ = lambda s: iter([run])
                 return r
             r = MagicMock()
             r.__iter__ = lambda s: iter([])
@@ -460,13 +474,17 @@ class TestHealthMatviewsBlock:
     async def test_health_degrades_on_stale_matview(
         self, client, _mock_health_stale_matview
     ):
-        """A matview older than freshness_threshold_days must degrade global statut."""
+        """A matview rebuilt before its source's last import must degrade statut.
+
+        D-12: with no refresh timer, its age alone (5 days, stored threshold 2)
+        no longer degrades; the dvf import 4 days ago that it lacks does.
+        """
         resp = await client.get("/v1/health")
         # Phase 44-03 (D-07): an aged matview is editorial → HTTP 200, degraded.
         assert resp.status_code == 200, resp.text
         data = resp.json()
         assert data["statut"] == "degradee", (
-            f"Expected 'degradee' when matview is 5d old (threshold 2d); "
+            f"Expected 'degradee' when dvf was imported after the rebuild; "
             f"got {data['statut']!r}"
         )
         assert data["technical_status"] == "available"

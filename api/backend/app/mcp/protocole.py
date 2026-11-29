@@ -32,7 +32,9 @@ INSTRUCTIONS = (
     "DataCommune rassemble des données publiques ouvertes à l'adresse et à la "
     "commune (ventes DVF, DPE de l'ADEME, Géorisques, Base Adresse Nationale, "
     "INSEE…). Pour une adresse : chercher_adresse, puis lire_adresse avec la clé "
-    "BAN rendue. Pour une commune : lire_commune avec son code INSEE. "
+    "BAN rendue. Pour une commune : chercher_commune par son nom, puis "
+    "lire_commune ou comparer_communes avec le code INSEE rendu ; « themes » "
+    "limite la réponse aux sources utiles (dvf pour les prix). "
     + REGLE_DE_LECTURE
     + " Le code est ouvert (AGPL-3.0-or-later) et auto-hébergeable."
 )

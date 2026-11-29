@@ -23,6 +23,7 @@ pytestmark = pytest.mark.unit
 
 OUTILS_ATTENDUS = {
     "chercher_adresse",
+    "chercher_commune",
     "lire_adresse",
     "comparer_adresses",
     "lire_commune",
@@ -121,7 +122,7 @@ async def test_json_rpc_errors_and_notifications(ouverte):
     assert (await _post({"id": 4})).status_code == 400
 
 
-async def test_the_official_client_lists_six_french_read_only_tools(ouverte):
+async def test_the_official_client_lists_seven_french_read_only_tools(ouverte):
     async with client_mcp() as session:
         outils = (await session.list_tools()).tools
         await session.send_ping()
@@ -220,3 +221,10 @@ async def test_the_v1_replay_never_builds_a_network_transport(
         resultat = await session.call_tool("lire_commune", {"code_insee": "44109"})
 
     assert resultat.isError is False, resultat.content
+
+
+async def test_the_instructions_lead_from_a_commune_name_to_its_code(ouverte):
+    # Agent trial: without a way from a name to a code, the agent guessed codes.
+    async with client_mcp() as session:
+        resultat = await session.initialize()
+    assert "chercher_commune" in (resultat.instructions or "")

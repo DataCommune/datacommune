@@ -81,7 +81,8 @@ async def test_a_withheld_commune_median_reaches_the_agent_as_missing(
     assert mediane["motif"] == "effectif_insuffisant"
     assert "valeur" not in mediane
     assert mediane["echelle"] == "commune"
-    assert mediane["source"]["cle"] == "dvf"
+    assert mediane["source"] == "dvf"
+    assert resultat.structuredContent["sources"]["dvf"]["producteur"]
     # The text an agent reads carries the same absence, never a 0 or a null.
     texte = json.loads(resultat.content[0].text)
     assert "valeur" not in _mesure(texte["mesures"], "dvf.prix_m2_median")

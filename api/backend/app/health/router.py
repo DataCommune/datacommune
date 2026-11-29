@@ -1,17 +1,19 @@
 """Health check endpoint for monitoring API and database status.
 
 Returns "degradee" when any dataset exceeds its per-dataset freshness
-threshold or when a materialized view is stale, so Uptime Kuma can detect
-stale data automatically.
+threshold or when a materialized view is late on its sources, so Uptime Kuma
+can detect stale data automatically.
 
 Review #1 finding #14: matviews block now reads from matview_metadata table
-(written by the scheduler) instead of pg_matviews (which has no timestamps).
+(written by the import hook) instead of pg_matviews (which has no timestamps).
 Review #1 finding #13: dataset health entries now carry etat_pipeline derived
 from etl_runs last_success_at + last run status.
 """
 
 import logging
-from typing import Annotated
+from collections.abc import Mapping
+from datetime import datetime
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy import text
@@ -22,6 +24,7 @@ from app.common.migration_check import _load_script_directory
 from app.config import settings
 from app.database import get_db
 from app.datasets.freshness import compute_freshness, manual_update_threshold
+from app.etl.hooks import matview_sources
 from app.health.schemas import (
     DatasetHealthStatus,
     DeploymentVersion,
@@ -32,6 +35,33 @@ from app.health.schemas import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1", tags=["sante"])
+
+
+def _matview_is_late(
+    metadata: Mapping[Any, Any],
+    sources: frozenset[str] | None,
+    source_starts: Mapping[str, datetime],
+) -> bool:
+    """Whether a materialized view no longer shows what its sources serve.
+
+    The hook rebuilds a view inside the publication of a source, after that
+    run's row was written: the run that rebuilt the view started before its
+    refresh. A source run started after the refresh therefore published data
+    the view does not carry. A failed or never-built view is late too. A view
+    without a served source (scoring_renov_target, COR-09) promises nothing,
+    as a quarantined dataset (D-40).
+    """
+    if metadata.get("last_refresh_status") == "failed":
+        return True
+    if not sources:
+        return False
+    refreshed = metadata.get("last_refresh_at")
+    if refreshed is None:
+        return True
+    return any(
+        (started := source_starts.get(name)) is not None and started > refreshed
+        for name in sources
+    )
 
 
 @router.get(
@@ -150,30 +180,33 @@ async def verifier_sante(
                 )
             )
 
-        # Matview freshness: read from matview_metadata (written by scheduler).
-        # Returns real last_refresh_at timestamps; degrades global status when
-        # a matview exceeds its freshness_threshold_days or last refresh failed.
+        # Matview freshness: read from matview_metadata (written by the import
+        # hook that rebuilds each view). D-12: no refresh timer runs, so the
+        # stored day threshold of the timers era says nothing; a view is late
+        # only when one of its sources was imported after its last rebuild.
         mv_rows = await db.execute(
             text(
                 "SELECT matview_name, last_refresh_at, last_refresh_status, "
-                "last_error, freshness_threshold_days "
+                "last_error "
                 "FROM matview_metadata"
             )
         )
+        source_rows = await db.execute(
+            text(
+                "SELECT dataset_name, max(started_at) AS last_success_started_at "
+                "FROM etl_runs WHERE status = 'success' "
+                "GROUP BY dataset_name"
+            )
+        )
+        source_starts = {
+            r._mapping["dataset_name"]: r._mapping["last_success_started_at"]
+            for r in source_rows
+        }
+        sources = matview_sources()
         matviews: list[MatviewStatus] = []
         for mv in mv_rows:
             m = mv._mapping
-            mv_fraicheur, mv_etat = compute_freshness(
-                m.get("last_refresh_at"),
-                m.get("freshness_threshold_days"),
-                cron_schedule=None,  # matviews use pure day-threshold
-                last_run_status=m.get("last_refresh_status"),
-                last_run_started_at=m.get("last_refresh_at"),
-            )
-            if mv_etat in ("degrade", "echec") or mv_fraicheur == "outdated":
-                has_degraded = True
-            # Also degrade if last refresh explicitly failed
-            if m.get("last_refresh_status") == "failed":
+            if _matview_is_late(m, sources.get(m["matview_name"]), source_starts):
                 has_degraded = True
             matviews.append(
                 MatviewStatus(

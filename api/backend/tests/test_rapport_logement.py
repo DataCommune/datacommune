@@ -364,13 +364,156 @@ async def test_an_order_without_end_says_its_start_and_no_end():
     )
 
 
-async def test_an_order_without_end_is_not_read_beyond_the_experiment():
+def _le(jour):
     from datetime import date
 
     contexte = _contexte()
-    apres = contexte.__class__(**{**contexte.__dict__, "as_of": date(2026, 11, 25)})
-    theme = await _encadrement(_periode(du="2025-11-25", au=""), contexte=apres)
+    return contexte.__class__(
+        **{**contexte.__dict__, "as_of": date.fromisoformat(jour)}
+    )
+
+
+# Loi n° 2026-1072 of 21 November 2026, art. 1: the experiment of article
+# 140 lasts ten years from the publication of the loi ELAN (JORF of 24
+# November 2018), no longer eight. Pays basque (24 communes) on 2026-11-29.
+@pytest.mark.parametrize(
+    "jour", ["2026-11-25", "2026-11-29", "2027-11-24", "2028-11-24"]
+)
+async def test_an_order_without_end_holds_until_the_prolonged_experiment(jour):
+    theme = await _encadrement(_periode(du="2025-11-25", au=""), contexte=_le(jour))
+    assert theme.details["statut"] == "en_vigueur"
+    assert theme.verdict == (
+        "Loyers encadrés depuis le 25 novembre 2025, sans date de fin publiée."
+    )
+
+
+@pytest.mark.parametrize("jour", ["2028-11-25", "2029-01-01"])
+async def test_an_order_without_end_is_not_read_beyond_the_experiment(jour):
+    theme = await _encadrement(_periode(du="2025-11-25", au=""), contexte=_le(jour))
     assert (theme.etat, theme.motif) == ("manque", "fin_non_publiee")
+    assert theme.details["statut"] == "echu"
+
+
+RELIRE_AVANT_JOURS = 120
+
+
+def test_the_end_of_the_experiment_is_reread_before_it_falls():
+    # A wall-clock guard, on purpose: the end is written by a law, not read
+    # from data, and a law can move it (loi n° 2026-1072 did, three days
+    # before the end; the site read the old end for a week). Red 120 days
+    # before the end, so that someone rereads article 140 in time.
+    from datetime import date
+
+    reste = (encadrement_loyers.FIN_EXPERIMENTATION - date.today()).days
+    assert reste > RELIRE_AVANT_JOURS, (
+        f"FIN_EXPERIMENTATION ({encadrement_loyers.FIN_EXPERIMENTATION}) is "
+        f"{reste} days away: reread article 140 of the loi ELAN on "
+        "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000055125155 "
+        "(or its later version), update the date and its comment, then this "
+        "test's margin if the law ends the experiment for good."
+    )
+
+
+# Two rows of the real list (data.gouv.fr, file of 2026-10-29), verbatim. Paris
+# was prorogued without end on 2026-11-23 (IDF-2026-11-23-00002, recueil
+# IDF-041-2026-11); the list still ends it on 2026-11-24. Montpellier ends on
+# 2026-11-23 inclusive, the end of the eight years as its order writes it.
+LIGNE_PARIS_REELLE = (
+    "75,Paris,75056,Paris,Paris,commune,Ville de Paris,Décret n° 2019-315 du 12 "
+    "avril 2019,https://www.legifrance.gouv.fr/loda/id/JORFTEXT000038369825,"
+    "IDF-2026-06-12-00003,2026-06-12,2026-07-01,2026-11-24,"
+    "http://www.referenceloyer.drihl.ile-de-france.developpement-durable.gouv.fr"
+    "/paris/,Observatoire des loyers de l'agglomération parisienne (Olap),,"
+    "\"Préfecture de la région d'Île-de-France, recueil des actes administratifs "
+    'spécial n° IDF-039-2026-06",https://cdn.paris.fr/paris/2026/06/17/'
+    "arrete-prefectoral-encadrement-des-loyers-12-06-2026-publie-n4wk.pdf,raa,"
+    "2026-06-15,2026-10-29"
+)
+LIGNE_MONTPELLIER_REELLE = (
+    "34,Hérault,34172,Montpellier,Montpellier,commune,Montpellier Méditerranée "
+    "Métropole,Décret n° 2021-1144 du 2 septembre 2021,"
+    "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000044015026,"
+    "DDTM34-2026-06-17135,2026-06-09,2026-07-01,2026-11-23,"
+    "https://www.herault.gouv.fr/Actions-de-l-Etat/Amenagement-du-territoire-"
+    "construction-et-logement/Habitat-et-logement/Les-politiques-de-l-habitat-"
+    "dans-l-Herault/Encadrement-des-loyers/Encadrement-des-loyers,Agence "
+    "départementale d'information sur le logement de l'Hérault (ADIL 34),Arrêté "
+    "applicable jusqu'au 23 novembre 2026.,Préfecture de l'Hérault : arrêté n° "
+    "DDTM34-2026-06-17135 du 9 juin 2026,https://www.herault.gouv.fr/contenu/"
+    "telechargement/56681/414967/file/2026-07-01_AP_EncadrementLoyers-"
+    "Montpellier.pdf,arrete,2026-06-11,2026-10-29"
+)
+
+
+async def _de_la_liste_reelle(code, jour):
+    from datetime import date
+
+    communes = partage.encadrement_de(
+        _csv(LIGNE_PARIS_REELLE, LIGNE_MONTPELLIER_REELLE)
+    )
+    contexte = _le(jour)
+    contexte.amonts["encadrement_loyers"] = EncadrementLu(
+        commune=code,
+        periodes=tuple(communes[code]),
+        liste_verifiee_le=date(2026, 10, 29),
+    )
+    return await encadrement_loyers.lire(contexte)
+
+
+@pytest.mark.parametrize(
+    ("code", "fin", "au"),
+    [
+        ("75056", "24 novembre 2026", "2026-11-24"),
+        ("34172", "23 novembre 2026", "2026-11-23"),
+    ],
+)
+@pytest.mark.parametrize("jour", ["2026-11-25", "2026-11-29", "2028-11-24"])
+async def test_an_order_listed_to_the_old_end_is_not_said_ended(code, fin, au, jour):
+    # The list ends the order on the old end of the experiment, which the law
+    # moved: the order may be prorogued (Paris is), the list does not say it.
+    # A gap with its reason, never « échu », never « en vigueur ».
+    theme = await _de_la_liste_reelle(code, jour)
+    assert (theme.etat, theme.ton, theme.motif) == (
+        "manque",
+        "info",
+        "suite_non_listee",
+    )
+    assert theme.verdict == (
+        f"Arrêté listé jusqu'au {fin} ; la loi prolonge l'expérimentation "
+        "jusqu'en 2028, la liste lue ne dit pas encore la suite."
+    )
+    assert len(theme.verdict) <= 140
+    assert theme.details["statut"] is None
+    assert theme.details["en_vigueur_au"] == au
+
+
+async def test_the_page_says_a_gap_without_valence_for_paris():
+    from app.rapport.alignement import etat_libelle, statut_texte, ton_affiche
+
+    theme = await _de_la_liste_reelle("75056", "2026-11-29")
+    # Badge of a gap (never « Vigilance », « Favorable » nor « Sans objet »),
+    # reason worded, no tone.
+    assert statut_texte(theme) == "Non publié"
+    assert ton_affiche(theme) == "info"
+    assert etat_libelle(theme) == (
+        "Prorogation ou nouvel arrêté pas encore dans la liste lue"
+    )
+
+
+async def test_an_order_listed_to_the_old_end_is_ended_after_the_new_one():
+    theme = await _de_la_liste_reelle("75056", "2028-11-25")
+    assert (theme.etat, theme.details["statut"]) == ("ok", "echu")
+    assert theme.verdict == (
+        "Arrêté d'encadrement des loyers échu le 24 novembre 2026 ; aucun arrêté "
+        "plus récent n'est connu."
+    )
+
+
+@pytest.mark.parametrize("au", ["2026-11-22", "2026-11-25", "2026-06-30"])
+async def test_an_order_listed_to_another_end_stays_ended(au):
+    theme = await _encadrement(_periode(au=au), contexte=_le("2026-11-29"))
+    assert (theme.etat, theme.details["statut"]) == ("ok", "echu")
+    assert theme.verdict.startswith("Arrêté d'encadrement des loyers échu le ")
 
 
 async def test_part_of_the_commune_never_places_the_address():

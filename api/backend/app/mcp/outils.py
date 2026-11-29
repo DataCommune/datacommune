@@ -6,7 +6,7 @@ figure. A /v1 refusal (404, 422, 429, 503) is a tool error carrying its status,
 never an empty result.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
@@ -19,7 +19,7 @@ from app.adresse.schemas import (
     CorrespondanceNumeroRecherche,
     CouvertureAdresse,
     DesignationEcartee,
-    HebergementBanRecherche,
+    DocumentSelectionne,
     IdentiteAdresse,
     MotifNonCalculAdresse,
     ResultatRechercheAdresse,
@@ -38,6 +38,7 @@ from app.mcp.contrat import (
     MOTIF_PANNE,
     MOTIFS_DU_MANQUE,
     REGLE_DE_LECTURE,
+    CelluleMcp,
     Ecartee,
     Echelle,
     ElementMcp,
@@ -49,6 +50,7 @@ from app.mcp.contrat import (
     echelle_du_rattachement,
     mesure,
     source_du_catalogue,
+    sources_des,
 )
 
 # Same syntax as the /v1 path parameter (app.adresse.router.BAN_ID_PATTERN).
@@ -106,11 +108,53 @@ class EntreeComparerAdresses(_Entree):
     )
 
 
+# Sources of the commune values: the first segment of every commune field
+# (test_mcp_outils checks this list against COLONNES_COMMUNE).
+ThemeCommune = Literal[
+    "connectivite",
+    "demographie",
+    "dpe",
+    "dvf",
+    "equipements",
+    "fiscalite",
+    "foncier_pm",
+    "loyers",
+    "monuments",
+    "revenus",
+    "scolaire",
+    "vacance",
+    "zonage_abc",
+]
+_THEMES = Field(
+    default=None,
+    min_length=1,
+    description='Ne rendre que ces sources, par exemple ["dvf", "loyers"] '
+    "pour les prix, les ventes et les loyers ; toutes si absent. dvf : prix et "
+    "ventes ; loyers : loyers estimés ; dpe : étiquettes énergie ; demographie, "
+    "revenus, vacance, fiscalite, equipements, scolaire, connectivite (fibre), "
+    "foncier_pm (propriétaires personnes morales), monuments, zonage_abc.",
+)
+
+
+class EntreeChercherCommune(_Entree):
+    nom: str = Field(
+        min_length=2,
+        max_length=100,
+        description="Nom ou début de nom de la commune (« Lyon », « Saint-Denis »).",
+    )
+    departement: str | None = Field(
+        default=None,
+        max_length=3,
+        description="Code de département pour départager les homonymes (93, 974).",
+    )
+
+
 class EntreeLireCommune(_Entree):
     code_insee: _CODE_INSEE = Field(
         description="Code INSEE de la commune ou d'un arrondissement de Paris, "
-        "Lyon, Marseille (ex. 44109, 75112)."
+        "Lyon, Marseille (ex. 44109, 75112), rendu par chercher_commune."
     )
+    themes: list[ThemeCommune] | None = _THEMES
 
 
 class EntreeComparerCommunes(_Entree):
@@ -119,6 +163,7 @@ class EntreeComparerCommunes(_Entree):
         max_length=4,
         description="2 à 4 codes INSEE distincts ; le premier est la référence.",
     )
+    themes: list[ThemeCommune] | None = _THEMES
 
 
 class EntreeListerJeux(_Entree):
@@ -132,26 +177,71 @@ class _Sortie(BaseModel):
     lecture: str = Field(default=REGLE_DE_LECTURE, description="Règle de lecture.")
 
 
-class SortieChercherAdresse(_Sortie):
+class HebergementMcp(BaseModel):
+    """Whether this instance hosts a source for the place read, and why not.
+
+    The list of hosted departements (/v1 ``DatasetHosting.departements``) is
+    left to lister_jeux_de_donnees: repeated for every source of every commune
+    it weighed a third of a commune answer (real-data trial, 2026-11-29).
+    """
+
+    etat: Literal["heberge", "hors_couverture"]
+    motif: str | None = None
+
+
+class SortieChercherAdresse(BaseModel):
     etat_recherche: Literal["aboutie", "trop_large"] = Field(
         description="trop_large : recherche arrêtée par son budget, aucun résultat "
         "et aucune absence établie ; préciser la commune ou le code postal."
     )
     resultats: list[ResultatRechercheAdresse]
     correspondance_numero: CorrespondanceNumeroRecherche | None = None
-    couverture_ban: HebergementBanRecherche | None = None
+    couverture_ban: HebergementMcp | None = None
     source: SourceMcp
 
 
-class DpePlusRecent(BaseModel):
-    """Most recent DPE declared at the address, as /v1 selects it."""
+class CommuneTrouvee(BaseModel):
+    code_insee: str
+    nom: str
+    departement: str
+    type_zone: Literal["commune", "arrondissement"] = "commune"
+    commune_parent: str | None = Field(
+        default=None, description="Commune d'un arrondissement (69381 → 69123)."
+    )
+    population: int | None = None
+    population_annee: int | None = None
 
-    etat: Literal["unique", "egalite", "indeterminee"]
+
+class SortieChercherCommune(BaseModel):
+    communes: list[CommuneTrouvee]
+    total: int = Field(description="Communes qui répondent au nom, toutes pages.")
+    liste_tronquee: bool = Field(
+        description="Vrai quand d'autres communes répondent au nom : préciser le "
+        "nom ou le département."
+    )
+
+
+class DpePlusRecent(BaseModel):
+    """Most recent DPE declared at the address, as /v1 selects it.
+
+    ``selection`` and not ``etat``: an agent read « egalite » as a sixth state
+    of a value (agent trial, 2026-11-29).
+    """
+
+    selection: Literal["unique", "egalite", "indeterminee"] = Field(
+        description="unique : un document à la date la plus récente ; egalite : "
+        "plusieurs, aucun n'est choisi ; indeterminee : aucun document daté."
+    )
     motif: str
     date: str | None = None
     numero: str | None = None
     etiquette_dpe: str | None = None
     etiquette_ges: str | None = None
+    documents_ex_aequo: list[DocumentSelectionne] | None = Field(
+        default=None,
+        description="Pour « egalite » : les documents établis à la même date, "
+        "aucun n'étant choisi.",
+    )
 
 
 class ThemeAbsent(BaseModel):
@@ -167,12 +257,13 @@ class SortieLireAdresse(_Sortie):
     identite: IdentiteAdresse
     couverture: CouvertureAdresse
     mesures: list[Mesure]
+    sources: dict[str, SourceMcp] = Field(default_factory=dict)
     dpe_plus_recent: DpePlusRecent | None = None
     themes_absents: list[ThemeAbsent] = Field(default_factory=list)
     ecartees: list[Ecartee] = Field(default_factory=list)
 
 
-class CelluleAdresse(Mesure):
+class CelluleAdresse(CelluleMcp):
     """One address's value for a compared row, and its verdict to column 1."""
 
     cle_ban: str
@@ -184,13 +275,18 @@ class CelluleAdresse(Mesure):
 class LigneAdresses(BaseModel):
     groupe: str
     champ: str
-    identiques: bool
+    definition: str | None = None
+    unite: str | None = None
+    identiques: bool = Field(
+        description="Toutes les valeurs de la ligne sont égales (rien ne diffère)."
+    )
     cellules: list[CelluleAdresse]
 
 
 class SortieComparerAdresses(_Sortie):
     colonnes: list[ColonneAdresse]
     lignes: list[LigneAdresses]
+    sources: dict[str, SourceMcp] = Field(default_factory=dict)
     ids_ecartes: list[str] = Field(default_factory=list)
     designations_ecartees: list[DesignationEcartee] = Field(default_factory=list)
     ecartees: list[Ecartee] = Field(default_factory=list)
@@ -207,12 +303,13 @@ class CommuneMcp(BaseModel):
 class SortieLireCommune(_Sortie):
     commune: CommuneMcp
     etat: Literal["servie", "hors_couverture"]
-    couverture: dict[str, DatasetHosting] = Field(default_factory=dict)
+    couverture: dict[str, HebergementMcp] = Field(default_factory=dict)
     mesures: list[Mesure] = Field(default_factory=list)
+    sources: dict[str, SourceMcp] = Field(default_factory=dict)
     ecartees: list[Ecartee] = Field(default_factory=list)
 
 
-class CelluleCommune(Mesure):
+class CelluleCommune(CelluleMcp):
     """One commune's value for a criterion, and its verdict to column 1."""
 
     code_insee: str
@@ -221,9 +318,16 @@ class CelluleCommune(Mesure):
 
 
 class CritereCommunes(BaseModel):
-    cle: str
+    cle: str = Field(
+        description="Critère de /v1 ; distingue deux critères d'un même champ "
+        "(loyers d'appartement et de maison)."
+    )
     champ: str
-    identiques: bool
+    definition: str | None = None
+    unite: str | None = None
+    identiques: bool = Field(
+        description="Toutes les valeurs de la ligne sont égales (rien ne diffère)."
+    )
     cellules: list[CelluleCommune]
 
 
@@ -231,13 +335,14 @@ class ColonneCommune(BaseModel):
     code_insee: str
     nom: str
     departement: str
-    hebergement: DatasetHosting
+    hebergement: HebergementMcp
     type_zone: Literal["commune", "arrondissement"] | None = None
 
 
 class SortieComparerCommunes(_Sortie):
     communes: list[ColonneCommune]
     criteres: list[CritereCommunes]
+    sources: dict[str, SourceMcp] = Field(default_factory=dict)
     codes_inconnus: list[str] = Field(default_factory=list)
     codes_hors_couverture: list[CodeHorsCouverture] = Field(default_factory=list)
     ecartees: list[Ecartee] = Field(default_factory=list)
@@ -282,7 +387,7 @@ def _ajouter(
     liste: list,
     ecartees: list[Ecartee],
     champ: str,
-    construire: Callable[..., Mesure],
+    construire: Callable[..., Mesure | CelluleMcp],
     *arguments: Any,
 ) -> None:
     """Append the projected value, or name it in *ecartees* when set aside."""
@@ -345,6 +450,27 @@ async def chercher_adresse(
     )
 
 
+async def chercher_commune(
+    request: Request, entree: EntreeChercherCommune
+) -> SortieChercherCommune:
+    params = {
+        "q": entree.nom,
+        "inclure_arrondissements": "true",
+        "sort_by": "population",
+        "order": "desc",
+        "per_page": "10",
+    }
+    if entree.departement:
+        params["departement"] = entree.departement
+    donnees = _donnees(await lire_v1(request, "/v1/communes", params), "/v1/communes")
+    communes = donnees["results"]
+    return SortieChercherCommune(
+        communes=communes,
+        total=donnees["total_count"],
+        liste_tronquee=donnees["total_count"] > len(communes),
+    )
+
+
 def _projeter_reperes(reperes: dict, mesures: list, ecartees: list) -> None:
     valeurs = [
         reperes["dpe"],
@@ -364,12 +490,13 @@ def _dpe_plus_recent(reperes: dict | None) -> DpePlusRecent | None:
         return None
     document = selection.get("document") or {}
     return DpePlusRecent(
-        etat=selection["etat"],
+        selection=selection["etat"],
         motif=selection["motif"],
         date=selection.get("date"),
         numero=document.get("numero"),
         etiquette_dpe=document.get("etiquette_dpe"),
         etiquette_ges=document.get("etiquette_ges"),
+        documents_ex_aequo=selection.get("documents_ex_aequo") or None,
     )
 
 
@@ -397,24 +524,47 @@ async def lire_adresse(
             for valeur in groupe.get("champs") or []:
                 champ = valeur["field_id"]
                 _ajouter(mesures, ecartees, champ, _mesure_de_valeur_lieu, valeur)
+    mesures = _sans_doublon(mesures)
     return SortieLireAdresse(
         identite=fiche["identite"],
         couverture=fiche["couverture"],
         mesures=mesures,
+        sources=sources_des(mesures),
         dpe_plus_recent=_dpe_plus_recent(fiche.get("reperes")),
         themes_absents=themes_absents,
         ecartees=ecartees,
     )
 
 
+def _sans_doublon(mesures: list[Mesure]) -> list[Mesure]:
+    """Each value once: a landmark is also a value of its theme (clay exposure).
+
+    Only an identical repeat is dropped; two different values of one field
+    would both stay visible.
+    """
+    vues: list[Mesure] = []
+    for valeur in mesures:
+        if valeur not in vues:
+            vues.append(valeur)
+    return vues
+
+
 def _cellule_adresse(cellule: dict) -> CelluleAdresse:
-    return CelluleAdresse(
-        **_mesure_de_valeur_lieu(cellule).model_dump(),
+    return CelluleAdresse.de_mesure(
+        _mesure_de_valeur_lieu(cellule),
         cle_ban=cellule["ban_id"],
         ecart=cellule.get("ecart"),
         motif_non_calcul=cellule.get("motif_non_calcul"),
         verdict=cellule.get("verdict"),
     )
+
+
+def _definition_et_unite(champ: str, unite: str | None) -> dict:
+    contrat = contrat_du_champ(champ)
+    return {
+        "definition": contrat.description if contrat else None,
+        "unite": unite or (contrat.unit if contrat else None),
+    }
 
 
 async def comparer_adresses(
@@ -434,10 +584,12 @@ async def comparer_adresses(
             for cellule in ligne["cellules"]:
                 champ = ligne["field_id"]
                 _ajouter(cellules, ecartees, champ, _cellule_adresse, cellule)
+            unite = next((c.get("unite") for c in ligne["cellules"]), None)
             lignes.append(
                 LigneAdresses(
                     groupe=groupe["cle"],
                     champ=ligne["field_id"],
+                    **_definition_et_unite(ligne["field_id"], unite),
                     identiques=ligne["identiques"],
                     cellules=cellules,
                 )
@@ -445,6 +597,7 @@ async def comparer_adresses(
     return SortieComparerAdresses(
         colonnes=donnees["colonnes"],
         lignes=lignes,
+        sources=sources_des(c for ligne in lignes for c in ligne.cellules),
         ids_ecartes=donnees.get("ids_ecartes") or [],
         designations_ecartees=donnees.get("designations_ecartees") or [],
         ecartees=ecartees,
@@ -534,10 +687,18 @@ def _mesure_de_colonne(ligne: dict, colonne: str, provenances: dict) -> Mesure:
     return projetee.model_copy(update={"cle": colonne})
 
 
-def _mesures_commune(ligne: dict, provenances: dict) -> tuple[list, list]:
+def _du_theme(champ: str, themes: Collection[str] | None) -> bool:
+    return themes is None or champ.split(".", 1)[0] in themes
+
+
+def _mesures_commune(
+    ligne: dict, provenances: dict, themes: Collection[str] | None
+) -> tuple[list, list]:
     mesures: list[Mesure] = []
     ecartees: list[Ecartee] = []
     for colonne, champ in COLONNES_COMMUNE.items():
+        if not _du_theme(champ, themes):
+            continue
         _ajouter(
             mesures, ecartees, champ, _mesure_de_colonne, ligne, colonne, provenances
         )
@@ -551,13 +712,22 @@ async def lire_commune(
     lignes = _donnees(reponse, "/v1/commune")
     meta = reponse.corps.get("meta") or {}
     if not lignes:
+        hebergement = meta.get("hebergement") or {}
+        if not any(h.get("etat") == "hors_couverture" for h in hebergement.values()):
+            # Hosted territory, no row: an unknown code (or the former code of a
+            # merged commune), not an uncovered one (I-4).
+            raise OutilError(
+                f"Aucune commune servie pour le code INSEE {entree.code_insee} : "
+                "code absent du référentiel, ou ancien code d'une commune "
+                "fusionnée. chercher_commune trouve la commune actuelle par son nom."
+            )
         return SortieLireCommune(
             commune=CommuneMcp(code_insee=entree.code_insee),
             etat="hors_couverture",
-            couverture=meta.get("hebergement") or {},
+            couverture=hebergement,
         )
     ligne = lignes[0]
-    mesures, ecartees = _mesures_commune(ligne, _provenances(meta))
+    mesures, ecartees = _mesures_commune(ligne, _provenances(meta), entree.themes)
     return SortieLireCommune(
         commune=CommuneMcp(
             code_insee=ligne["code_insee"],
@@ -569,6 +739,7 @@ async def lire_commune(
         etat="servie",
         couverture=ligne.get("couverture") or {},
         mesures=mesures,
+        sources=sources_des(mesures),
         ecartees=ecartees,
     )
 
@@ -597,8 +768,8 @@ def _cellule_commune(
         echelle=echelle,
         unite=critere.get("unite"),
     )
-    return CelluleCommune(
-        **base.model_dump(),
+    return CelluleCommune.de_mesure(
+        base,
         code_insee=cellule["code_insee"],
         ecart=cellule.get("ecart"),
         motif_non_calcul=cellule.get("motif_non_calcul"),
@@ -616,7 +787,10 @@ async def comparer_communes(
     colonnes = {c["code_insee"]: c for c in donnees["communes"]}
     criteres: list[CritereCommunes] = []
     ecartees: list[Ecartee] = []
+    themes = entree.themes
     for critere in donnees["criteres"]:
+        if not _du_theme(critere["field_id"], themes):
+            continue
         cellules: list[CelluleCommune] = []
         for cellule in critere["cellules"]:
             colonne = colonnes.get(cellule["code_insee"], {})
@@ -634,6 +808,7 @@ async def comparer_communes(
             CritereCommunes(
                 cle=critere["cle"],
                 champ=critere["field_id"],
+                **_definition_et_unite(critere["field_id"], critere.get("unite")),
                 identiques=critere["identiques"],
                 cellules=cellules,
             )
@@ -650,6 +825,7 @@ async def comparer_communes(
             for c in donnees["communes"]
         ],
         criteres=criteres,
+        sources=sources_des(c for critere in criteres for c in critere.cellules),
         codes_inconnus=donnees.get("codes_inconnus") or [],
         codes_hors_couverture=donnees.get("codes_hors_couverture") or [],
         ecartees=ecartees,
@@ -719,10 +895,22 @@ OUTILS: dict[str, Outil] = {
             "Trouve des adresses de la Base Adresse Nationale à partir d'une saisie "
             "libre et rend leur clé BAN, à passer ensuite à lire_adresse ou "
             "comparer_adresses. Aucune coordonnée n'est rendue. Une recherche "
-            "« trop_large » n'établit aucune absence.",
+            "« trop_large » n'établit aucune absence. Pour une commune par son "
+            "nom : chercher_commune.",
             EntreeChercherAdresse,
             SortieChercherAdresse,
             chercher_adresse,
+        ),
+        Outil(
+            "chercher_commune",
+            "Chercher une commune",
+            "Trouve des communes par leur nom et rend leur code INSEE, à passer "
+            "à lire_commune ou comparer_communes. Paris, Lyon et Marseille "
+            "viennent avec leurs arrondissements (type_zone, commune_parent). "
+            "Les plus peuplées d'abord ; un département départage les homonymes.",
+            EntreeChercherCommune,
+            SortieChercherCommune,
+            chercher_commune,
         ),
         Outil(
             "lire_adresse",
