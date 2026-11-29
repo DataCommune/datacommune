@@ -14,6 +14,7 @@ from app.mcp.contrat import (
     ValeurEcartee,
     echelle_du_rattachement,
     mesure,
+    projeter_etat,
     source_du_catalogue,
 )
 
@@ -166,3 +167,67 @@ def test_the_model_accepts_a_value_named_by_its_source_key():
         valeur=3,
     )
     assert valeur.source == "dvf"
+
+
+def test_a_value_published_by_arrondissement_is_missing_with_that_reason():
+    # P7 (Ianis, 2026-11-29): /v1 says publiee_a=arrondissement next to the absence.
+    etat, valeur, motif, precision = projeter_etat(
+        "not_reported", None, "phrase de la source", None, publiee_a="arrondissement"
+    )
+    assert (etat, valeur, motif, precision) == (
+        "manquant",
+        None,
+        "publie_par_arrondissement",
+        "phrase de la source",
+    )
+    # Published for the whole commune (an arrondissement row): reason unchanged.
+    assert projeter_etat("not_reported", None, None, None, publiee_a="commune")[2] == (
+        "non_renseigne"
+    )
+
+
+def test_the_reasons_are_a_closed_list():
+    from typing import get_args
+
+    from app.common.schemas import OutOfCoverageReason
+    from app.mcp.contrat import (
+        MOTIF_PANNE,
+        MOTIF_PUBLIE_PAR_ARRONDISSEMENT,
+        MOTIF_RAISON_NON_DECLAREE,
+        MOTIF_ZERO_NON_PLAUSIBLE,
+        MotifMcp,
+    )
+
+    attendus = (
+        set(MOTIFS_DU_MANQUE.values())
+        | {m.value for m in OutOfCoverageReason}
+        | {
+            MOTIF_PANNE,
+            MOTIF_PUBLIE_PAR_ARRONDISSEMENT,
+            MOTIF_RAISON_NON_DECLAREE,
+            MOTIF_ZERO_NON_PLAUSIBLE,
+            "non_precise",
+        }
+    )
+    assert set(get_args(MotifMcp)) == attendus
+    with pytest.raises(ValidationError):
+        Mesure(
+            champ="dvf.nb_mutations_12m",
+            echelle="commune",
+            source="dvf",
+            date="2025",
+            etat="manquant",
+            motif="motif_hors_liste",
+        )
+
+
+def test_an_unknown_out_of_coverage_reason_is_not_precise():
+    # A reason outside the closed list is kept as the sentence, never as a reason.
+    etat, _, motif, precision = projeter_etat(
+        "out_of_coverage", None, "raison_inattendue", None
+    )
+    assert (etat, motif, precision) == (
+        "hors_couverture",
+        "non_precise",
+        "raison_inattendue",
+    )

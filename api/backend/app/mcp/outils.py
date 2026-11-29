@@ -35,20 +35,21 @@ from app.commune.schemas import (
 )
 from app.mcp.canal import ReponseV1, lire_v1
 from app.mcp.contrat import (
-    MOTIF_PANNE,
-    MOTIFS_DU_MANQUE,
-    REGLE_DE_LECTURE,
+    LECTURE_COURTE,
+    MOTIF_RAISON_NON_DECLAREE,
     CelluleMcp,
     Ecartee,
     Echelle,
     ElementMcp,
     EtatMcp,
     Mesure,
+    MotifMcp,
     SourceMcp,
     ValeurEcartee,
     contrat_du_champ,
     echelle_du_rattachement,
     mesure,
+    projeter_etat,
     source_du_catalogue,
     sources_des,
 )
@@ -174,7 +175,7 @@ class EntreeListerJeux(_Entree):
 
 
 class _Sortie(BaseModel):
-    lecture: str = Field(default=REGLE_DE_LECTURE, description="Règle de lecture.")
+    lecture: str = Field(default=LECTURE_COURTE, description="Règle de lecture.")
 
 
 class HebergementMcp(BaseModel):
@@ -250,7 +251,7 @@ class ThemeAbsent(BaseModel):
     theme: str
     titre: str
     etat: EtatMcp
-    motif: str
+    motif: MotifMcp
 
 
 class SortieLireAdresse(_Sortie):
@@ -369,9 +370,10 @@ def _donnees(reponse: ReponseV1, route: str) -> Any:
     corps = reponse.corps if isinstance(reponse.corps, dict) else {}
     titre = corps.get("title") or "Réponse inattendue"
     detail = corps.get("detail")
-    texte = f"{route} a répondu {reponse.statut} : {titre}"
+    # P8 (Ianis, 2026-11-29): the reason first; the route is for whoever debugs.
+    texte = f"{titre} ({reponse.statut}, {route})."
     if detail:
-        texte += f". {detail}"
+        texte += f" {detail}"
     if reponse.retry_after:
         texte += f" Réessayer dans {reponse.retry_after} s."
     raise OutilError(texte)
@@ -416,13 +418,10 @@ def _mesure_de_valeur_lieu(valeur: dict) -> Mesure:
     )
 
 
-def _etat_d_absence(etat_v1: str, motif: str | None) -> tuple[EtatMcp, str]:
-    """State and reason of a whole theme served without values."""
-    if etat_v1 == "out_of_coverage":
-        return "hors_couverture", motif or "non_precise"
-    if etat_v1 == "temporary_error":
-        return "panne", MOTIF_PANNE
-    return "manquant", MOTIFS_DU_MANQUE.get(etat_v1, etat_v1)
+def _etat_d_absence(etat_v1: str, motif: str | None) -> tuple[EtatMcp, MotifMcp]:
+    """State and reason of a whole theme served without values (same mapping)."""
+    etat, _, motif_mcp, _ = projeter_etat(etat_v1, None, motif, None)
+    return etat, motif_mcp or MOTIF_RAISON_NON_DECLAREE
 
 
 # --- Address tools -------------------------------------------------------------
@@ -683,6 +682,7 @@ def _mesure_de_colonne(ligne: dict, colonne: str, provenances: dict) -> Mesure:
         source=source_du_catalogue(source),
         date=_date_commune(source, ligne, provenances),
         echelle=_echelle_commune(ligne, colonne),
+        publiee_a=absence.get("publiee_a"),
     )
     return projetee.model_copy(update={"cle": colonne})
 
@@ -767,6 +767,7 @@ def _cellule_commune(
         date=cellule.get("periode") or _date_de_provenance(provenances.get(source)),
         echelle=echelle,
         unite=critere.get("unite"),
+        publiee_a=absence.get("publiee_a"),
     )
     return CelluleCommune.de_mesure(
         base,
@@ -885,6 +886,12 @@ _COMMUN = (
     "hors_couverture, panne), source, date et échelle ; seules servi et zero portent "
     "une valeur. Données publiques ouvertes, lecture seule."
 )
+# P5 (Ianis, 2026-11-29): the agent found Lyon's missing rents by reading them.
+_ARRONDISSEMENTS = (
+    " À Paris, Lyon et Marseille, plusieurs sources (loyers, vacance, équipements, "
+    "établissements scolaires) ne publient que par arrondissement : la commune "
+    "entière les dit « manquant », les arrondissements les servent."
+)
 
 OUTILS: dict[str, Outil] = {
     outil.nom: outil
@@ -896,7 +903,9 @@ OUTILS: dict[str, Outil] = {
             "libre et rend leur clé BAN, à passer ensuite à lire_adresse ou "
             "comparer_adresses. Aucune coordonnée n'est rendue. Une recherche "
             "« trop_large » n'établit aucune absence. Pour une commune par son "
-            "nom : chercher_commune.",
+            "nom : chercher_commune. Le premier résultat peut être une autre voie : "
+            "comparer son libellé à la saisie et lire correspondance_numero avant "
+            "de lire la fiche.",
             EntreeChercherAdresse,
             SortieChercherAdresse,
             chercher_adresse,
@@ -916,10 +925,13 @@ OUTILS: dict[str, Outil] = {
             "lire_adresse",
             "Lire la fiche d'une adresse",
             "Rend la fiche d'une adresse par sa clé BAN : identité, parcelle du "
-            "point, DPE déclarés à l'adresse, ventes de la parcelle, exposition aux "
-            "argiles, prix médians de la commune en référence, puis bâtiment, "
-            "risques, urbanisme, réseaux et transports. Un document DPE ou une "
-            "vente n'est jamais rattaché à un logement." + _COMMUN,
+            "point, nombre de DPE déclarés à l'adresse et étiquettes du plus récent "
+            "(dpe_plus_recent), ventes de la parcelle, exposition aux argiles, prix "
+            "médians de la commune en référence, puis bâtiment, risques, urbanisme, "
+            "réseaux et transports. Un document DPE ou une vente n'est jamais "
+            "rattaché à un logement. Un zéro DPE compte les documents dont "
+            "l'adresse saisie correspond à la clé BAN : il n'exclut pas un DPE "
+            "saisi sous une autre adresse." + _COMMUN,
             EntreeLireAdresse,
             SortieLireAdresse,
             lire_adresse,
@@ -942,7 +954,7 @@ OUTILS: dict[str, Outil] = {
             "Lyon, Marseille : population, revenus, prix et ventes immobilières, "
             "loyers, DPE, vacance, fiscalité locale, équipements, fibre. Les "
             "indicateurs détaillés (quantiles, séries annuelles) restent sur "
-            "l'API /v1/commune." + _COMMUN,
+            "l'API /v1/commune." + _ARRONDISSEMENTS + _COMMUN,
             EntreeLireCommune,
             SortieLireCommune,
             lire_commune,
@@ -954,7 +966,7 @@ OUTILS: dict[str, Outil] = {
             "de Paris, Lyon, Marseille, valeur par valeur, avec l'écart à la "
             "première ou le motif pour lequel il n'est pas calculé. Aucun score ni "
             "classement. L'échelle intercommunale (métropole, EPCI) n'est pas "
-            "servie : comparer les communes centres." + _COMMUN,
+            "servie : comparer les communes centres." + _ARRONDISSEMENTS + _COMMUN,
             EntreeComparerCommunes,
             SortieComparerCommunes,
             comparer_communes,
@@ -964,7 +976,8 @@ OUTILS: dict[str, Outil] = {
             "Lister les jeux de données",
             "Liste les jeux de données publics de cette instance : producteur, "
             "licence, période couverte, dernière importation, état de fraîcheur et "
-            "territoires hébergés.",
+            "territoires hébergés. Réponse longue : à lire pour une question sur "
+            "les sources, pas avant chaque lecture.",
             EntreeListerJeux,
             SortieListerJeux,
             lister_jeux_de_donnees,

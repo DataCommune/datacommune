@@ -92,7 +92,8 @@ async def test_an_unknown_address_is_a_tool_error_not_an_empty_page(
     resultat = await _appeler("lire_adresse", {"cle_ban": "44109_1234_00099"})
 
     assert resultat.isError is True
-    assert "404" in resultat.content[0].text
+    # P8 (Ianis, 2026-11-29): the reason first, the route after.
+    assert resultat.content[0].text == "Adresse inconnue (404, /v1/adresse)."
 
 
 async def test_comparer_adresses_keeps_gap_reason_and_absence(monkeypatch, ouverte):
@@ -475,3 +476,31 @@ async def test_chercher_commune_says_when_its_list_is_cut(monkeypatch, ouverte):
 
     assert resultat.isError is False, resultat.content
     assert resultat.structuredContent["liste_tronquee"] is True
+
+
+async def test_a_value_published_by_arrondissement_says_so(monkeypatch, ouverte):
+    # P7 (Ianis, 2026-11-29): Lyon's rents are published for its arrondissements
+    # only; « non_renseigne » read as a forgotten value in the agent trial.
+    _doubler_synthese(
+        monkeypatch,
+        {"69123": {"code_insee": "69123", "population": 1, "annee_demographie": 2022}},
+    )
+    arrondissement = {"code_insee": "69381", "loyer_m2_appartement": 15.0}
+    monkeypatch.setattr(
+        commune_router,
+        "synthese_autre_maille",
+        AsyncMock(return_value=[arrondissement]),
+    )
+
+    resultat = await _appeler(
+        "lire_commune", {"code_insee": "69123", "themes": ["loyers"]}
+    )
+
+    assert resultat.isError is False, resultat.content
+    (loyer,) = [
+        m
+        for m in resultat.structuredContent["mesures"]
+        if m["champ"] == "loyers.loyer_m2_appartement"
+    ]
+    assert (loyer["etat"], loyer["motif"]) == ("manquant", "publie_par_arrondissement")
+    assert "valeur" not in loyer

@@ -11,10 +11,11 @@ scale cannot be established is set aside (``ValeurEcartee``), never returned.
 """
 
 from collections.abc import Iterable
-from typing import Any, Literal, Self
+from typing import Any, Final, Literal, Self, cast
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
+from app.common.schemas import OutOfCoverageReason
 from app.common.semantic_contract import FieldContract, load_registry
 from app.common.source_catalog import DATASET_CATALOG
 
@@ -31,9 +32,29 @@ Echelle = Literal[
 
 DATE_INCONNUE = "inconnue"
 
+# Closed list of the reasons an agent may read (test_mcp_contrat checks it
+# against the mapping below and the D-24 out-of-coverage reasons).
+MotifMcp = Literal[
+    "non_renseigne",
+    "non_disponible",
+    "effectif_insuffisant",
+    "sans_base_de_calcul",
+    "secret_statistique",
+    "non_qualifie",
+    "sans_objet",
+    "publie_par_arrondissement",
+    "zero_non_plausible",
+    "raison_non_declaree",
+    "source_indisponible",
+    "dataset_non_heberge",
+    "territoire_hors_perimetre",
+    "source_sans_couverture",
+    "non_precise",
+]
+
 # /v1 absence state -> reason of a ``manquant``. The outage (temporary_error) is
 # not one of them: it is the state ``panne`` of its own (invariant I-4).
-MOTIFS_DU_MANQUE: dict[str, str] = {
+MOTIFS_DU_MANQUE: dict[str, MotifMcp] = {
     "not_reported": "non_renseigne",
     "not_available": "non_disponible",
     "insufficient_sample": "effectif_insuffisant",
@@ -42,10 +63,16 @@ MOTIFS_DU_MANQUE: dict[str, str] = {
     "not_qualified": "non_qualifie",
     "not_applicable": "sans_objet",
 }
-MOTIF_ZERO_NON_PLAUSIBLE = "zero_non_plausible"
-MOTIF_RAISON_NON_DECLAREE = "raison_non_declaree"
+MOTIF_ZERO_NON_PLAUSIBLE: Final = "zero_non_plausible"
+MOTIF_RAISON_NON_DECLAREE: Final = "raison_non_declaree"
+# A commune value the source publishes for its arrondissements only (/v1 says
+# publiee_a=arrondissement next to not_reported): P7, Ianis, 2026-11-29.
+MOTIF_PUBLIE_PAR_ARRONDISSEMENT: Final = "publie_par_arrondissement"
 # Reason of a ``panne``: the source could not be read; asking again later may work.
-MOTIF_PANNE = "source_indisponible"
+MOTIF_PANNE: Final = "source_indisponible"
+# An out-of-coverage reason /v1 did not give, or gave outside the D-24 list.
+MOTIF_NON_PRECISE: Final = "non_precise"
+_MOTIFS_HORS_COUVERTURE = {raison.value for raison in OutOfCoverageReason}
 
 # Attachment of a value (closed list of fiche-fields) -> its scale.
 ECHELLE_DU_RATTACHEMENT: dict[str, Echelle] = {
@@ -73,9 +100,20 @@ REGLE_DE_LECTURE = (
     "une « panne » ne vaut jamais zéro et ne doit pas être présenté comme tel, ni "
     "être confondu avec un autre de ces états. Chaque valeur "
     "dit aussi sa source (sa clé dans « sources », qui en donne le nom, le "
-    "producteur, l'adresse et la licence), sa date (« inconnue » quand elle "
-    "l'est) et son échelle : adresse, bâtiment, parcelle, rayon autour de "
-    "l'adresse, commune, arrondissement ou département."
+    "producteur, l'adresse et la licence), sa date (millésime ou période ; pour "
+    "une source lue en direct, le jour de la lecture ; pour une absence, la date "
+    "de la source quand elle seule est connue ; « inconnue » sinon) et son "
+    "échelle : adresse, bâtiment, parcelle, rayon autour de l'adresse, commune, "
+    "arrondissement ou département."
+)
+
+# The rule as each answer carries it (P2, Ianis, 2026-11-29): short, the whole
+# rule stays in the server instructions.
+LECTURE_COURTE = (
+    "Seuls « servi » et « zero » portent une valeur. « manquant », "
+    "« hors_couverture » et « panne » n'en ont aucune et ne valent jamais zéro ; "
+    "« motif » dit pourquoi. Chaque valeur nomme sa source (décrite dans "
+    "« sources »), sa date et son échelle."
 )
 
 
@@ -154,7 +192,7 @@ class Mesure(BaseModel):
         default=None, description=_DESCRIPTION_VALEUR
     )
     unite: str | None = None
-    motif: str | None = Field(default=None, description=_DESCRIPTION_MOTIF)
+    motif: MotifMcp | None = Field(default=None, description=_DESCRIPTION_MOTIF)
     precision: str | None = Field(default=None, description=_DESCRIPTION_PRECISION)
     echelle: Echelle
     rayon_m: int | None = None
@@ -184,7 +222,7 @@ class CelluleMcp(BaseModel):
     valeur: bool | int | float | str | None = Field(
         default=None, description=_DESCRIPTION_VALEUR
     )
-    motif: str | None = Field(default=None, description=_DESCRIPTION_MOTIF)
+    motif: MotifMcp | None = Field(default=None, description=_DESCRIPTION_MOTIF)
     precision: str | None = Field(default=None, description=_DESCRIPTION_PRECISION)
     echelle: Echelle
     rayon_m: int | None = None
@@ -265,27 +303,46 @@ def projeter_etat(
     valeur: object,
     motif_v1: str | None,
     contrat: FieldContract | None,
-) -> tuple[EtatMcp, object, str | None, str | None]:
+    publiee_a: str | None = None,
+) -> tuple[EtatMcp, object, MotifMcp | None, str | None]:
     """(state, value, reason, precision) of a /v1 value; the one mapping (D-05).
 
     ``etat_v1`` is the /v1 state (``value``, an absence, or None when /v1
     serves a null without declaring why). A value served by /v1 next to an
     absence state is dropped: the state, not the number, is the truth.
+    ``publiee_a`` is where /v1 says an unreported commune value is published.
     """
     if etat_v1 == "value":
-        if valeur is None:
-            raise ValeurEcartee("valeur_absente_pour_l_etat_value")
-        if not isinstance(valeur, bool | int | float | str):
-            raise ValeurEcartee("valeur_non_scalaire")
-        if not est_zero(valeur):
-            return "servi", valeur, None, motif_v1
-        if contrat is not None and contrat.zero_semantics == "implausible_zero":
-            return "manquant", None, MOTIF_ZERO_NON_PLAUSIBLE, motif_v1
-        return "zero", valeur, None, motif_v1
+        return _projeter_valeur(valeur, motif_v1, contrat)
+    return _projeter_absence(etat_v1, motif_v1, publiee_a)
+
+
+def _projeter_valeur(
+    valeur: object, motif_v1: str | None, contrat: FieldContract | None
+) -> tuple[EtatMcp, object, MotifMcp | None, str | None]:
+    if valeur is None:
+        raise ValeurEcartee("valeur_absente_pour_l_etat_value")
+    if not isinstance(valeur, bool | int | float | str):
+        raise ValeurEcartee("valeur_non_scalaire")
+    if not est_zero(valeur):
+        return "servi", valeur, None, motif_v1
+    if contrat is not None and contrat.zero_semantics == "implausible_zero":
+        return "manquant", None, MOTIF_ZERO_NON_PLAUSIBLE, motif_v1
+    return "zero", valeur, None, motif_v1
+
+
+def _projeter_absence(
+    etat_v1: str | None, motif_v1: str | None, publiee_a: str | None
+) -> tuple[EtatMcp, object, MotifMcp | None, str | None]:
     if etat_v1 == "out_of_coverage":
-        return "hors_couverture", None, motif_v1 or "non_precise", None
+        if motif_v1 in _MOTIFS_HORS_COUVERTURE:
+            return "hors_couverture", None, cast(MotifMcp, motif_v1), None
+        # Outside the closed list: never served as a reason, kept as the sentence.
+        return "hors_couverture", None, MOTIF_NON_PRECISE, motif_v1
     if etat_v1 == "temporary_error":
         return "panne", None, MOTIF_PANNE, motif_v1
+    if etat_v1 == "not_reported" and publiee_a == "arrondissement":
+        return "manquant", None, MOTIF_PUBLIE_PAR_ARRONDISSEMENT, motif_v1
     if etat_v1 in MOTIFS_DU_MANQUE:
         return "manquant", None, MOTIFS_DU_MANQUE[etat_v1], motif_v1
     if etat_v1 is None:
@@ -306,6 +363,7 @@ def mesure(
     rayon_m: int | None = None,
     elements: list[ElementMcp] | None = None,
     liste_incomplete: bool = False,
+    publiee_a: str | None = None,
 ) -> Mesure:
     """A /v1 value as a ``Mesure``; set aside when source or scale is unknown."""
     if source is None:
@@ -313,7 +371,9 @@ def mesure(
     if echelle is None:
         raise ValeurEcartee("echelle_inconnue")
     contrat = contrat_du_champ(champ)
-    etat, valeur, motif, precision = projeter_etat(etat_v1, valeur, motif_v1, contrat)
+    etat, valeur, motif, precision = projeter_etat(
+        etat_v1, valeur, motif_v1, contrat, publiee_a
+    )
     servie = etat in ("servi", "zero")
     projetee = Mesure(
         champ=champ,

@@ -101,7 +101,7 @@ Trois problèmes réels, du symptôme à la garde : [docs/recits/](docs/recits/R
 - Le site : <https://datacommune.fr>, par exemple la fiche de [Nantes](https://datacommune.fr/commune/44109).
 - Une commune en JSON, sans compte ni clé : `curl https://datacommune.fr/commune/44109.json`
 - L'API : référence sur <https://api.datacommune.fr/docs>, conditions d'accès sur <https://datacommune.fr/developpeurs>.
-- Le serveur MCP (Model Context Protocol) pour agents d'IA, fermé sur l'instance publique : [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md#serveur-mcp-agents).
+- Le serveur MCP (Model Context Protocol) pour agents d'IA, sept outils en lecture seule, ouvert ou fermé par un réglage de l'instance : [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md#serveur-mcp-agents).
 
 ## Comment ce projet est construit
 

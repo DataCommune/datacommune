@@ -228,3 +228,19 @@ async def test_the_instructions_lead_from_a_commune_name_to_its_code(ouverte):
     async with client_mcp() as session:
         resultat = await session.initialize()
     assert "chercher_commune" in (resultat.instructions or "")
+
+
+def test_the_public_stack_opens_the_mcp_server_and_the_default_stays_closed():
+    # Ianis, 2026-11-29: « Ouvrir sans annoncer » (D-143 amended). The public
+    # stack carries one literal MCP_ENABLED in its api service, "true"; a
+    # self-hosted instance stays closed unless it says otherwise.
+    import re
+    from pathlib import Path
+
+    compose = Path(__file__).resolve().parents[2] / "docker-compose.public.yml"
+    texte = compose.read_text(encoding="utf-8")
+    api = texte.split("\n  api:\n", 1)[1].split("\n  frontend:\n", 1)[0]
+    drapeaux = re.findall(r"^\s+MCP_ENABLED:\s*(.+?)\s*$", api, flags=re.MULTILINE)
+    assert drapeaux == ['"true"']
+    assert "MCP_ENABLED" not in texte.replace(api, "")
+    assert type(settings).model_fields["mcp_enabled"].default is False

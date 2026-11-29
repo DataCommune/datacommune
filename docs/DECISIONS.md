@@ -325,8 +325,8 @@ Géorisques et l'IGN).
     conteneur ni processus nouveau, D-13 de la phase 5). Chaque outil rejoue en interne une route `/v1` existante
     (mêmes gardes de publication, de couverture et de délai) ; aucune lecture de données propre au serveur ;
     lecture seule.
-  - **Six outils, noms et descriptions en français** : chercher une adresse, lire une adresse, comparer des
-    adresses, lire une commune, comparer des communes (grandes villes et arrondissements compris ; l'échelle
+  - **Six outils (sept depuis le 2026-11-29, voir l'amendement), noms et descriptions en français** : chercher
+    une adresse, lire une adresse, comparer des adresses, lire une commune, comparer des communes (grandes villes et arrondissements compris ; l'échelle
     intercommunale n'est pas servie par `/v1` et n'est pas inventée), lister les jeux de données et leur couverture.
   - **Cinq états imposés par le serveur** (Ianis, 2026-11-15 : « Cinq, comme I-4 ») : chaque valeur rendue porte
     sa source, sa date (millésime ou période, « inconnue » quand elle l'est), son échelle (adresse, bâtiment,
@@ -343,6 +343,22 @@ Géorisques et l'IGN).
     l'application ; le client MCP officiel (`mcp`, MIT, version épinglée) n'entre que dans le groupe de
     développement, pour les tests de contrat. Réversibilité : totale tant que rien n'est publié ; ensuite, les
     noms d'outils deviennent un contrat (même politique de dépréciation que `/v1`).
+  - **Amendée le 2026-11-29** (Ianis, après l'essai sur données réelles et par un agent,
+    consigné dans le suivi interne) :
+    - **Sept outils** : un septième, `chercher_commune`, mène du nom d'une commune à son code INSEE (enveloppe de
+      `/v1/communes`, arrondissements de Paris, Lyon et Marseille compris) ; sans lui, l'agent d'essai tirait les
+      codes de sa mémoire. Réponse d'Ianis : « Garder ».
+    - **Forme des réponses** : chaque valeur nomme sa source par sa clé et la réponse décrit chaque source une
+      fois (`sources`) ; `lire_commune` et `comparer_communes` acceptent `themes`, liste fermée des sources à
+      rendre. Le serveur ne choisit rien à la place de l'agent. Réponse d'Ianis : « Garder les deux ».
+    - **Textes** : règle de lecture (dont la date : millésime ou période, jour d'une lecture en direct, date de la
+      source pour une absence), règle courte dans chaque réponse, descriptions d'outils, motif
+      `publie_par_arrondissement` dans une liste fermée de motifs, messages d'erreur qui commencent par la raison.
+      Réponse d'Ianis : « Toutes, P1 à P8 » (`04.12-TEXTES-A-VALIDER.md`).
+    - **Ouverture sans annonce** : `datacommune.fr/mcp` s'ouvre une fois ces choix appliqués et les passes
+      complètes vertes, sans paragraphe sur `/developpeurs` ni inscription à un registre tant qu'un vrai assistant
+      n'a pas été essayé à travers Cloudflare. La condition « publication après la bascule de la phase 5 » du
+      ROADMAP est levée. Réponse d'Ianis : « Ouvrir sans annoncer ».
 
 ## Choix techniques de phase 1
 

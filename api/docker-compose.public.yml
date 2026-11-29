@@ -98,7 +98,7 @@ services:
       # MCP server for agents (D-143, Ianis 2026-11-15): POST /mcp reads /v1 without a key on
       # the same per-IP buckets. A literal: opening it is a commit, deployed with Ianis's
       # agreement, together with the /mcp route of Caddyfile.public (already written).
-      MCP_ENABLED: "false"
+      MCP_ENABLED: "true"
       # Account mail through the Migadu mailbox of the domain (Ianis, 2026-11-12). Only read
       # once EMAIL_ENABLED is "true"; the values live in the host .env, set by Ianis, never here.
       EMAIL_TRANSPORT: "smtp"
