@@ -8,13 +8,13 @@
 	// publié » (A-11).
 	// On the address fiche showing its served map, the IGN licence of the map background is said here
 	// and printed (UI-SPEC § 2.5, § 3.11): the only part of the footer on paper.
-	import { page } from '$app/stores';
-	import { CODE_SOURCE_URL } from '$lib/data/ouverture';
-	import { CHEMIN_SIGNALER } from '$lib/signalement/contexte';
-	import { SIGNALEMENT } from '$lib/signalement/reglage';
+	import { page } from '$app/state';
+	import { CODE_SOURCE_URL } from '#lib/data/ouverture.ts';
+	import { CHEMIN_SIGNALER } from '#lib/signalement/contexte.ts';
+	import { SIGNALEMENT } from '#lib/signalement/reglage.ts';
 
 	const avecCarte = $derived(
-		$page.route?.id === '/(marketing)/adresse/[id]' && Boolean(($page.data as { issue?: { rapport?: { carte?: unknown } } } | undefined)?.issue?.rapport?.carte)
+		page.route?.id === '/(marketing)/adresse/[id]' && Boolean((page.data as { issue?: { rapport?: { carte?: unknown } } } | undefined)?.issue?.rapport?.carte)
 	);
 
 	const links = [

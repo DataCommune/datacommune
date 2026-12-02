@@ -1,6 +1,6 @@
 // Content of the home page beyond the search (accueil 04.6-01). Pure module, no Svelte import.
-import type { Pictogramme } from '$lib/components/ds/RepereEchelle.svelte';
-import type { IdPartie } from '$lib/data/questions';
+import type { Pictogramme } from '#lib/components/ds/RepereEchelle.svelte';
+import type { IdPartie } from '#lib/data/questions.ts';
 
 // The national landmarks are official figures quoted as published, never computed by DataCommune
 // and independent of the territories this site serves: each one keeps its producer, publication,

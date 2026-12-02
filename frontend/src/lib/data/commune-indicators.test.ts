@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, IndicateursDpe, IndicateursDvf, LivraisonDvfRecue } from '$lib/api/commune';
+import type { CommuneSynthese, IndicateursDpe, IndicateursDvf, LivraisonDvfRecue } from '#lib/api/commune.ts';
 import { mapCommuneIndicators } from './commune-indicators';
 
 const source = { nom: 'Source', producteur: 'Producteur', licence: 'LO', reference: 'ref', date_publication_source: null, date_snapshot: '2026-08-01', date_import: '2026-08-02', couverture: 'unknown' as const };

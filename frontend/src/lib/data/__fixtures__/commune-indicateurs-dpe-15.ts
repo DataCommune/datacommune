@@ -2,7 +2,7 @@
 // one mode, a served F/G share and both establishment bounds. The served share (12,5 %) is a
 // sentinel the counts would not give ((300 + 184) / 3 456 = 14,0 %): a share recomputed in the
 // browser would show.
-import type { CommuneSynthese, IndicateursDpe } from '$lib/api/commune';
+import type { CommuneSynthese, IndicateursDpe } from '#lib/api/commune.ts';
 import { COMMUNE_85047_CHALLANS } from './commune-85';
 
 export const DPE_BLOCK_15: IndicateursDpe = {

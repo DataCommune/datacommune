@@ -4,8 +4,8 @@
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { describe, expect, it } from 'vitest';
 import { load } from './+page';
-import { DATASET_SLUG_KEYS } from '$lib/data/dataset-slugs';
-import datasetsApi from '$lib/data/__fixtures__/datasets-api.json';
+import { DATASET_SLUG_KEYS } from '#lib/data/dataset-slugs.ts';
+import datasetsApi from '#lib/data/__fixtures__/datasets-api.json';
 
 // The 27 slugs of the removed frontend dataset catalogue (03-11), in its order.
 const SLUGS_HISTORIQUES = [

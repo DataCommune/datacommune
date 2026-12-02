@@ -1,6 +1,6 @@
 <script lang="ts" module>
-	import { etatDuJeu, type DatasetPublic } from '$lib/api/datasets';
-	import { libelleEtat } from '$lib/data/etats-libelles';
+	import { etatDuJeu, type DatasetPublic } from '#lib/api/datasets.ts';
+	import { libelleEtat } from '#lib/data/etats-libelles.ts';
 
 	const LIBELLES_HEBERGES: Record<string, string> = {
 		disponible: 'Importé',
@@ -37,8 +37,8 @@
 	// presented as available. The one rendering of these metadata: the row of the catalogue
 	// (DatasetCard) mounts it when its dataset is chosen. Its inventory is frozen at the starting SHA
 	// of the plan (`catalogue-inventaire-reference.json`).
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { LIBELLES_MOTIFS, PHRASES_ETATS } from '$lib/data/etats-libelles';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { LIBELLES_MOTIFS, PHRASES_ETATS } from '#lib/data/etats-libelles.ts';
 
 	interface Props {
 		jeu: DatasetPublic;

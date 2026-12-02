@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { DatasetHosting } from '$lib/api/admin';
+import type { DatasetHosting } from '#lib/api/admin.ts';
 import { LIBELLES_MOTIFS } from './etats-libelles';
 import {
 	ANNONCE_CODE_POSTAL_HORS_COUVERTURE,

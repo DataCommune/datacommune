@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 import { panneauDeTheme } from './__fixtures__/fiche-commune-rendue';
 import fixture from './__fixtures__/dvf-numeric-chain.json';
 

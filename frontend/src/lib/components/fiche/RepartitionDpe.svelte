@@ -5,7 +5,7 @@
 	// classes of the contract (`.dpe-A` … `.dpe-G`, app.css), never an inline colour: the same scale
 	// on every page. The letter and the count are always written, the colour never carries the
 	// meaning alone (the pale scale has close luminances). Renders the model, computes nothing.
-	import type { RepartitionDpe } from '$lib/data/commune-repartition-dpe';
+	import type { RepartitionDpe } from '#lib/data/commune-repartition-dpe.ts';
 
 	let { repartition }: { repartition: RepartitionDpe } = $props();
 	const titreId = $props.id();

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AdminUserRow } from '$lib/api/admin-users';
+	import type { AdminUserRow } from '#lib/api/admin-users.ts';
 
 	interface Props {
 		users: AdminUserRow[];

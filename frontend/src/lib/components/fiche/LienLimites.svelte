@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Discreet link from every fiche header to « Ce que nous ne montrons pas » (04.7-14, Origami R11,
 	// A11): what the fiche shows and what it never shows, with the base of each limit.
-	import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS, LIEN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '$lib/data/ce-que-nous-ne-montrons-pas';
+	import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS, LIEN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '#lib/data/ce-que-nous-ne-montrons-pas.ts';
 </script>
 
 <p class="lien-limites print:hidden">

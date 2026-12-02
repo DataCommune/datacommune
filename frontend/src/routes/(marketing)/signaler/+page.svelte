@@ -2,13 +2,13 @@
 	// Page of the error report (framing of 2026-11-10): one message, an optional e-mail address, and
 	// the context joined shown before anything is sent. A plain form: it works without JavaScript;
 	// with it, the page is not reloaded and the focus goes where the answer is (the field refused, the
-	// failure, or the confirmation). Every wording comes from `$lib/signalement/libelles` (to validate).
+	// failure, or the confirmation). Every wording comes from `#lib/signalement/libelles.ts` (to validate).
 	// Nothing typed or joined is ever rendered as HTML: text interpolation only.
 	import { enhance } from '$app/forms';
-	import PageSimple from '$lib/components/ds/PageSimple.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import { BORNES, type ContexteSignalement, type ErreursSaisie } from '$lib/signalement/contexte';
-	import { ADRESSE_SIGNALEMENT, LIBELLES } from '$lib/signalement/libelles';
+	import PageSimple from '#lib/components/ds/PageSimple.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import { BORNES, type ContexteSignalement, type ErreursSaisie } from '#lib/signalement/contexte.ts';
+	import { ADRESSE_SIGNALEMENT, LIBELLES } from '#lib/signalement/libelles.ts';
 
 	interface Retour {
 		recu?: { reference: string | null; retour: string | null };

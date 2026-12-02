@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { updateProfile, changePassword, getMe, listKeys, createKey, revokeKey, type ApiKeyInfo } from '$lib/api/auth';
-	import { ApiError } from '$lib/api/client';
-	import { auth } from '$lib/stores/auth.svelte';
+	import { updateProfile, changePassword, getMe, listKeys, createKey, revokeKey, type ApiKeyInfo } from '#lib/api/auth.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { auth } from '#lib/stores/auth.svelte.ts';
 	import { onMount } from 'svelte';
 
 	// Profile form

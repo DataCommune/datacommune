@@ -2,7 +2,7 @@
 // what is withheld, why, and the base of the rule (a text, a source, or a rule of DataCommune said as
 // such). The figures quoted here are those the API applies: `FENETRE_RECENCE_MOIS` of
 // `api/backend/app/adresse/ventes.py`, checked by the page test, never restated by hand elsewhere.
-import { LIBELLE_STATUT, type CleStatut } from '$lib/data/adresse-rapport';
+import { LIBELLE_STATUT, type CleStatut } from '#lib/data/adresse-rapport.ts';
 
 /** Recency window of the isolated-sale rule, in months (mirror of the API constant, tested). */
 export const FENETRE_VENTE_ISOLEE_MOIS = 24;

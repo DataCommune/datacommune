@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { AdminSubscriptionRow } from '$lib/api/admin-subscriptions';
-	import { focusTrap } from '$lib/actions/focusTrap';
+	import type { AdminSubscriptionRow } from '#lib/api/admin-subscriptions.ts';
+	import { focusTrap } from '#lib/actions/focusTrap.ts';
 
 	interface Props {
 		subRow: AdminSubscriptionRow;

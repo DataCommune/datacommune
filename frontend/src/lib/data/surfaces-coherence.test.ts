@@ -36,7 +36,7 @@ import { formatField, formatBareNumber, getFieldContract } from './formatters';
 import { LIBELLES_ECARTS_HISTORIQUES as LIBELLES_ETATS } from './etats-libelles';
 import { REFERENTIELS, comparerAuReferentiel } from './referentiels';
 import type { ReferentielCategoriel, ReferentielNumerique } from './referentiels';
-import type { DpePublicDiagnostic } from '$lib/api/resolve';
+import type { DpePublicDiagnostic } from '#lib/api/resolve.ts';
 import type { DpeFicheSelection } from './dpe-attribution-view';
 
 /**

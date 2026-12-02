@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { GranulariteRapport, ResumeServi, ThemeRapport } from '$lib/api/rapport';
+import type { GranulariteRapport, ResumeServi, ThemeRapport } from '#lib/api/rapport.ts';
 import {
 	QUESTIONS,
 	annoncePartie,

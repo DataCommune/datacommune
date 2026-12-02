@@ -4,9 +4,9 @@
 // detail), its rank. The zone of a theme (row or tile) is the cut the API serves (`est_de_l_adresse`,
 // api/backend/app/rapport/resume.py:35-47), pinned by a test until the API serves the zone itself.
 
-import type { GranulariteRapport } from '$lib/api/rapport';
-import type { Pictogramme } from '$lib/components/ds/RepereEchelle.svelte';
-import { distanceFr } from '$lib/utils/nombre-fr';
+import type { GranulariteRapport } from '#lib/api/rapport.ts';
+import type { Pictogramme } from '#lib/components/ds/RepereEchelle.svelte';
+import { distanceFr } from '#lib/utils/nombre-fr.ts';
 
 const NBSP = String.fromCharCode(0xa0); // no-break space
 const NNBSP = String.fromCharCode(0x202f); // narrow no-break space

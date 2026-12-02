@@ -7,7 +7,7 @@
 // One rendering per key at a time: concurrent requests for the same fiche share it (as R-07 for reads).
 import { createHash } from 'node:crypto';
 import generique from '../../../../static/og-image.png?hex';
-import type { CarteOg } from '$lib/seo/og-carte';
+import type { CarteOg } from '#lib/seo/og-carte.ts';
 import { rendreCarte } from './rendu';
 
 /** What a route reads from its fiche: a card, no card (generic image), an outage, or an unknown code. */

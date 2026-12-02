@@ -5,8 +5,8 @@
 // (`identite.parcelle`) are rendered as served, never recomputed (D-106).
 import { api } from './client';
 import type { DatasetHosting } from './admin';
-import type { OutOfCoverageReason } from '$lib/types/fiche';
-import { detailPanne, type DetailPanne } from '$lib/data/panne';
+import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
+import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
 import { projeterRapport, type RapportPublic } from './rapport';
 
 // --- Search (`GET /v1/adresses/recherche`) ---------------------------------------------------

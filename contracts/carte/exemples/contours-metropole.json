@@ -1,0 +1,52 @@
+{
+  "statut": "ok",
+  "donnees": {
+    "version": "5f2b8c1e9d4a7036b1e2c3d4f5a6b7c8",
+    "projection": "EPSG:2154",
+    "emprise": {
+      "ouest": 349600.0,
+      "sud": 6689600.0,
+      "est": 653400.0,
+      "nord": 6863400.0
+    },
+    "tolerance_m": 400,
+    "colonnes": [
+      "code",
+      "niveau",
+      "chemin"
+    ],
+    "lignes": [
+      [
+        "44",
+        "departement",
+        "M 350000 -6700000 L 360000 -6700000 360000 -6690000 350000 -6690000 Z"
+      ],
+      [
+        "44001",
+        "commune",
+        "M 350000 -6700000 L 355000 -6700000 355000 -6695000 350000 -6695000 Z"
+      ],
+      [
+        "44002",
+        "commune",
+        "M 355000 -6700000 L 360000 -6700000 360000 -6695000 355000 -6695000 Z"
+      ],
+      [
+        "75101",
+        "arrondissement",
+        "M 651000 -6863000 L 653000 -6863000 653000 -6861000 651000 -6861000 Z"
+      ]
+    ]
+  },
+  "meta": {
+    "source": [
+      {
+        "nom": "Référentiel des communes, arrondissements et départements (tables geo_communes, geo_arrondissements et geo_departements)",
+        "licence": "Non déclarée dans le dépôt (source hors du catalogue)",
+        "url": "https://geo.api.gouv.fr",
+        "producteur": "geo.api.gouv.fr pour les communes et arrondissements ; dépôt gregoiredavid/france-geojson pour les départements de métropole"
+      }
+    ],
+    "resolution": null
+  }
+}

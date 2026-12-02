@@ -12,7 +12,7 @@
 //
 // Not asked: the rent (a prediction whose grain varies, commune, EPCI or mesh: a short answer would
 // read as a commune fact) and the risks (the commune synthesis serves none).
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
 import { communeKpis, type KpiCommune } from './commune-kpi';
 import { repartitionDpe, resultatDpeServi } from './commune-repartition-dpe';
 import { etatDeColonne } from './etats-colonnes';

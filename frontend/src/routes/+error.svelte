@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { page } from '$app/stores';
-	import CommuneSearch from '$lib/components/CommuneSearch.svelte';
-	import SiteHeader from '$lib/components/SiteHeader.svelte';
-	import SiteFooter from '$lib/components/SiteFooter.svelte';
-	import PageErreur from '$lib/components/ds/PageErreur.svelte';
-	import { EXEMPLES_ACCUEIL } from '$lib/data/recherche-lieux';
+	import { page } from '$app/state';
+	import CommuneSearch from '#lib/components/CommuneSearch.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
+	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import PageErreur from '#lib/components/ds/PageErreur.svelte';
+	import { EXEMPLES_ACCUEIL } from '#lib/data/recherche-lieux.ts';
 
 	// Root error boundary. It renders outside the (marketing) and (app) layouts, so it mounts the
 	// single site header and footer itself (D-50). A message served by a load function (error(404,
@@ -18,11 +18,11 @@
 	// component (acronyms outside quotations, never the title), as it was here by `developperSigles`.
 	const FRAMEWORK_DEFAULTS = new Set(['Not Found', 'Internal Error']);
 
-	const status = $derived($page.status);
+	const status = $derived(page.status);
 	const introuvable = $derived(status === 404);
 	const title = $derived(introuvable ? 'Page introuvable' : 'Une erreur est survenue');
 	const servi = $derived.by(() => {
-		const message = $page.error?.message;
+		const message = page.error?.message;
 		return message && !FRAMEWORK_DEFAULTS.has(message) ? message : null;
 	});
 	const chapo = $derived(
@@ -40,7 +40,7 @@
 
 <svelte:head>
 	<title>{title} — DataCommune</title>
-	{#if $page.url.pathname === '/bien' || $page.url.pathname.startsWith('/bien/')}
+	{#if page.url.pathname === '/bien' || page.url.pathname.startsWith('/bien/')}
 		<!-- KI-P12: nothing under /bien may be indexed (the header is set by hooks.server.ts). -->
 		<meta name="robots" content="noindex, nofollow" />
 	{/if}

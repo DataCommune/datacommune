@@ -16,7 +16,7 @@ import type {
 	DatasetProvenance,
 	EnveloppeProxiesBien,
 	ResultatMultiResolution
-} from '$lib/api/resolve';
+} from '#lib/api/resolve.ts';
 
 /**
  * Fiche theme keys whose « Sur ce bien » rows are built from the DEFERRED datasets, read off

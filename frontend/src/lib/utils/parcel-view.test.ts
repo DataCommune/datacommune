@@ -2,7 +2,7 @@
 // § 2.6): pure functions, read by the list and by the dialog, never by Leaflet.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { ParcelleCarte } from '$lib/api/carte-parcelles';
+import type { ParcelleCarte } from '#lib/api/carte-parcelles.ts';
 import { bornesDuCadre, dansLaVue, horsVueDuGroupe, ordonnerParcelles, parcellesDeLaVue, tuilesDuCadre, ventesComptees } from './parcel-view';
 
 /** A square parcel of *cote* degrees whose south-west corner is (*lon*, *lat*), label point at its centre. */

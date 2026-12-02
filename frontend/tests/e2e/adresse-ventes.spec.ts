@@ -519,6 +519,26 @@ test.describe('Ventes ressemblantes — sans type, puis tâche 4 de la recette a
 		// The exact contract of the source refuses any read of the similar sales here.
 	});
 
+	// Gemini M1 (G1-09, 2026-12-02): at phone width the close button of the panel broke its word in two lines
+	// (« Ferme » / « r »), squeezed by the title. Its text must stay on one line.
+	for (const largeur of [320, 360, 375]) {
+		test(`${largeur} px : « Fermer » du volet sur une seule ligne`, async ({ page, request }) => {
+			await page.setViewportSize({ width: largeur, height: 800 });
+			await configure(request, [fiche([okFiche()]), documents(), zeroVentes(1)]);
+			await open(page, `/adresse/${BAN_ID}`);
+			await ouvrirPanneau(page);
+			const fermer = page.locator('dialog.panneau-comparables .panneau-fermer');
+			await expect(fermer).toHaveText('Fermer');
+			const lignes = await fermer.evaluate((bouton) => {
+				const texte = [...bouton.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+				const plage = document.createRange();
+				plage.selectNodeContents(texte!);
+				return new Set([...plage.getClientRects()].map((r) => Math.round(r.top))).size;
+			});
+			expect(lignes, '« Fermer » sur une seule ligne').toBe(1);
+		});
+	}
+
 	for (const largeur of [375, 768, 1280]) {
 		test(`tâche 4 à ${largeur} px : maison, 90 m², 1 km — effectif et critères servis`, async ({ page, request }) => {
 			await page.setViewportSize({ width: largeur, height: 900 });

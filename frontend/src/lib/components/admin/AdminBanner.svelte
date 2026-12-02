@@ -1,5 +1,5 @@
 <script lang="ts">
-	import IconBouclier from '$lib/components/ds/icons/IconBouclier.svelte';
+	import IconBouclier from '#lib/components/ds/icons/IconBouclier.svelte';
 
 	interface Props {
 		email: string;

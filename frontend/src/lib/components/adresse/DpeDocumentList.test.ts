@@ -19,15 +19,15 @@ import type {
 	GroupeAdresseBrute,
 	IssueDocumentsDpe,
 	SelectionPlusRecent
-} from '$lib/api/adresses';
+} from '#lib/api/adresses.ts';
 import {
 	BADGE_ADRESSE_BRUTE,
 	CONSIGNE_COMPARAISON_DOCUMENTS,
 	EXPLICATION_ADRESSE_BRUTE,
 	TITRE_GROUPE_ADRESSE_BRUTE,
 	libelleCompteurSelection
-} from '$lib/data/adresse-fiche';
-import { documentComparisonSelection } from '$lib/stores/comparison-selection.svelte';
+} from '#lib/data/adresse-fiche.ts';
+import { documentComparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
 import DpeDocumentList from './DpeDocumentList.svelte';
 
 const NB = ' ';
@@ -406,7 +406,7 @@ describe('DpeDocumentList — pagination bound to the served generation (D-109, 
 
 		await fireEvent.click(getByRole('link', { name: 'Page suivante' }));
 
-		expect(goto).toHaveBeenCalledWith('?page=3&g=0123456789abcdef', { noScroll: true, keepFocus: true });
+		expect(goto).toHaveBeenCalledWith('?page=3&g=0123456789abcdef', { reset: false });
 		const section = container.querySelector('section.doclist')!;
 		expect(section.getAttribute('aria-busy')).toBe('true');
 		expect(container.querySelectorAll('ol.doclist-cards > li')).toHaveLength(10);

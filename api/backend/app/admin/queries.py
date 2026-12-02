@@ -39,6 +39,7 @@ from app.billing.queries import (
 from app.billing.reconciliation import effective_quota, reconcile_subscription
 from app.billing.service import BillingBindingError
 from app.common.exceptions import ErreurApiError
+from app.quota_refusal import ADMIN_RESEND_COOLDOWN, QuotaRefusal
 from app.scheduler.jobs import PIPELINE_MAP
 
 logger = logging.getLogger(__name__)
@@ -771,6 +772,9 @@ async def admin_resend_verification(
             429,
             "Trop fréquent",
             f"Renvoi possible dans {remaining}s",
+            quota=QuotaRefusal(
+                ADMIN_RESEND_COOLDOWN, 1, _RESEND_VERIF_COOLDOWN_SECONDS, remaining
+            ),
         )
 
     # --- Snapshots ---

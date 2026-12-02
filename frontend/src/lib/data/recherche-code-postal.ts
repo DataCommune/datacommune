@@ -10,7 +10,7 @@
 // Out of coverage is never worded as a zero, and a zero names the departements where the postal
 // code was looked up — read from the answer, never written here (D-34).
 
-import type { DatasetHosting } from '$lib/api/admin';
+import type { DatasetHosting } from '#lib/api/admin.ts';
 import { LIBELLES_MOTIFS } from './etats-libelles';
 
 const CODE_POSTAL = /^\d{5}$/;

@@ -1,5 +1,7 @@
 """Response of ``GET /v1/communes/recherche`` (plan 04.14-01)."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.commune.absences import EtatAbsenceColonne
@@ -110,11 +112,27 @@ class Exclues(_Modele):
     )
 
 
+class RayonServi(_Modele):
+    """The radius of the scope: its commune, from the referential, and its distance."""
+
+    code_insee: str
+    nom: str
+    departement: str
+    km: int = Field(description="Distance géodésique au plus, de 1 à 50 km.")
+
+
 class Perimetre(_Modele):
     communes: int = Field(description="Communes du périmètre avant tout critère.")
     departements: list[str] = Field(description="Départements servis du périmètre.")
     departements_hors_couverture: list[str] = Field(
         description="Départements demandés où la synthèse communale n'est pas servie."
+    )
+    rayon: RayonServi | None = Field(
+        default=None,
+        description=(
+            "Communes dont le point intérieur est à moins de « km » de celui de la "
+            "commune nommée (elle comprise) ; null sans rayon."
+        ),
     )
 
 
@@ -194,6 +212,24 @@ class AmbiguiteServie(_Modele):
     choix: list[CommuneNommee]
 
 
+class RayonLuServi(_Modele):
+    """A radius read in the sentence ([VI-4]): its commune and its distance."""
+
+    code_insee: str
+    nom: str
+    departement: str
+    km: int
+    par_defaut: bool = Field(description="Vrai pour « près de X » : 20 km par défaut.")
+    parametre: str = Field(description="Valeur du paramètre rayon de la recherche.")
+
+
+class RayonAChoisir(_Modele):
+    """A radius around a name several communes bear: never applied."""
+
+    texte: str = Field(description="Le nom lu, normalisé (voir « ambiguites »).")
+    km: int
+
+
 class AnalysePhrase(_Modele):
     criteres: list[CritereLuServi]
     perimetre: PerimetreLu
@@ -205,6 +241,16 @@ class AnalysePhrase(_Modele):
     hypotheses: list[str] = Field(
         description="Lectures faites d'office et dites (homonyme, ancienne région)."
     )
+    rayon: RayonLuServi | None = Field(
+        default=None, description="Distance autour d'une commune, lue ; null sinon."
+    )
+    rayon_a_choisir: RayonAChoisir | None = Field(
+        default=None,
+        description=(
+            "Distance autour d'un nom porté par plusieurs communes : à choisir "
+            "parmi « ambiguites », jamais appliquée."
+        ),
+    )
     renvoi_fiche: CommuneNommee | None = Field(
         description="Commune nommée seule : sa fiche répond mieux qu'une liste."
     )
@@ -213,5 +259,74 @@ class AnalysePhrase(_Modele):
         description=(
             "Chaîne de requête de GET /v1/communes/recherche ; vide quand rien "
             "n'a été compris. Elle porte les critères, jamais la phrase."
+        )
+    )
+    lecteur: Literal["regles", "modele"] = Field(
+        default="regles",
+        description=(
+            "Qui a lu la phrase : regles (l'analyseur à règles et son lexique) ou "
+            "modele (un modèle de langage à sortie contrainte, dont chaque critère "
+            "est validé par la liste blanche), quand l'instance l'active."
+        ),
+    )
+
+
+class PlagePlausible(_Modele):
+    """Bounds a criterion value must stay within (contract of the fiche fields)."""
+
+    min: float | None = Field(description="Plus petite valeur plausible.")
+    max: float | None = Field(description="Plus grande valeur plausible.")
+
+
+class RepereServi(_Modele):
+    mediane: float | None = Field(
+        description=(
+            "Médiane des communes du périmètre qui servent une valeur ; null pour "
+            "une classe (zone ABC, DPE)."
+        )
+    )
+    communes_servies: int = Field(description="Communes qui servent une valeur.")
+    communes: int = Field(description="Communes du périmètre servi.")
+
+
+class IndicateurCatalogue(_Modele):
+    cle: str = Field(description="Clé de f=<cle>.<op>.<valeur>.")
+    theme: str = Field(description="Thème du panneau des critères.")
+    libelle_court: str = Field(description="Libellé court d'un champ.")
+    nom: str
+    unite: str
+    operateurs: list[str] = Field(description="Opérateurs permis pour ce critère.")
+    classes: list[str] | None = Field(
+        description="Vocabulaire fermé, de la première à la dernière classe ; null "
+        "pour un nombre."
+    )
+    plage: PlagePlausible | None = Field(
+        description="Valeurs plausibles d'un critère chiffré ; null pour une classe."
+    )
+    source: str
+    source_nom: str = Field(description="Nom de la source, pour le bouton d'info.")
+    source_producteur: str
+    repere: RepereServi | None = Field(
+        description=(
+            "Repère du périmètre servi ; null quand l'indicateur n'est servi nulle "
+            "part ou que les repères ne sont pas lisibles, jamais un zéro."
+        )
+    )
+
+
+class CatalogueIndicateurs(_Modele):
+    indicateurs: list[IndicateurCatalogue] = Field(
+        description="Les dix-neuf indicateurs, thème après thème, dans un ordre fixe."
+    )
+    lecture_par_modele: bool = Field(
+        description=(
+            "Une phrase peut être lue par un modèle de langage sur cette instance "
+            "(GET /v1/communes/recherche/analyse) : à dire avant l'envoi."
+        )
+    )
+    reperes_disponibles: bool = Field(
+        description=(
+            "Faux quand la synthèse communale n'a pas pu être lue : chaque repère "
+            "est alors null, le catalogue reste servi."
         )
     )

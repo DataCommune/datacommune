@@ -379,3 +379,22 @@ def test_quarantine_preserves_existing_encadrement_geometry(publication):
     with pytest.raises(SurfaceQuarantinedError):
         stage([row, row])
     assert snapshot() == before
+
+
+ZONAGE = next(case for case in CASES if case[0] == "zonage_abc")
+
+
+@pytest.mark.parametrize("publication", [ZONAGE], indirect=True, ids=["zonage_abc"])
+def test_zonage_publishes_an_unpublished_reclassement_as_null(publication):
+    """I-4: the list of June 2026 has no reclassement column; never a « non »."""
+    pipeline, row, _, _, stage, snapshot = publication
+    stage(
+        [
+            {**row, "code_insee": "44001", "reclassement": ""},
+            {**row, "code_insee": "44002", "reclassement": "true"},
+            {**row, "code_insee": "44003", "reclassement": "false"},
+        ]
+    )
+    pipeline.swap()
+    rows = {r[0]["code_insee"]: r[0]["reclassement"] for r in snapshot()[0]}
+    assert rows == {"44001": None, "44002": True, "44003": False}

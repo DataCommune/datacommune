@@ -15,9 +15,9 @@ describe("modules feuilles de l'accueil", () => {
 
 	it('l’accueil lit les catégories et les statuts dans les modules feuilles', () => {
 		const accueil = imports(lire('src/routes/(marketing)/+page.svelte'));
-		expect(accueil).toContain('$lib/data/categories');
-		expect(accueil).toContain('$lib/data/statut');
-		expect(accueil).not.toContain('$lib/data/questions');
-		expect(accueil).not.toContain('$lib/data/adresse-rapport');
+		expect(accueil).toContain('#lib/data/categories.ts');
+		expect(accueil).toContain('#lib/data/statut.ts');
+		expect(accueil).not.toContain('#lib/data/questions.ts');
+		expect(accueil).not.toContain('#lib/data/adresse-rapport.ts');
 	});
 });

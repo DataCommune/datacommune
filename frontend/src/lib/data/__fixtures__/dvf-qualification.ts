@@ -1,9 +1,9 @@
-import type { ReponseLogements } from '$lib/api/logements';
+import type { ReponseLogements } from '#lib/api/logements.ts';
 import type {
 	DvfAttribution,
 	DvfMutation,
 	ResultatMultiResolution
-} from '$lib/api/resolve';
+} from '#lib/api/resolve.ts';
 
 /**
  * Corpus 100 % SYNTHÉTIQUE des cinq états affichables du bloc DVF (Phase 57, D-31/D-33).

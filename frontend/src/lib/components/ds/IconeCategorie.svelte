@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Mark of a category of the fiche (charter of 06/11): one drawing per category, in the ink of its tint. It
 	// comes beside the name of the category, which says it: the drawing is decoration, never read.
-	import type { IdPartie } from '$lib/data/questions';
+	import type { IdPartie } from '#lib/data/questions.ts';
 
 	interface Props {
 		partie: IdPartie;

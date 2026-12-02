@@ -1,7 +1,8 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
-import { registreAllegePlugin } from './src/lib/data/registre-client';
+import kitConfig from './kit.config.js';
+import { registreAllegePlugin } from './src/lib/data/registre-client.ts';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 import type { IncomingMessage } from 'node:http';
@@ -25,7 +26,7 @@ const pointDeCollecteDeDev: Plugin = {
 };
 
 // `import x from './fichier.ttf?hex'`: the bytes of a file as a lowercase hex string, bundled in the server
-// code. The renderer of the link previews (`$lib/server/og/rendu.ts`) takes its WebAssembly module and its
+// code. The renderer of the link previews (`#lib/server/og/rendu.ts`) takes its WebAssembly module and its
 // fonts this way, the runtime image having no node_modules to read them from. Hex, not base64: base64 of
 // binary bytes can spell a credential pattern of the bundle scan (`scripts/scan-public-bundle.mjs`, a
 // false « AKIA… » on 2026-11-14), and that gate must stay as strict as it is; hex digits match none.
@@ -55,7 +56,7 @@ export default defineConfig({
 	// svelteTesting() only activates under VITEST: resolves the browser Svelte
 	// build (so @testing-library/svelte can mount components in jsdom) and adds
 	// per-test DOM auto-cleanup. No-op for the production build.
-	plugins: [pointDeCollecteDeDev, registreAllegePlugin, binaireEnHex, tailwindcss(), sveltekit(), svelteTesting()],
+	plugins: [pointDeCollecteDeDev, registreAllegePlugin, binaireEnHex, tailwindcss(), sveltekit(kitConfig), svelteTesting()],
 
 	// The public API is currently offline; local development targets Docker.
 	server: {

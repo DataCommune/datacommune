@@ -10,7 +10,7 @@ import type {
 	VentesAdresse,
 	VentesParcelle,
 	VentesRessemblantes
-} from '$lib/api/adresses';
+} from '#lib/api/adresses.ts';
 import type { EntreeVolet } from './commune-kpi';
 import { NON_RENSEIGNEE, libelleRattachement, moisAnnee, qualificatifSelection } from './adresse-fiche';
 import { LISTE_INCOMPLETE } from './adresse-lieu';
@@ -18,7 +18,7 @@ import { LIBELLE_NON_AFFICHABLE } from './etats-libelles';
 import { definitionPublique } from './explications';
 import { LIBELLE_EN_CLAIR, RAISON_COMPARABLES_INCOMPLETS, enClairChamp } from './explications-simples';
 import { displayUnit, formatBareNumber } from './formatters';
-import { parametresDePageValides } from '$lib/api/adresses';
+import { parametresDePageValides } from '#lib/api/adresses.ts';
 
 const NB = ' ';
 const NNB = ' ';

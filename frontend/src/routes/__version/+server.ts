@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { DEPLOYMENT_ENV, DEPLOYMENT_SHA } from '$lib/config';
+import { DEPLOYMENT_ENV, DEPLOYMENT_SHA } from '#lib/config.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = () =>

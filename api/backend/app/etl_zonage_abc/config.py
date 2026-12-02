@@ -49,8 +49,13 @@ OUTPUT_COLUMNS: list[str] = [
 
 # -- Decree date --------------------------------------------------------------
 
-# vintage pinned to source resource (ministerial decree date + fixed
-# data.gouv.fr resource UUID, published irregularly); not auto-extensible
-# like DVF — bump requires manually finding the next published resource +
-# verifying schema (P38 DATA-03 audit)
-DATE_ARRETE = "2025-09-05"
+# The ministry replaces the file behind the fixed resource UUID at each
+# arrêté. The import stamps DATE_ARRETE on every row (served as the vintage)
+# and refuses a file whose header does not say « en vigueur depuis le
+# <DATE_EN_VIGUEUR> »: a new file means a new arrêté to read and pin here,
+# with the front text of `zonage_abc.zone` (frontend referentiels.ts).
+# Arrêté du 23 juin 2026 modifiant l'arrêté du 1er août 2014, NOR
+# VLOL2614851A, JORF du 25 juin 2026 (texte 49), « entre en vigueur le
+# lendemain de sa publication »; header of the file read on 2026-11-29.
+DATE_ARRETE = "2026-06-23"
+DATE_EN_VIGUEUR = "2026-06-26"

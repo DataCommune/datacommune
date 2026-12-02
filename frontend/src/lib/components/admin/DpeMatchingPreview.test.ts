@@ -6,20 +6,20 @@ const getDpeInventoryMock = vi.hoisted(() => vi.fn());
 const searchAdressesMock = vi.hoisted(() => vi.fn());
 const resolveMock = vi.hoisted(() => vi.fn());
 const gotoMock = vi.hoisted(() => vi.fn());
-vi.mock('$lib/api/dpe-inventory', async () => {
-	const actual = await vi.importActual<typeof import('$lib/api/dpe-inventory')>('$lib/api/dpe-inventory');
+vi.mock('#lib/api/dpe-inventory.ts', async () => {
+	const actual = await vi.importActual<typeof import('#lib/api/dpe-inventory.ts')>('#lib/api/dpe-inventory.ts');
 	return {
 		...actual,
 		getDpeDocument: (...args: unknown[]) => getDpeDocumentMock(...args),
 		getDpeInventory: (...args: unknown[]) => getDpeInventoryMock(...args)
 	};
 });
-vi.mock('$lib/api/adresses', async () => {
-	const actual = await vi.importActual<typeof import('$lib/api/adresses')>('$lib/api/adresses');
+vi.mock('#lib/api/adresses.ts', async () => {
+	const actual = await vi.importActual<typeof import('#lib/api/adresses.ts')>('#lib/api/adresses.ts');
 	return { ...actual, searchAdresses: (...args: unknown[]) => searchAdressesMock(...args) };
 });
-vi.mock('$lib/api/resolve', async () => {
-	const actual = await vi.importActual<typeof import('$lib/api/resolve')>('$lib/api/resolve');
+vi.mock('#lib/api/resolve.ts', async () => {
+	const actual = await vi.importActual<typeof import('#lib/api/resolve.ts')>('#lib/api/resolve.ts');
 	return { ...actual, resolveBienParAdresse: (...args: unknown[]) => resolveMock(...args) };
 });
 vi.mock('$app/navigation', () => ({ goto: (...args: unknown[]) => gotoMock(...args) }));

@@ -1,17 +1,17 @@
 // The preview of a departement page (SEO audit of 2026-11-14): figures served, its own image; an outage,
 // the generic one.
 import { render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://site.invalid/departement/44'), state: {} })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/departement/44'), state: {} });
+	return etat;
+});
 
-import { OG_IMAGE_URL, SITE_URL } from '$lib/config';
-import { DEPARTEMENT_44, DEPARTEMENTS_LISTE } from '$lib/data/__fixtures__/departement';
+import { OG_IMAGE_URL, SITE_URL } from '#lib/config.ts';
+import { DEPARTEMENT_44, DEPARTEMENTS_LISTE } from '#lib/data/__fixtures__/departement.ts';
 import type { DepartementPageData } from './+page';
 import Page from './+page.svelte';
 

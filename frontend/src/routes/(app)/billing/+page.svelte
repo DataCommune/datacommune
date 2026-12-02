@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { PLANS, createCheckout, getPortalUrl } from '$lib/api/billing';
-	import { ApiError } from '$lib/api/client';
-	import { getMe } from '$lib/api/auth';
-	import { auth } from '$lib/stores/auth.svelte';
-	import { page } from '$app/stores';
+	import { PLANS, createCheckout, getPortalUrl } from '#lib/api/billing.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { getMe } from '#lib/api/auth.ts';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import { page } from '$app/state';
 
 	let loading = $state<string | null>(null);
 	let error = $state('');
 
 	// Check for Stripe callback params
-	const sessionId = $derived($page.url.searchParams.get('session_id'));
-	const cancelled = $derived($page.url.searchParams.get('cancelled'));
+	const sessionId = $derived(page.url.searchParams.get('session_id'));
+	const cancelled = $derived(page.url.searchParams.get('cancelled'));
 
 	// A Checkout return asks the server for verified rights; it is not payment proof.
 	$effect(() => {

@@ -3,11 +3,11 @@
 // so the page is never prerendered and never writes a territory (D-34, D-35). A failed call is
 // an outage, never an empty catalogue. The failure is typed: a rate limit or a refused access is
 // not an outage of the service and the page says so (WR-01).
-import { listDatasets, type DatasetPublic } from '$lib/api/datasets';
-import { ApiError } from '$lib/api/client';
-import { DEPARTEMENTS } from '$lib/data/departements';
-import { detailPanne, type DetailPanne } from '$lib/data/panne';
-import { markOutage } from '$lib/utils/etat-page';
+import { listDatasets, type DatasetPublic } from '#lib/api/datasets.ts';
+import { ApiError } from '#lib/api/client.ts';
+import { DEPARTEMENTS } from '#lib/data/departements.ts';
+import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
+import { markOutage } from '#lib/utils/etat-page.ts';
 import type { PageLoad } from './$types';
 
 export const prerender = false;

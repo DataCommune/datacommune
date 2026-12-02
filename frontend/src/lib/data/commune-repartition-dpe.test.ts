@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, IndicateursDpe, ResultatDpeIndicateur } from '$lib/api/commune';
+import type { CommuneSynthese, IndicateursDpe, ResultatDpeIndicateur } from '#lib/api/commune.ts';
 import { COMMUNE_DPE_15, DPE_BLOCK_15 } from './__fixtures__/commune-indicateurs-dpe-15';
 import { communeKpis } from './commune-kpi';
 import { repartitionDpe } from './commune-repartition-dpe';

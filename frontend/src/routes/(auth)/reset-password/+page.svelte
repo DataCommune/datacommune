@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { resetPassword } from '$lib/api/auth';
-	import { ApiError } from '$lib/api/client';
-	import IconRefuse from '$lib/components/ds/icons/IconRefuse.svelte';
+	import { page } from '$app/state';
+	import { resetPassword } from '#lib/api/auth.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import IconRefuse from '#lib/components/ds/icons/IconRefuse.svelte';
 
 	let password = $state('');
 	let confirm = $state('');
 	let error = $state('');
 	let submitting = $state(false);
 
-	let token = $derived($page.url.searchParams.get('token') ?? '');
+	let token = $derived(page.url.searchParams.get('token') ?? '');
 
 	async function handleSubmit(e: Event) {
 		e.preventDefault();

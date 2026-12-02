@@ -1,33 +1,35 @@
 <script lang="ts">
-	// « Chercher des communes par critères » (phase 4.14, mock-up A+C, [VI-1] and [VI-2] as recommended,
-	// to be judged by Ianis at the review). A sentence field, what was understood as removable chips,
-	// what was not with its reason, « Ajouter un critère » (a closed list of facets), then the communes.
-	// Server-rendered and usable without JavaScript: the field and the facets are `GET` forms, every chip
-	// is a link (`+page.server.ts`). Tab order: field, chips, « Ajouter un critère », results.
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import PageSimple from '$lib/components/ds/PageSimple.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { titrePage } from '$lib/seo/titres';
-	import Facettes from './Facettes.svelte';
+	// « Chercher des communes par critères » (phase 4.14). A sentence field, what was understood as chips
+	// (each opens its field, × removes it), what was not with its reason, then « Affiner » (variant A of
+	// plan 04.14-11: four essentials and « Tous les critères », from the catalogue of the API), the
+	// communes, and the complete section of the criteria. Server-rendered and usable without JavaScript:
+	// every panel is a `GET` form, every chip a link (`+page.server.ts`). Tab order: field, chips,
+	// essentials, results.
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import PageSimple from '#lib/components/ds/PageSimple.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { avecParametre } from '#lib/data/recherche-criteres.ts';
+	import { titrePage } from '#lib/seo/titres.ts';
+	import Affiner from './Affiner.svelte';
 	import Pastilles from './Pastilles.svelte';
 	import ResultatsCommunes from './ResultatsCommunes.svelte';
+	import TousLesCriteres from './TousLesCriteres.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
 	const TITRE = 'Chercher des communes par critères';
 	const PANNE = 'La recherche est momentanément indisponible. Réessayez dans un instant.';
-	const EXEMPLES = [
-		'appartements les moins chers de Gironde',
-		'maisons à moins de 1 500 €/m² dans la Creuse, plus de 1 000 habitants',
-		'communes de Bretagne avec un loyer sous 10 €/m²'
-	];
+	// Short enough to stay one chip of one line at 375 px (measured by recherche-criteres.spec).
+	const EXEMPLES = ['appartements pas chers en Gironde', 'maisons sous 1 500 €/m² en Creuse', 'loyer sous 10 €/m² en Bretagne'];
 
 	const criteres = $derived(new URLSearchParams(data.criteres));
 	const lecture = $derived(data.lecture);
 	const resultat = $derived(data.resultat);
 	const aDesCriteres = $derived(data.criteres !== '');
+	const catalogue = $derived(data.catalogue);
+	let ouvrirTout: ((opener: HTMLElement, cle?: string) => void) | undefined = $state();
 	const nomDepartement = (code: string) => DEPARTEMENTS.find((d) => d.code === code)?.nom ?? code;
 	const LIBELLES_REFUS: Record<string, string> = {
 		f: 'un critère',
@@ -58,10 +60,18 @@
 			<input id="q" name="q" type="text" value={lecture?.phrase ?? ''} maxlength="200" autocomplete="off" required />
 			<button class="bouton-primaire" type="submit">Chercher</button>
 		</div>
-		<p class="exemples">
-			Par exemple :
-			{#each EXEMPLES as exemple, i (exemple)}{i > 0 ? ' · ' : ''}<a href="/recherche?q={encodeURIComponent(exemple)}">{exemple}</a>{/each}
-		</p>
+		{#if catalogue?.lecture_par_modele}
+			<p class="mention-ia">
+				Votre phrase peut être lue par une IA (Anthropic), puis vérifiée par nos règles.
+				<a href="/confidentialite#recherche-langage-courant">Ce que nous en faisons</a>
+			</p>
+		{/if}
+		<p class="exemples-titre" id="titre-exemples">Par exemple :</p>
+		<ul class="exemples" aria-labelledby="titre-exemples">
+			{#each EXEMPLES as exemple (exemple)}
+				<li><a href="/recherche?q={encodeURIComponent(exemple)}">{exemple}</a></li>
+			{/each}
+		</ul>
 	</form>
 
 	{#if data.panneAnalyse}
@@ -82,6 +92,9 @@
 					tri={resultat?.tri ?? null}
 					propositions={lecture?.propositions ?? []}
 					parDefaut={lecture?.par_defaut ?? []}
+					rayon={resultat?.perimetre.rayon ?? null}
+					rayonParDefaut={lecture?.rayon_par_defaut ?? false}
+					ouvrirCritere={ouvrirTout}
 				/>
 			{/if}
 			{#if !aDesCriteres}
@@ -114,12 +127,21 @@
 		</p>
 	{/if}
 	{#each lecture?.ambiguites ?? [] as ambiguite (ambiguite.texte)}
+		<!-- A name read for a radius: each choice applies the radius around that commune. -->
+		{@const rayon = lecture?.rayon_a_choisir?.texte === ambiguite.texte ? lecture?.rayon_a_choisir : null}
 		<section class="ambiguite" aria-label="Plusieurs communes portent ce nom">
-			<p>Plusieurs communes s’appellent « {ambiguite.choix[0]?.nom ?? ambiguite.texte} » : laquelle ?</p>
+			<p>
+				Plusieurs communes s’appellent « {ambiguite.choix[0]?.nom ?? ambiguite.texte} » : {rayon
+					? `autour de laquelle chercher, à moins de ${rayon.km} km ?`
+					: 'laquelle ?'}
+			</p>
 			<ul>
 				{#each ambiguite.choix as commune (commune.code_insee)}
 					<li>
-						<a href="/commune/{encodeURIComponent(commune.code_insee)}"
+						<a
+							href={rayon
+								? avecParametre(criteres, 'rayon', `${commune.code_insee}.${rayon.km}`)
+								: `/commune/${encodeURIComponent(commune.code_insee)}`}
 							>{commune.nom}, {nomDepartement(commune.departement)} ({commune.departement})</a
 						>
 					</li>
@@ -128,10 +150,11 @@
 		</section>
 	{/each}
 
-	<details class="ajout-critere depliant depliant-cadre" open={!aDesCriteres && !lecture}>
-		<summary>Ajouter un critère</summary>
-		<Facettes {criteres} />
-	</details>
+	{#if catalogue}
+		<Affiner {criteres} {catalogue} rayon={resultat?.perimetre.rayon ?? null} {ouvrirTout} />
+	{:else}
+		<p class="sans-catalogue">Les critères détaillés sont momentanément indisponibles ; la recherche par phrase reste possible.</p>
+	{/if}
 
 	{#if data.refus}
 		<div class="bloc">
@@ -150,6 +173,10 @@
 		<div class="bloc">
 			<ResultatsCommunes {resultat} {criteres} />
 		</div>
+	{/if}
+
+	{#if catalogue}
+		<TousLesCriteres {criteres} {catalogue} rayon={resultat?.perimetre.rayon ?? null} enregistrer={(f) => (ouvrirTout = f)} />
 	{/if}
 </PageSimple>
 
@@ -190,26 +217,54 @@
 		font-size: 16px;
 	}
 
-	.exemples {
+	.mention-ia,
+	.exemples-titre,
+	.sans-catalogue {
 		margin: var(--s2) 0 0;
 		color: var(--color-muted);
 		font-size: 14px;
-		line-height: 1.6;
+		line-height: 1.5;
+	}
+
+	.mention-ia a {
+		color: var(--color-ink);
+		text-underline-offset: 4px;
+	}
+
+	/* Each example is one chip of one line that moves to the next line as a whole, never cut. */
+	.exemples {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s2);
+		margin: var(--s1) 0 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	.exemples a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--s3);
+		border: 1px solid var(--color-line-strong);
+		border-radius: var(--radius-control);
+		background: var(--color-paper);
 		color: var(--color-ink);
-		text-decoration: underline;
-		text-underline-offset: 4px;
-		overflow-wrap: anywhere;
+		font-size: 14px;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.exemples a:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
 
 	.lecture,
 	.non-compris,
 	.ambiguite,
 	.renvoi,
-	.bloc,
-	.ajout-critere {
+	.bloc {
 		margin-top: var(--s5);
 	}
 

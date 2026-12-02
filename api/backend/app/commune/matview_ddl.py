@@ -39,10 +39,17 @@ below: one rule, two aggregations).
 reads no view of it: the sales ``v_commune_dvf`` retains, per closed calendar
 year, for the price trend of the commune page.
 
-Keep this in sync with the most recent matview migration: migration 115
-(after 098, 106, 111 and 112) freezes a copy of commune_synthese_statements() and
-tests/test_commune_view_migration_snapshot.py fails on any divergence -- a
-change of this DDL needs a new migration shipping the new snapshot.
+``v_carte_valeurs`` and ``v_carte_contours`` (migration 117) are rebuilt with
+the chain and read no view of it either: the values of the national map, one
+row per code, and its contours, from the same referential. Migration 118
+rewrites ``v_carte_valeurs`` to attach the codes of merged communes to their
+commune of today through the INSEE passage (``cog_passage_communes``, D-23).
+
+Keep this in sync with the most recent matview migration: migration 118
+(after 098, 106, 111, 112, 115 and 117) freezes a copy of
+commune_synthese_statements() and tests/test_commune_view_migration_snapshot.py
+fails on any divergence -- a change of this DDL needs a new migration shipping
+the new snapshot.
 """
 
 import re
@@ -51,11 +58,13 @@ from typing import Any
 import psycopg
 
 from app.common.geo import ARRONDISSEMENT_TO_COMMUNE, COMMUNE_TO_ARRONDISSEMENTS
+from app.common.source_catalog import DATASET_CATALOG
 from app.dvf.couverture import (
     ANNEES_TENDANCE,
     CLASSES_STATISTIQUES,
     SEUIL_ND_COMMUNE,
 )
+from app.etl_cog.config import PASSAGE_TABLE, SANS_PASSAGE, SCISSION
 
 # Closed vocabulary from app.dvf.couverture, interpolated as a static SQL
 # literal list -- CLASSES_STATISTIQUES is a Python module constant, never
@@ -531,13 +540,18 @@ INDEX_SQLS = (
 DEPARTEMENT_VIEW = "v_departement_synthese"
 # A sale of an ordinary commune or arrondissement: one commune; of a code of
 # Paris, Lyon or Marseille: the rule of its PLM commune page.
-_DEPARTEMENT_SALES = _dvf_retained(
-    "g",
-    one_commune=(
-        "CASE WHEN plm.code IS NULL THEN g.nb_communes = 1\n"
-        f"          ELSE {_PLM_SAME_COMMUNE} END"
-    ),
+_DEPARTEMENT_ONE_COMMUNE = (
+    "CASE WHEN plm.code IS NULL THEN g.nb_communes = 1\n"
+    f"          ELSE {_PLM_SAME_COMMUNE} END"
 )
+_DEPARTEMENT_SALES = _dvf_retained("g", one_commune=_DEPARTEMENT_ONE_COMMUNE)
+# The departement of a code, a CTE named ``referentiel`` (reads ``plm``).
+_DEPARTEMENT_REFERENTIEL = """referentiel(code, departement) AS (
+    SELECT code, departement_code FROM geo_communes
+    UNION
+    SELECT plm.code, c.departement_code
+    FROM plm JOIN geo_communes c ON c.code = plm.commune_code
+)"""
 DEPARTEMENT_CREATE_SQL = f"""
 CREATE MATERIALIZED VIEW v_departement_synthese AS
 WITH plm(code, commune_code) AS (VALUES {_PLM_CODES_SQL}),
@@ -546,12 +560,7 @@ WITH plm(code, commune_code) AS (VALUES {_PLM_CODES_SQL}),
 -- through the fixed list ``plm``, the list the commune pages read, so a sale
 -- they count is counted here even when geo_arrondissements is not loaded for
 -- the departement. A code absent from both (orphan) belongs to no departement.
-referentiel(code, departement) AS (
-    SELECT code, departement_code FROM geo_communes
-    UNION
-    SELECT plm.code, c.departement_code
-    FROM plm JOIN geo_communes c ON c.code = plm.commune_code
-), ventes AS (
+{_DEPARTEMENT_REFERENTIEL}, ventes AS (
     -- A sale of an ordinary commune counts when its page retains it (one
     -- commune), a sale of Paris, Lyon or Marseille by the rule of its commune
     -- page; one row of mutations_grain is one mutation, hence counted once.
@@ -657,17 +666,20 @@ _ANNUEL_COMMUNE_SALES = _dvf_retained(
     closed_years=True,
 )
 _ANNUEL_PLM_SALES = _dvf_retained("g", one_commune=_PLM_SAME_COMMUNE, closed_years=True)
-ANNUEL_CREATE_SQL = f"""
-CREATE MATERIALIZED VIEW v_commune_dvf_annuel AS
-WITH plm(code, commune_code) AS (VALUES {_PLM_CODES_SQL}),
-annees(debut, fin) AS (
+# The closed calendar years, a CTE named ``annees``: shared by the yearly series
+# and the national map (one rule for what a closed year is).
+_ANNEES_CLOSES = f"""annees(debut, fin) AS (
     SELECT make_date(derniere.annee - {ANNEES_TENDANCE - 1}, 1, 1),
            make_date(derniere.annee + 1, 1, 1)
     FROM (
         SELECT date_part('year', max(date_mutation) + 1)::int - 1 AS annee
         FROM mutations_grain
     ) derniere
-)
+)"""
+ANNUEL_CREATE_SQL = f"""
+CREATE MATERIALIZED VIEW v_commune_dvf_annuel AS
+WITH plm(code, commune_code) AS (VALUES {_PLM_CODES_SQL}),
+{_ANNEES_CLOSES}
 SELECT
     code_commune AS code_insee,
     classe_mutation,{_ANNUEL_AGGREGATES}
@@ -686,6 +698,509 @@ WHERE {_ANNUEL_PLM_SALES}
 GROUP BY plm.commune_code, g.classe_mutation, date_part('year', date_mutation)
 WITH DATA
 """
+
+
+# The values of the national map (plan 04.11-02, decision N15 of Ianis,
+# 2026-11-15): one row per code, its counts and medians, read by the map routes
+# (app/carte/nationale.py). Rebuilt with the chain, read by no view of it; it
+# reads the tables only, so the CASCADE at the head of the chain never reaches
+# it. The states are not in the view: the service derives them from the counts
+# and the coverage served here.
+CARTE_VALEURS_VIEW = "v_carte_valeurs"
+# No share of F and G under this many documents of known class (N3, validated
+# by Ianis on 2026-11-15). Written in the view: changing it needs a migration.
+SEUIL_DPE_CARTE = 30
+
+# The referential of the map, a CTE named ``carte_referentiel``: departements;
+# communes, except Paris, Lyon and Marseille once their arrondissements are
+# loaded; those arrondissements (plan 04.11-01). The one definition of « this
+# code has a contour »: the values read it here, the contours of plan 04.11-03
+# read their geometry from it.
+_CARTE_REFERENTIEL = """carte_referentiel(code, niveau, departement, nom, geometry) AS (
+    SELECT d.code, 'departement'::text, d.code, d.nom, d.geometry
+    FROM geo_departements d
+    UNION ALL
+    SELECT c.code, 'commune'::text, c.departement_code, c.nom, c.geometry
+    FROM geo_communes c
+    WHERE NOT EXISTS (
+        SELECT 1 FROM geo_arrondissements a WHERE a.commune_code = c.code
+    )
+    UNION ALL
+    SELECT a.code, 'arrondissement'::text, a.departement_code, a.nom, a.geometry
+    FROM geo_arrondissements a
+)"""
+
+# Why a code of value has no contour (D-06 amended by D-23, plan 04.11-13), in
+# the order the view decides it: a level outside the referential (or a chain
+# reaching no commune of the map), the passage never loaded, no commune of today
+# known to the INSEE, a split or a restoration. A closed list, served by the
+# pointer of the map (``app.carte.schemas.MotifOrphelin``).
+# The view reads the passage of the INSEE codes in cog_passage_communes
+# (``PASSAGE_TABLE`` of app.etl_cog.config, loaded by the pipeline cog_passage).
+_MOTIF_HORS_REFERENTIEL = "hors_referentiel"
+_MOTIF_PASSAGE_NON_CHARGE = "passage_non_charge"
+MOTIFS_ORPHELIN: tuple[str, ...] = (
+    _MOTIF_HORS_REFERENTIEL,
+    SCISSION,
+    SANS_PASSAGE,
+    _MOTIF_PASSAGE_NON_CHARGE,
+)
+
+# Why a departement is out of the coverage of a source: the exclusions are the
+# producer's (``departements_exclus`` of app.common.source_catalog), the reason
+# is the one the page names. A new exclusion without its reason fails here, at
+# import, never silently.
+_MOTIFS_HORS_COUVERTURE: dict[str, str] = {
+    "57": "livre_foncier",
+    "67": "livre_foncier",
+    "68": "livre_foncier",
+    "976": "mayotte",
+}
+
+
+def _motif_sql(dataset: str) -> str:
+    """Reason of the departement ``l.departement`` being out of *dataset*."""
+    exclus = DATASET_CATALOG[dataset].source_coverage.departements_exclus
+    if not exclus:
+        return "NULL::text"
+    cas = "\n        ".join(
+        f"WHEN '{code}' THEN '{_MOTIFS_HORS_COUVERTURE[code]}'" for code in exclus
+    )
+    return f"CASE l.departement\n        {cas}\n    END"
+
+
+# The sales of the closed years of a departement: the rule of its page.
+_CARTE_DEPARTEMENT_SALES_5ANS = _dvf_retained(
+    "g", one_commune=_DEPARTEMENT_ONE_COMMUNE, closed_years=True
+)
+# The documents of a group: their count of known class, the share under the
+# threshold of the map, and the dates of the documents read.
+_DPE_CLASSE_CONNUE = "etiquette_dpe IN ('A','B','C','D','E','F','G')"
+_CARTE_DPE_AGGREGATES = f"""
+            count(*) FILTER (WHERE {_DPE_CLASSE_CONNUE})::int AS nb_dpe,
+            CASE WHEN count(*) FILTER (
+                WHERE {_DPE_CLASSE_CONNUE}
+            ) >= {SEUIL_DPE_CARTE} THEN {_DPE_PART_FG} END AS part_fg,
+            min(date_etablissement_dpe) AS dpe_debut,
+            max(date_etablissement_dpe) AS dpe_fin"""
+
+
+def _carte_periode(alias: str, suffixe: str) -> str:
+    """The six columns of one period, a missing group being zero sales."""
+    colonnes = []
+    for type_ in ("", "_maison", "_appartement"):
+        colonnes.append(
+            f"COALESCE({alias}.nb_mutations_12m{type_}, 0) AS n_{suffixe}{type_}"
+        )
+        colonnes.append(f"{alias}.prix_m2_median{type_} AS prix_{suffixe}{type_}")
+    return ",\n    ".join(colonnes)
+
+
+CARTE_VALEURS_CREATE_SQL = f"""
+CREATE MATERIALIZED VIEW v_carte_valeurs AS
+WITH plm(code, commune_code) AS (VALUES {_PLM_CODES_SQL}),
+{_ANNEES_CLOSES},
+{_DEPARTEMENT_REFERENTIEL},
+{_CARTE_REFERENTIEL},
+-- The referential without its geometry, read once (plan 04.11-13): which code
+-- is drawn, at which level, in which departement, under which name.
+dessin AS (
+    SELECT DISTINCT ON (code, niveau = 'departement')
+        code, niveau, departement, nom
+    FROM carte_referentiel
+    ORDER BY code, niveau = 'departement', niveau
+),
+demographie_latest AS (
+    {_DEMOGRAPHIE_LATEST}
+),
+-- The passage of the INSEE codes (D-23): one row per code seen as a commune in
+-- the events of the COG, empty until its first publication.
+passage AS (
+    SELECT code_ancien, code_actuel, chemin, motif, nom_ancien, millesime
+    FROM {PASSAGE_TABLE}
+),
+-- A code of commune without contour, outside Paris, Lyon and Marseille, goes to
+-- the last code of its chain that is a commune of the map: a referential one
+-- millesime late keeps the commune it still draws. A split or a restoration
+-- (a reason, no commune of today) never goes anywhere (I-1).
+rattachements(code_ancien, code_actuel) AS (
+    SELECT p.code_ancien, cible.code
+    FROM passage p
+    CROSS JOIN LATERAL (
+        SELECT e.code
+        FROM unnest(p.chemin) WITH ORDINALITY AS e(code, rang)
+        WHERE EXISTS (
+            SELECT 1 FROM dessin d
+            WHERE d.code = e.code AND d.niveau = 'commune'
+        )
+          AND NOT EXISTS (SELECT 1 FROM plm WHERE plm.code = e.code)
+        ORDER BY e.rang DESC
+        LIMIT 1
+    ) cible
+    WHERE p.code_actuel IS NOT NULL
+      AND p.motif IS NULL
+      AND NOT EXISTS (SELECT 1 FROM plm WHERE plm.code = p.code_ancien)
+      AND NOT EXISTS (
+          SELECT 1 FROM dessin d
+          WHERE d.code = p.code_ancien AND d.niveau <> 'departement'
+      )
+),
+-- The sales of the closed years and of the twelve months: per commune and
+-- arrondissement, per commune of Paris, Lyon and Marseille, per departement,
+-- by the rules of v_commune_dvf_annuel, v_commune_dvf and
+-- v_departement_synthese (the sales of an arrondissement count in its
+-- departement, never through geo_communes alone). A sale of a former code
+-- counts in the commune of today it is attached to, and in its departement:
+-- the median is recomputed on the union of the sales (D-02).
+ventes_5ans AS (
+    SELECT
+        COALESCE(ra.code_actuel, code_commune) AS code,
+        'commune'::text AS echelle,{_DVF_AGGREGATES}
+    FROM mutations_grain
+    LEFT JOIN rattachements ra ON ra.code_ancien = code_commune
+    WHERE {_ANNUEL_COMMUNE_SALES}
+    GROUP BY COALESCE(ra.code_actuel, code_commune)
+    UNION ALL
+    SELECT plm.commune_code, 'commune'::text,{_DVF_AGGREGATES}
+    FROM mutations_grain g
+    JOIN plm ON plm.code = g.code_commune
+    WHERE {_ANNUEL_PLM_SALES}
+    GROUP BY plm.commune_code
+    UNION ALL
+    SELECT r.departement, 'departement'::text,{_DVF_AGGREGATES}
+    FROM mutations_grain g
+    LEFT JOIN rattachements ra ON ra.code_ancien = g.code_commune
+    JOIN referentiel r ON r.code = COALESCE(ra.code_actuel, g.code_commune)
+    LEFT JOIN plm ON plm.code = g.code_commune
+    WHERE {_CARTE_DEPARTEMENT_SALES_5ANS}
+    GROUP BY r.departement
+), ventes_12m AS (
+    SELECT
+        COALESCE(ra.code_actuel, code_commune) AS code,
+        'commune'::text AS echelle,{_DVF_AGGREGATES}
+    FROM mutations_grain
+    LEFT JOIN rattachements ra ON ra.code_ancien = code_commune
+    WHERE {_COMMUNE_SALES}
+    GROUP BY COALESCE(ra.code_actuel, code_commune)
+    UNION ALL
+    SELECT plm.commune_code, 'commune'::text,{_DVF_AGGREGATES}
+    FROM mutations_grain g
+    JOIN plm ON plm.code = g.code_commune
+    WHERE {_PLM_SALES}
+    GROUP BY plm.commune_code
+    UNION ALL
+    SELECT r.departement, 'departement'::text,{_DVF_AGGREGATES}
+    FROM mutations_grain g
+    LEFT JOIN rattachements ra ON ra.code_ancien = g.code_commune
+    JOIN referentiel r ON r.code = COALESCE(ra.code_actuel, g.code_commune)
+    LEFT JOIN plm ON plm.code = g.code_commune
+    WHERE {_DEPARTEMENT_SALES}
+    GROUP BY r.departement
+), documents AS (
+    -- The documentary population of v_commune_dpe and v_departement_synthese.
+    SELECT
+        COALESCE(ra.code_actuel, code_insee) AS code,
+        'commune'::text AS echelle,{_CARTE_DPE_AGGREGATES}
+    FROM diagnostics_dpe
+    LEFT JOIN rattachements ra ON ra.code_ancien = code_insee
+    WHERE {_DPE_POPULATION}
+      AND (code_insee IS NULL OR code_insee NOT IN ({_PLM_COMMUNES_SQL}))
+    GROUP BY COALESCE(ra.code_actuel, code_insee)
+    UNION ALL
+    SELECT plm.commune_code, 'commune'::text,{_CARTE_DPE_AGGREGATES}
+    FROM diagnostics_dpe
+    JOIN plm ON plm.code = diagnostics_dpe.code_insee
+    WHERE {_DPE_POPULATION}
+    GROUP BY plm.commune_code
+    UNION ALL
+    SELECT r.departement, 'departement'::text,{_CARTE_DPE_AGGREGATES}
+    FROM diagnostics_dpe d
+    LEFT JOIN rattachements ra ON ra.code_ancien = d.code_insee
+    JOIN referentiel r ON r.code = COALESCE(ra.code_actuel, d.code_insee)
+    WHERE {_DPE_POPULATION}
+    GROUP BY r.departement
+),
+-- What each former code brings to its commune of today (counts only, never a
+-- median): read by former code, through the indexes on the codes.
+rattaches_5ans AS (
+    SELECT ra.code_ancien, count(*)::int AS n
+    FROM rattachements ra
+    JOIN mutations_grain ON code_commune = ra.code_ancien
+    WHERE {_ANNUEL_COMMUNE_SALES}
+    GROUP BY ra.code_ancien
+), rattaches_12m AS (
+    SELECT ra.code_ancien, count(*)::int AS n
+    FROM rattachements ra
+    JOIN mutations_grain ON code_commune = ra.code_ancien
+    WHERE {_COMMUNE_SALES}
+    GROUP BY ra.code_ancien
+), rattaches_documents AS (
+    SELECT
+        ra.code_ancien,
+        count(*)::int AS n_documents,
+        count(*) FILTER (WHERE {_DPE_CLASSE_CONNUE})::int AS n
+    FROM rattachements ra
+    JOIN diagnostics_dpe ON code_insee = ra.code_ancien
+    WHERE {_DPE_POPULATION}
+    GROUP BY ra.code_ancien
+), rattaches AS (
+    -- The former codes that were a row of the map without the passage (a
+    -- census row, a retained sale or a document): the others bring nothing.
+    SELECT
+        ra.code_ancien,
+        ra.code_actuel,
+        pa.nom_ancien,
+        COALESCE(r5.n, 0) AS n_5ans,
+        COALESCE(r12.n, 0) AS n_12m,
+        COALESCE(rdoc.n, 0) AS n_dpe
+    FROM rattachements ra
+    JOIN passage pa ON pa.code_ancien = ra.code_ancien
+    LEFT JOIN rattaches_5ans r5 ON r5.code_ancien = ra.code_ancien
+    LEFT JOIN rattaches_12m r12 ON r12.code_ancien = ra.code_ancien
+    LEFT JOIN rattaches_documents rdoc ON rdoc.code_ancien = ra.code_ancien
+    WHERE r5.code_ancien IS NOT NULL
+       OR r12.code_ancien IS NOT NULL
+       OR rdoc.code_ancien IS NOT NULL
+       OR EXISTS (
+           SELECT 1 FROM demographie_latest dl WHERE dl.code_insee = ra.code_ancien
+       )
+), accueil AS (
+    -- Per commune of today, and per departement through it.
+    SELECT
+        code_actuel AS code,
+        'commune'::text AS echelle,
+        sum(n_5ans)::int AS n_5ans,
+        sum(n_12m)::int AS n_12m,
+        sum(n_dpe)::int AS n_dpe,
+        jsonb_agg(
+            jsonb_build_object(
+                'code_ancien', code_ancien,
+                'nom_ancien', nom_ancien,
+                'n_5ans', n_5ans,
+                'n_12m', n_12m,
+                'n_dpe', n_dpe
+            )
+            ORDER BY code_ancien
+        ) AS liste
+    FROM rattaches
+    GROUP BY code_actuel
+    UNION ALL
+    SELECT
+        r.departement,
+        'departement'::text,
+        sum(rt.n_5ans)::int,
+        sum(rt.n_12m)::int,
+        sum(rt.n_dpe)::int,
+        NULL::jsonb
+    FROM rattaches rt
+    JOIN referentiel r ON r.code = rt.code_actuel
+    GROUP BY r.departement
+), codes AS (
+    -- The universe: the census, every code with a sale or a document, every
+    -- departement of the referential. A former code attached to its commune of
+    -- today leaves it, census row included: never added, never a row of zero.
+    SELECT code_insee AS code, 'commune'::text AS echelle FROM demographie_latest
+    WHERE NOT EXISTS (
+        SELECT 1 FROM rattachements ra WHERE ra.code_ancien = code_insee
+    )
+    UNION SELECT code, echelle FROM ventes_5ans
+    UNION SELECT code, echelle FROM ventes_12m
+    UNION SELECT code, echelle FROM documents
+    UNION SELECT code, 'departement'::text FROM geo_departements
+    UNION SELECT departement, 'departement'::text FROM referentiel
+), lieux AS (
+    -- The departement of a commune code is its INSEE prefix (three characters
+    -- overseas): an orphan code keeps its coverage. No percent sign in this
+    -- statement: the migration sends it through a driver that formats it.
+    SELECT
+        c.code,
+        c.echelle,
+        CASE
+            WHEN c.echelle = 'departement' THEN c.code
+            WHEN left(c.code, 2) = '97' THEN left(c.code, 3)
+            ELSE left(c.code, 2)
+        END AS departement
+    FROM codes c
+    WHERE c.code IS NOT NULL
+)
+SELECT
+    l.code,
+    CASE
+        WHEN l.echelle = 'departement' THEN 'departement'
+        WHEN p.code IS NULL THEN 'commune'
+        WHEN p.code = p.commune_code THEN 'commune_plm'
+        ELSE 'arrondissement'
+    END AS niveau,
+    l.departement,
+    k.code IS NOT NULL AS a_contour,
+    -- A name read in a table, the referential first; never made up.
+    COALESCE(k.nom, dl.nom_commune, pa.nom_ancien) AS nom,
+    {_motif_sql("dvf")} AS motif_dvf,
+    {_motif_sql("dpe")} AS motif_dpe,
+    {_carte_periode("v5", "5ans")},
+    {_carte_periode("v12", "12m")},
+    COALESCE(doc.nb_dpe, 0) AS n_dpe,
+    doc.part_fg,
+    (SELECT debut FROM annees) AS debut_5ans,
+    (SELECT fin FROM annees) - 1 AS fin_5ans,
+    ((SELECT max(date_mutation) FROM mutations_grain)
+        - INTERVAL '12 months')::date AS debut_12m,
+    (SELECT max(date_mutation) FROM mutations_grain) AS fin_12m,
+    min(doc.dpe_debut) OVER () AS debut_dpe,
+    max(doc.dpe_fin) OVER () AS fin_dpe,
+    -- What the row holds of former codes (D-23, I-4): the sales and documents
+    -- of the row that came from them, and the list on the commune of today.
+    COALESCE(acc.n_5ans, 0) AS n_rattaches_5ans,
+    COALESCE(acc.n_12m, 0) AS n_rattaches_12m,
+    COALESCE(acc.n_dpe, 0) AS n_rattaches_dpe,
+    acc.liste AS rattachements,
+    -- Why a code of value has no contour (D-06 amended by D-23), in order.
+    CASE
+        WHEN k.code IS NOT NULL OR p.code = p.commune_code THEN NULL
+        WHEN l.echelle = 'departement' OR p.code IS NOT NULL
+            THEN '{_MOTIF_HORS_REFERENTIEL}'
+        WHEN NOT EXISTS (SELECT 1 FROM passage) THEN '{_MOTIF_PASSAGE_NON_CHARGE}'
+        WHEN pa.code_ancien IS NULL THEN '{SANS_PASSAGE}'
+        WHEN pa.motif = '{SCISSION}' THEN '{SCISSION}'
+        WHEN pa.motif IS NOT NULL THEN '{SANS_PASSAGE}'
+        -- Current for the INSEE (empty path) or at the end of a path, and
+        -- still not drawn by the map: outside the referential.
+        ELSE '{_MOTIF_HORS_REFERENTIEL}'
+    END AS motif_orphelin,
+    (SELECT max(millesime) FROM passage)::int AS millesime_cog
+FROM lieux l
+LEFT JOIN plm p ON p.code = l.code AND l.echelle = 'commune'
+LEFT JOIN dessin k
+    ON k.code = l.code
+    AND (k.niveau = 'departement') = (l.echelle = 'departement')
+LEFT JOIN demographie_latest dl
+    ON dl.code_insee = l.code AND l.echelle = 'commune'
+LEFT JOIN passage pa ON pa.code_ancien = l.code AND l.echelle = 'commune'
+LEFT JOIN ventes_5ans v5 ON v5.code = l.code AND v5.echelle = l.echelle
+LEFT JOIN ventes_12m v12 ON v12.code = l.code AND v12.echelle = l.echelle
+LEFT JOIN documents doc ON doc.code = l.code AND doc.echelle = l.echelle
+LEFT JOIN accueil acc ON acc.code = l.code AND acc.echelle = l.echelle
+WITH DATA
+"""
+
+
+# The contours of the national map (plan 04.11-03, D-07, D-08): the referential
+# of the values, simplified once per group of zooms (D-22: departements at
+# zooms 5 to 9, communes and arrondissements with the departements over them
+# at 10 to 13), a label point, and the paths of the shareable image. Rebuilt
+# with the chain, read by no view of it; it reads the referential tables only.
+CARTE_CONTOURS_VIEW = "v_carte_contours"
+# Tolerances, in degrees (the referential is in 4326) and in metres for the
+# image, equal to the lines of 04.11-MESURES.md: plan 04.11-01 measured them on
+# the national base (tests/test_commune_view_migration_snapshot.py reads them).
+TOLERANCE_Z5_9 = 0.005
+TOLERANCE_Z10_11 = 0.0002
+TOLERANCE_Z12_13 = 0.0002
+TOLERANCE_IMAGE_M = 400
+# Decimals of the served GeoJSON, those the measure weighed with each tolerance
+# (5e-3 -> 4, 2e-4 -> 5), and of a label point.
+DECIMALES_Z5_9 = 4
+DECIMALES_Z10_11 = 5
+DECIMALES_Z12_13 = 5
+DECIMALES_POINT = 5
+# The image: Lambert-93, coordinates snapped to a grid of 100 m. Snapped, not
+# printed with negative decimals: ST_AsSVG reads a negative number of decimals
+# as none (whole metres, seen on 2026-11-15 in plan 04.11-03).
+SRID_IMAGE = 2154
+GRILLE_IMAGE_M = 100
+
+
+def _simplifie(tolerance: float) -> str:
+    # ST_Multi: GEOS returns a one-part multipolygon as a polygon.
+    return f"ST_Multi(ST_SimplifyPreserveTopology(k.geometry, {tolerance}))"
+
+
+def _empreinte(colonne: str, decimales: int) -> str:
+    return f"COALESCE(md5(ST_AsGeoJSON(l.{colonne}, {decimales})), '')"
+
+
+CARTE_CONTOURS_CREATE_SQL = f"""
+CREATE MATERIALIZED VIEW v_carte_contours AS
+WITH {_CARTE_REFERENTIEL},
+lieux AS (
+    SELECT
+        k.code,
+        k.niveau,
+        k.departement,
+        k.nom,
+        ST_PointOnSurface(k.geometry) AS point,
+        CASE WHEN k.niveau = 'departement'
+            THEN {_simplifie(TOLERANCE_Z5_9)} END AS geom_z5_9,
+        {_simplifie(TOLERANCE_Z10_11)} AS geom_z10_11,
+        {_simplifie(TOLERANCE_Z12_13)} AS geom_z12_13,
+        -- Metropolitan France: a departement code of two characters.
+        CASE WHEN char_length(k.departement) = 2 THEN ST_AsSVG(
+            ST_SnapToGrid(
+                ST_SimplifyPreserveTopology(
+                    ST_Transform(k.geometry, {SRID_IMAGE}), {TOLERANCE_IMAGE_M}
+                ),
+                {GRILLE_IMAGE_M}
+            ),
+            0,
+            0
+        ) END AS svg_metropole
+    FROM carte_referentiel k
+), empreintes AS (
+    -- What a tile or the image serves of each place, as it serves it: a new
+    -- referential, tolerance or number of decimals is a new version (D-09).
+    SELECT
+        l.*,
+        md5(concat_ws(
+            '|',
+            l.code,
+            l.niveau,
+            COALESCE(l.departement, ''),
+            COALESCE(l.nom, ''),
+            COALESCE(ST_AsGeoJSON(l.point, {DECIMALES_POINT}), ''),
+            {_empreinte("geom_z5_9", DECIMALES_Z5_9)},
+            {_empreinte("geom_z10_11", DECIMALES_Z10_11)},
+            {_empreinte("geom_z12_13", DECIMALES_Z12_13)},
+            COALESCE(md5(l.svg_metropole), '')
+        )) AS empreinte
+    FROM lieux l
+)
+SELECT
+    e.code,
+    e.niveau,
+    e.departement,
+    e.nom,
+    e.point,
+    e.geom_z5_9,
+    e.geom_z10_11,
+    e.geom_z12_13,
+    e.svg_metropole,
+    -- One fingerprint of the whole referential, the same on every row.
+    (
+        SELECT md5(string_agg(t.empreinte, '' ORDER BY t.niveau, t.code))
+        FROM empreintes t
+    ) AS version
+FROM empreintes e
+WITH DATA
+"""
+
+
+def carte_statements() -> list[str]:
+    """DROP, CREATE and indexes of the views of the national map."""
+    return [
+        f"DROP MATERIALIZED VIEW IF EXISTS {CARTE_VALEURS_VIEW}",
+        CARTE_VALEURS_CREATE_SQL,
+        "CREATE UNIQUE INDEX idx_carte_valeurs_code_niveau "
+        f"ON {CARTE_VALEURS_VIEW} (code, niveau)",
+        f"DROP MATERIALIZED VIEW IF EXISTS {CARTE_CONTOURS_VIEW}",
+        CARTE_CONTOURS_CREATE_SQL,
+        "CREATE UNIQUE INDEX idx_carte_contours_code_niveau "
+        f"ON {CARTE_CONTOURS_VIEW} (code, niveau)",
+        *(
+            f"CREATE INDEX idx_carte_contours_{colonne} "
+            f"ON {CARTE_CONTOURS_VIEW} USING GIST ({colonne})"
+            for colonne in ("geom_z5_9", "geom_z10_11", "geom_z12_13")
+        ),
+    ]
 
 
 def annuel_statements() -> list[str]:
@@ -709,12 +1224,14 @@ def departement_statements() -> list[str]:
 
 
 # The whole chain, intermediates first, then the synthese, then the
-# departements and the yearly series (which read no view of the chain).
+# departements, the yearly series and the map (which read no view of the chain).
 COMMUNE_VIEW_NAMES: tuple[str, ...] = (
     *(name for name, _ in INTERMEDIATE_MATVIEWS),
     "v_commune_synthese",
     DEPARTEMENT_VIEW,
     ANNUEL_VIEW,
+    CARTE_VALEURS_VIEW,
+    CARTE_CONTOURS_VIEW,
 )
 
 
@@ -723,7 +1240,7 @@ def commune_synthese_statements() -> list[str]:
 
     The single definition of the chain: ``recreate_commune_synthese`` runs it
     after each commune-source publication (and the daily rebuild), migrations
-    098, 106, 111, 112 and 115 freeze it for migrated bases.
+    098, 106, 111, 112, 115 and 117 freeze it for migrated bases.
     """
     statements = [DROP_SQL]
     for name, create_sql in INTERMEDIATE_MATVIEWS:
@@ -738,6 +1255,7 @@ def commune_synthese_statements() -> list[str]:
         *INDEX_SQLS,
         *departement_statements(),
         *annuel_statements(),
+        *carte_statements(),
     ]
 
 
@@ -797,6 +1315,8 @@ def commune_view_drift(conn: "psycopg.Connection[Any]") -> list[str]:
             ("v_commune_synthese", CREATE_SQL),
             (DEPARTEMENT_VIEW, DEPARTEMENT_CREATE_SQL),
             (ANNUEL_VIEW, ANNUEL_CREATE_SQL),
+            (CARTE_VALEURS_VIEW, CARTE_VALEURS_CREATE_SQL),
+            (CARTE_CONTOURS_VIEW, CARTE_CONTOURS_CREATE_SQL),
         ):
             # The application view under its own name: the synthese then
             # reads the application intermediates, never the installed ones.

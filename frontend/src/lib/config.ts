@@ -1,4 +1,4 @@
-import { PUBLIC_DC_API_KEY } from '$env/static/public';
+import { PUBLIC_DC_API_KEY } from '$app/env/public';
 
 // Centralized configuration for all external URLs
 // Used across components, layouts, and pages
@@ -40,7 +40,7 @@ export function getPublicApiHeaders(): Record<string, string> {
 // the latter fails compilation outright on a variable that is absent from the
 // environment, which would make every build depend on a .env nobody needs locally.
 // MESURE_AUDIENCE: counts the pages shown with the self-hosted GoatCounter of the public stack
-// (04.7-14b, `$lib/mesure-audience`). Only the public build sets VITE_MESURE_AUDIENCE=true.
+// (04.7-14b, `#lib/mesure-audience.ts`). Only the public build sets VITE_MESURE_AUDIENCE=true.
 export const MESURE_AUDIENCE = (import.meta.env.VITE_MESURE_AUDIENCE ?? '').trim().toLowerCase() === 'true';
 // GOOGLE_SITE_VERIFICATION: only the token, not the full meta tag. Prefer the DNS
 // TXT method when possible; this exists for the HTML-tag fallback.

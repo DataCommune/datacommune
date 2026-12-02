@@ -11,15 +11,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ accountsEnabled: true }));
 
 // `ACCOUNTS_ENABLED` is a build-time constant; the mock reads it live so one module graph serves both states.
-vi.mock('$lib/config', async (importOriginal) => {
-	const mod = { ...(await importOriginal<typeof import('$lib/config')>()) };
+vi.mock('#lib/config.ts', async (importOriginal) => {
+	const mod = { ...(await importOriginal<typeof import('#lib/config.ts')>()) };
 	Object.defineProperty(mod, 'ACCOUNTS_ENABLED', { get: () => state.accountsEnabled, enumerable: true });
 	return mod;
 });
 
-import { API_URL, SITE_URL } from '$lib/config';
-import { EXTRAITS_EXPORT_COMMUNE } from '$lib/data/exemple-export-commune';
-import { MODELES_URL } from '$lib/data/ouverture';
+import { API_URL, SITE_URL } from '#lib/config.ts';
+import { EXTRAITS_EXPORT_COMMUNE } from '#lib/data/exemple-export-commune.ts';
+import { MODELES_URL } from '#lib/data/ouverture.ts';
 import Page from './+page.svelte';
 
 const ROUTES = resolve(__dirname, '../..');

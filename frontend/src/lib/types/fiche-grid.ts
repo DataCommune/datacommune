@@ -1,7 +1,7 @@
 import type { FieldValue, QualifiedAbsenceReason, Scope, Verdict } from './fiche';
-import type { DatasetProvenance } from '$lib/api/resolve';
-import type { SourceLive } from '$lib/data/explications';
-import type { ReferentielNumerique, ReferentielCategoriel } from '$lib/data/referentiels';
+import type { DatasetProvenance } from '#lib/api/resolve.ts';
+import type { SourceLive } from '#lib/data/explications.ts';
+import type { ReferentielNumerique, ReferentielCategoriel } from '#lib/data/referentiels.ts';
 
 /** Entity and table scope are explicit; a BAN code does not imply a building or dwelling. */
 export interface FicheGridColumn {

@@ -10,10 +10,10 @@
 // and for a malformed number, 503 for an outage (5xx, refused publication, network). A 404 or 503
 // throws the constant message of its state, rendered by `+error.svelte` of this route.
 import { error } from '@sveltejs/kit';
-import { getDocumentDpe, NUMERO_DPE_RE, type IssueDocumentDpe } from '$lib/api/documents-dpe';
-import { ERREUR_DPE_INCONNU, TITRE_NUMERO_NON_VALIDE, TITRE_PANNE_DOCUMENT } from '$lib/data/document-dpe';
-import { fetchApiDeChargeur } from '$lib/server/api-route-fetch';
-import { DEFAULT_RETRY_AFTER_SECONDS } from '$lib/utils/etat-page';
+import { getDocumentDpe, NUMERO_DPE_RE, type IssueDocumentDpe } from '#lib/api/documents-dpe.ts';
+import { ERREUR_DPE_INCONNU, TITRE_NUMERO_NON_VALIDE, TITRE_PANNE_DOCUMENT } from '#lib/data/document-dpe.ts';
+import { fetchApiDeChargeur } from '#lib/server/api-route-fetch.ts';
+import { DEFAULT_RETRY_AFTER_SECONDS } from '#lib/utils/etat-page.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -31,7 +31,7 @@ export const load: PageServerLoad = async ({ params, request, platform, setHeade
 	if (!NUMERO_DPE_RE.test(params.numero)) error(404, TITRE_NUMERO_NON_VALIDE);
 	// Bounded in time like the address loaders (FRONT WR-03 of the D-15 review).
 	const issue = await getDocumentDpe(fetchApiDeChargeur(request, platform, getClientAddress), params.numero);
-	if (issue.kind === 'inconnu') error(404, { message: ERREUR_DPE_INCONNU, departements: issue.departements });
+	if (issue.kind === 'inconnu') error(404, ERREUR_DPE_INCONNU, { departements: issue.departements });
 	if (issue.kind === 'panne' && (issue.panne.statut === null || issue.panne.statut >= 500)) {
 		// An outage tells a robot when to come back (04.7-10, decision 11; review R-21). The 503 is thrown, so the
 		// hook that marks the 200 outages cannot see it: the header is set here. The delay the API served is not

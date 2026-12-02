@@ -10,10 +10,10 @@
 	// in the first view: its dialog module is fetched when the pointer or the focus reaches the button,
 	// and mounted on the click (plan 04.10-12); Leaflet itself waits for the dialog.
 	import { onMount } from 'svelte';
-	import type { CarteRapport } from '$lib/api/rapport';
-	import { chargerDialogue } from '$lib/components/adresse/carte/chargeur-dialogue';
-	import type ParcelMapDialog from '$lib/components/adresse/carte/ParcelMapDialog.svelte';
-	import { GABARITS } from '$lib/data/parcel-map';
+	import type { CarteRapport } from '#lib/api/rapport.ts';
+	import { chargerDialogue } from '#lib/components/adresse/carte/chargeur-dialogue.ts';
+	import type ParcelMapDialog from '#lib/components/adresse/carte/ParcelMapDialog.svelte';
+	import { GABARITS } from '#lib/data/parcel-map.ts';
 
 	interface Props {
 		carte: CarteRapport;

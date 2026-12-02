@@ -12,8 +12,8 @@
 // it to the reference frozen at the starting SHA, so that a value moved by the redesign cannot
 // change field, value, unit, state, source or dates unnoticed.
 
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import type { DocumentDpePublic } from '$lib/api/documents-dpe';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import type { DocumentDpePublic } from '#lib/api/documents-dpe.ts';
 import { themesCommune, type LigneTheme, type ThemeFiche } from './commune-grid';
 import { TITRE_CARACTERISTIQUES, caracteristiquesDocument, reperesDocument, type Caracteristique } from './document-dpe';
 import {

@@ -4,7 +4,7 @@ import { THEME_DU_CHAMP, themesCommune } from './commune-grid';
 import { QUESTIONS } from './questions';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
 import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from './__fixtures__/commune-85191-20261012';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
 
 const SOURCES_85191 = [...COMMUNE_85191_SOURCES] as SourceAttribution[];
 const OBSERVEE_85191 = COMMUNE_85191_OBSERVED as CommuneSynthese;

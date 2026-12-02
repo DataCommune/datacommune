@@ -3,13 +3,13 @@
 // fetched leaves the button and a line that says so, never a click without effect.
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CarteRapport } from '$lib/api/rapport';
+import type { CarteRapport } from '#lib/api/rapport.ts';
 
 const chargerDialogue = vi.fn();
-vi.mock('$lib/components/adresse/carte/chargeur-dialogue', () => ({ chargerDialogue }));
+vi.mock('#lib/components/adresse/carte/chargeur-dialogue.ts', () => ({ chargerDialogue }));
 
 const { default: CarteAdresse } = await import('./CarteAdresse.svelte');
-const { GABARITS } = await import('$lib/data/parcel-map');
+const { GABARITS } = await import('#lib/data/parcel-map.ts');
 
 const CARTE: CarteRapport = {
 	plan: '/carte/44109_zz01_00002/plan.png',

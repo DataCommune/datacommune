@@ -3,15 +3,12 @@ import { render } from '@testing-library/svelte';
 import SiteFooter from './SiteFooter.svelte';
 
 const etat = vi.hoisted(() => ({ route: null as string | null, carte: null as unknown }));
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return {
-		page: {
-			subscribe: (run: (value: unknown) => void) =>
-				readable({ route: { id: etat.route }, data: { issue: { kind: 'ok', rapport: { carte: etat.carte } } }, url: new URL('http://localhost/') }).subscribe(run)
-		}
-	};
-});
+// Read at each access, from the state the test set before mounting.
+vi.mock('$app/state', () => ({
+	get page() {
+		return { route: { id: etat.route }, data: { issue: { kind: 'ok', rapport: { carte: etat.carte } } }, url: new URL('http://localhost/') };
+	}
+}));
 
 // 04.8-03 (UI-SPEC v4 § 2.5, § 3.11): the licence of the map background, on the address fiche that shows
 // its served map only, the one line of the footer printed.

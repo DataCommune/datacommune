@@ -187,3 +187,42 @@ export function requeteSource(criteres: string): Record<string, string> {
 	for (const nom of new Set(sp.keys())) record[nom] = sp.getAll(nom).join('|');
 	return record;
 }
+
+// Radius around a commune (plan 04.14-03).
+export const PHRASE_RAYON = 'maisons à moins de 2 500 €/m² près de Nantes';
+export const CRITERES_RAYON = 'f=prix_maison.lt.2500&rayon=44109.20';
+const NANTES = { code_insee: '44109', nom: 'Nantes', departement: '44', km: 20 };
+export const ANALYSE_RAYON = {
+	...ANALYSE_MAQUETTE,
+	criteres: [ANALYSE_MAQUETTE.criteres[0]],
+	perimetre: { departements: [], regions: [] },
+	rayon: { ...NANTES, par_defaut: true, parametre: '44109.20' },
+	rayon_a_choisir: null,
+	requete: CRITERES_RAYON
+};
+export const RESULTAT_RAYON = {
+	...RESULTAT_MAQUETTE,
+	criteres: [RESULTAT_MAQUETTE.criteres[0]],
+	indicateurs: { prix_maison: RESULTAT_MAQUETTE.indicateurs.prix_maison },
+	perimetre: { communes: 62, departements: ['44'], departements_hors_couverture: [], rayon: NANTES },
+	requete: CRITERES_RAYON
+};
+export const PHRASE_RAYON_HOMONYME = 'communes près de Saint-Denis';
+export const ANALYSE_RAYON_HOMONYME = {
+	...ANALYSE_HORS,
+	non_compris: [],
+	ambiguites: [
+		{
+			texte: 'saint denis',
+			choix: [
+				{ code_insee: '97411', nom: 'Saint-Denis', departement: '974', population: 155634 },
+				{ code_insee: '93066', nom: 'Saint-Denis', departement: '93', population: 149077 }
+			]
+		}
+	],
+	renvoi_fiche: null,
+	rayon: null,
+	rayon_a_choisir: { texte: 'saint denis', km: 20 },
+	comprise: 'rien',
+	requete: ''
+};

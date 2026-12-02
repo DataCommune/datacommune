@@ -5,7 +5,10 @@
 	// A parcel is not an address: the badge marks the one that contains the point of the address.
 	//
 	// Its sales (04.10-07) are read by the browser once the parcel is chosen, never written in the served
-	// page of the fiche. They are the cards of the fiche (`VenteList`) with its price rule, five per page;
+	// page of the fiche, by the reader the page gives (`lireVentes`, 04.11-05): the panel knows nothing of
+	// where they come from. Without a reader it asks no sale, and the summary the page gives
+	// (`resumeVentes`) stands in their place, or nothing. They are the cards of the fiche (`VenteList`)
+	// with its price rule, five per page;
 	// the page is held here, so the pagination is the button variant of `Pagination`. Reading, zero,
 	// out of coverage, outage and rate limit are five displays, never merged (SEM-01). A reading still in
 	// flight when another parcel is chosen is dropped: the sales of a former parcel never show.
@@ -14,22 +17,23 @@
 	// reserve under a displayed price, the other parcels, and a toggle that tells the map which group to
 	// show (`ongroupe`). One group at a time; another parcel, page or reading turns it off. Every count
 	// and the total surface are served: the panel draws nothing and adds nothing up.
-	import { tick, untrack } from 'svelte';
-	import type { CarteVente } from '$lib/api/adresses';
-	import {
-		lireVentesParcelle,
-		type ContexteCarte,
-		type GroupeVendu,
-		type ParcelleCarte,
-		type VentesParcelleCarte
-	} from '$lib/api/carte-parcelles';
-	import Pagination from '$lib/components/adresse/Pagination.svelte';
-	import VenteList from '$lib/components/adresse/VenteList.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import { MESSAGE_PANNE_COMPARABLES, RECHARGER_VENTES, TITRE_VENTES, phraseZeroVentes, plageVentes } from '$lib/data/adresse-ventes';
-	import { moisAnnee } from '$lib/data/adresse-fiche';
-	import { LIBELLES_ETATS } from '$lib/data/etats-libelles';
-	import { messageLimite } from '$lib/data/panne';
+	import { tick, untrack, type Snippet } from 'svelte';
+	import type { CarteVente } from '#lib/api/adresses.ts';
+	import type {
+		ContexteCarte,
+		GroupeVendu,
+		IssueVentesCarte,
+		OptionsLecture,
+		ParcelleCarte,
+		VentesParcelleCarte
+	} from '#lib/api/carte-parcelles.ts';
+	import Pagination from '#lib/components/adresse/Pagination.svelte';
+	import VenteList from '#lib/components/adresse/VenteList.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import { MESSAGE_PANNE_COMPARABLES, RECHARGER_VENTES, TITRE_VENTES, phraseZeroVentes, plageVentes } from '#lib/data/adresse-ventes.ts';
+	import { moisAnnee } from '#lib/data/adresse-fiche.ts';
+	import { LIBELLES_ETATS } from '#lib/data/etats-libelles.ts';
+	import { messageLimite } from '#lib/data/panne.ts';
 	import {
 		GABARITS,
 		groupeTropGrand,
@@ -46,17 +50,22 @@
 		tropLoin,
 		titreParcelle,
 		venduAvec
-	} from '$lib/data/parcel-map';
+	} from '#lib/data/parcel-map.ts';
+
+	/** Reads one page of the sales of a parcel; `vg` is the generation served with the former page. */
+	type LecteurVentes = (idParcelle: string, page: { page: number; vg: string | null }, options: OptionsLecture) => Promise<IssueVentesCarte>;
 
 	interface Props {
-		/** BAN key of the fiche: the sales of a parcel are asked for this address (04.10-07). */
-		banId: string;
+		/** Reader of the sales of a parcel (04.10-07); absent: no sale is asked, `resumeVentes` stands for them. */
+		lireVentes?: LecteurVentes;
+		/** What the page says in place of the sales when it gives no reader; absent: nothing. */
+		resumeVentes?: Snippet<[ParcelleCarte]>;
 		/** The selected parcel; null: none chosen yet. */
 		parcelle: ParcelleCarte | null;
 		/** The selected parcel is the one that contains the point of the address. */
 		estAdresse: boolean;
 		/** Served context of the map: the period and the states of the sales (04.10-07). */
-		contexte: ContexteCarte | null;
+		contexte?: ContexteCarte | null;
 		/** Told the group of a sale to show on the map, or null when none is shown any more. */
 		ongroupe?: (groupe: GroupeVendu | null) => void;
 		/** Parcels of the shown group the map leaves out of the view, counted by the map; null: not counted. */
@@ -65,7 +74,7 @@
 		sansCarte?: boolean;
 	}
 
-	let { banId, parcelle, estAdresse, ongroupe, horsVue = null, sansCarte = false }: Props = $props();
+	let { lireVentes, resumeVentes, parcelle, estAdresse, ongroupe, horsVue = null, sansCarte = false }: Props = $props();
 
 	const titreId = $props.id();
 	const ventesId = `${titreId}-ventes`;
@@ -104,7 +113,7 @@
 	 * Reads page *numero* of the sales of *id*. A first read replaces what was shown by T-06; a page
 	 * change keeps the cards until the next page comes. Only the last reading asked is ever shown.
 	 */
-	async function lire(id: string, numero: number, vg: string | null, versPage: boolean) {
+	async function lire(lecteur: LecteurVentes, id: string, numero: number, vg: string | null, versPage: boolean) {
 		lecture?.abort();
 		const controleur = new AbortController();
 		lecture = controleur;
@@ -113,14 +122,14 @@
 		eteindre();
 		if (versPage) changement = true;
 		else ventes = { kind: 'lecture' };
-		const issue = await lireVentesParcelle(banId, id, { page: numero, vg }, { signal: controleur.signal });
+		const issue = await lecteur(id, { page: numero, vg }, { signal: controleur.signal });
 		if (controleur.signal.aborted || lecture !== controleur) return;
 		lecture = null;
 		changement = false;
 		if (issue.kind === 'page_invalide') {
 			// A page gone or a generation changed: back to the first page, read again. On the first page
 			// itself, the answer cannot be read: an outage, never a loop.
-			if (numero !== 1 || vg !== null) return lire(id, 1, null, versPage);
+			if (numero !== 1 || vg !== null) return lire(lecteur, id, 1, null, versPage);
 			ventes = { kind: 'panne' };
 			return;
 		}
@@ -134,20 +143,21 @@
 		}
 	}
 
-	// Values, not objects: the same parcel served again by another tile, or props given again unchanged,
-	// are not a new choice.
+	// A value and an identity, not objects: the same parcel served again by another tile, or props
+	// given again unchanged, are not a new choice.
 	const idChoisi = $derived(parcelle?.id ?? null);
-	const adresseChoisie = $derived(banId);
+	const lecteurChoisi = $derived(lireVentes);
 
-	// A new parcel (or a new address): its first page, the former reading dropped.
+	// A new parcel (or a new reader): its first page, the former reading dropped. Without a reader,
+	// nothing is asked.
 	$effect(() => {
 		const id = idChoisi;
-		void adresseChoisie;
-		if (!id) {
+		const lecteur = lecteurChoisi;
+		if (!id || !lecteur) {
 			untrack(eteindre);
 			return;
 		}
-		untrack(() => lire(id, 1, null, false));
+		untrack(() => lire(lecteur, id, 1, null, false));
 		return () => {
 			lecture?.abort();
 			lecture = null;
@@ -161,12 +171,12 @@
 	const occupee = $derived(ventes.kind === 'lecture' || changement);
 
 	function changerDePage(sens: -1 | 1) {
-		if (!parcelle || !lues || changement) return;
-		void lire(parcelle.id, lues.page + sens, lues.generation, true);
+		if (!parcelle || !lireVentes || !lues || changement) return;
+		void lire(lireVentes, parcelle.id, lues.page + sens, lues.generation, true);
 	}
 
 	function recharger() {
-		if (parcelle) void lire(parcelle.id, 1, null, false);
+		if (parcelle && lireVentes) void lire(lireVentes, parcelle.id, 1, null, false);
 	}
 </script>
 
@@ -222,6 +232,7 @@
 				<dd>{referenceCadastrale(parcelle.id)}</dd>
 			</div>
 		</dl>
+		{#if lireVentes}
 		<section class="parcelle-ventes" aria-labelledby={ventesId} aria-busy={occupee}>
 			<h4 id={ventesId} class="parcelle-ventes-titre">{TITRE_VENTES}</h4>
 			<p class="parcelle-ventes-annonce sr-only" role="status">{annonce}</p>
@@ -255,6 +266,9 @@
 				</div>
 			{/if}
 		</section>
+		{:else}
+			{@render resumeVentes?.(parcelle)}
+		{/if}
 	</section>
 {:else}
 	<section class="parcelle">

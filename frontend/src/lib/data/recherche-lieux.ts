@@ -9,8 +9,8 @@ import type {
 	HebergementBanRecherche,
 	ResultatRechercheAdresse,
 	TypeResultat
-} from '$lib/api/adresses';
-import type { CommuneSearchResult, SearchSuggestion } from '$lib/api/communes';
+} from '#lib/api/adresses.ts';
+import type { CommuneSearchResult, SearchSuggestion } from '#lib/api/communes.ts';
 
 /**
  * Entries of « Pour commencer » on the home page and of « Pour repartir » on the root 404 (04.8-07, D-34):

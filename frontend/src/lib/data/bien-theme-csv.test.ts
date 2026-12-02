@@ -3,7 +3,7 @@ import { bienThemeCsvRows } from './bien-theme-csv';
 import { mapBienToGrid } from './bien-grid';
 import { mockResolve85 } from './__fixtures__/resolve-85';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
-import type { ThemeModel } from '$lib/types/fiche';
+import type { ThemeModel } from '#lib/types/fiche.ts';
 
 describe('Bien CSV scope', () => {
 	it('exports the explicit Commune compartment without assigning a grain to Bien rows', () => {

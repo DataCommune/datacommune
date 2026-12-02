@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { attendreAucuneCarteNonReconnue, repondreCarteStatique } from './fixtures/carte-parcelles';
 import { expectNoUnexpectedOffLocalRequest, installLocalNetworkGuard } from './fixtures/local-network';
 import { E2E_APP_ORIGIN, E2E_SOURCE_ORIGIN } from './fixtures/ports';
@@ -801,6 +801,32 @@ test.describe('lecture de la fiche (06/11)', () => {
 		await page.locator('#critere-loyers details.det > summary').click();
 		await expect(page.locator('#critere-loyers details.det')).toHaveJSProperty('open', true);
 		expect((await ligne.boundingBox())!.height).toBe(avant);
+	});
+
+	// Gemini M1 (G1-09, 2026-12-02): the « i » of a criterion was a 32 px target, the source buttons of the other
+	// fiches 44 px (SourceButton, WCAG 2.5.5). Each one must answer a pointer anywhere in its 44 × 44 px square.
+	test('375 px : le « i » de chaque critère se touche sur 44 × 44 px', async ({ page, request }) => {
+		await ouvrir(page, request, clone(), 375);
+		await ouvrirCategorie(page, 'q-prix');
+		const resumes = page.locator('details#q-prix li[id^="critere-"] > details.det > summary');
+		expect(await resumes.count()).toBeGreaterThan(0);
+		// The four points at 21 px of the centre: inside a 44 px square, outside the 32 px « i » itself. The scroll
+		// is instant: a smooth one is still moving when the points are read (patterns: smooth anchor jump).
+		const touches = (resume: Locator) =>
+			resume.evaluate((el) => {
+				el.scrollIntoView({ block: 'center', behavior: 'instant' });
+				const b = el.getBoundingClientRect();
+				const cx = b.left + b.width / 2;
+				const cy = b.top + b.height / 2;
+				return [[cx - 21, cy], [cx + 21, cy], [cx, cy - 21], [cx, cy + 21]].map(([x, y]) => document.elementFromPoint(x, y)?.closest('summary') === el);
+			});
+		for (const resume of await resumes.all()) {
+			expect(await touches(resume), 'gauche, droite, haut, bas à 21 px du centre').toEqual([true, true, true, true]);
+		}
+		await sansDebordement(page, '375 px, cibles du « i »');
+		// Counter-proof: without the margin that answers the pointer, the same points miss the 32 px « i ».
+		await page.addStyleTag({ content: '.det > summary::after { display: none !important; }' });
+		expect(await touches(resumes.first())).toEqual([false, false, false, false]);
 	});
 
 	test('une catégorie ouverte avant l’hydratation reste ouverte', async ({ page, request }) => {

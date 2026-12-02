@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AdminApiKeyRow } from '$lib/api/admin-api-keys';
+	import type { AdminApiKeyRow } from '#lib/api/admin-api-keys.ts';
 
 	interface Props {
 		rows: AdminApiKeyRow[];

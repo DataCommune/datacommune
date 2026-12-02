@@ -1,10 +1,10 @@
 // What a link preview says: only served figures, read through the page's own functions, an absent value
 // left out and never written as a zero, no card at all when nothing is served (generic image).
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '$lib/data/__fixtures__/commune-85191-20261012';
-import { DEPARTEMENT_44 } from '$lib/data/__fixtures__/departement';
-import { communeKpis } from '$lib/data/commune-kpi';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '#lib/data/__fixtures__/commune-85191-20261012.ts';
+import { DEPARTEMENT_44 } from '#lib/data/__fixtures__/departement.ts';
+import { communeKpis } from '#lib/data/commune-kpi.ts';
 import { carteCommune, carteDepartement, urlImageOg } from './og-carte';
 
 const SYNTHESE = COMMUNE_85191_OBSERVED as unknown as CommuneSynthese;

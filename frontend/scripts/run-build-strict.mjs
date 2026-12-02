@@ -39,6 +39,11 @@ export const WARNING_RULES = [
 // Reserved for future, explicitly reviewed exceptions (rule names). Empty by design.
 export const ALLOWLIST = [];
 
+// ANSI escape sequences (colours, cursor moves). On a terminal Vite colours its warnings
+// (`\x1b[33m(!) …`), which hid the line-start markers from the rules above; they are removed
+// before the scan so a warning is caught whether or not the output is coloured.
+const ANSI_SEQUENCE = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g;
+
 /**
  * Scan combined build output for forbidden warning markers, honoring an allowlist of
  * rule names to skip. Returns the list of matched rule names (never the raw output).
@@ -48,9 +53,10 @@ export const ALLOWLIST = [];
  */
 export function scanBuildOutput(output, allowlist = ALLOWLIST) {
 	const findings = [];
+	const plain = output.replace(ANSI_SEQUENCE, '');
 	for (const rule of WARNING_RULES) {
 		if (allowlist.includes(rule.name)) continue;
-		if (rule.pattern.test(output)) findings.push(rule.name);
+		if (rule.pattern.test(plain)) findings.push(rule.name);
 	}
 	return findings;
 }

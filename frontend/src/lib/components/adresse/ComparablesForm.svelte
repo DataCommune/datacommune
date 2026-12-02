@@ -7,7 +7,7 @@
 	// lists of the page keep their place through hidden fields. Fields are 44 px high, one column at
 	// ≤ 720 px, four fields on one line at ≥ 1 000 px; the form is hidden when printed. The form
 	// filters nothing: the API applies the criteria and serves them.
-	import { ORIGINES_PREREMPLISSAGE, PERIODES, RAYONS, TOLERANCES, TYPES, provenanceSurface, type CriteresLus } from '$lib/data/adresse-ventes';
+	import { ORIGINES_PREREMPLISSAGE, PERIODES, RAYONS, TOLERANCES, TYPES, provenanceSurface, type CriteresLus } from '#lib/data/adresse-ventes.ts';
 
 	interface Props {
 		criteres: CriteresLus;

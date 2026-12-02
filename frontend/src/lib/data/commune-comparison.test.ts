@@ -8,8 +8,8 @@ import {
 	factoriserMetadonnees,
 	ROLES_DATES
 } from './commune-comparison';
-import { projeterComparaisonAdresses } from '$lib/api/adresses';
-import { projeterComparaisonDocuments } from '$lib/api/documents-dpe';
+import { projeterComparaisonAdresses } from '#lib/api/adresses.ts';
+import { projeterComparaisonDocuments } from '#lib/api/documents-dpe.ts';
 import adressesServies from './__fixtures__/adresse-comparaison.json';
 import documentsServis from './__fixtures__/dpe-comparaison.json';
 import { LIBELLES_ETATS, libelleEtat } from './etats-libelles';
@@ -20,7 +20,7 @@ import type {
 	CommuneComparee,
 	CommuneSynthese,
 	ReponseApiComparaison
-} from '$lib/api/commune';
+} from '#lib/api/commune.ts';
 import comparaisons from './__fixtures__/commune-comparaison.json';
 import cor14 from './__fixtures__/commune-cor14-api.json';
 

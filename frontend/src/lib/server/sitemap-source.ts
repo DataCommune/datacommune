@@ -13,16 +13,16 @@
 // a communes file (the list, shared, then its fiches), each read once an hour at most and one at a
 // time per key (`createSitemapCache`). A failure is never kept in memory and never served as a
 // document: the API's 429 or 503 is a 503 with `Retry-After` and `no-store`.
-import { env } from '$env/dynamic/private';
-import { ApiError } from '$lib/api/client';
+import { SITEMAP_CACHE_TTL_MS } from '$app/env/private';
+import { ApiError } from '#lib/api/client.ts';
 import {
 	getDepartementFiches,
 	listDepartements,
 	type DepartementRow,
 	type FichesDepartement
-} from '$lib/api/communes';
-import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '$lib/data/ce-que-nous-ne-montrons-pas';
-import { DEFAULT_RETRY_AFTER_SECONDS, MAX_RETRY_AFTER_SECONDS } from '$lib/utils/etat-page';
+} from '#lib/api/communes.ts';
+import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '#lib/data/ce-que-nous-ne-montrons-pas.ts';
+import { DEFAULT_RETRY_AFTER_SECONDS, MAX_RETRY_AFTER_SECONDS } from '#lib/utils/etat-page.ts';
 import {
 	createSitemapCache,
 	dedupeEntries,
@@ -59,7 +59,7 @@ export function ttlDepuisEnv(valeur: string | undefined): number {
 	return valeur !== undefined && /^\d+$/.test(valeur) ? Number(valeur) : SITEMAP_TTL_MS;
 }
 
-const ttlMs = ttlDepuisEnv(env.SITEMAP_CACHE_TTL_MS);
+const ttlMs = ttlDepuisEnv(SITEMAP_CACHE_TTL_MS);
 const cacheDepartements = createSitemapCache<DepartementRow[]>({ ttlMs });
 // The communes files are cached rendered: whatever the rendering refuses (past 50 000 URLs) is
 // refused inside the loader, hence never stored (Codex 3). Keyed by site and code.

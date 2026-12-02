@@ -282,7 +282,7 @@ Critère de tri appliqué fichier par fichier : retiré s'il dépend d'un label 
 | frontend/src/lib/components/DevJourney.svelte | surface | retirer | Rail des pages développeur `docs`, `reference`, `playground`, `guides`, toutes retirées ; `guides` était le dernier appelant (D-39) | `49c85fb` |
 | frontend/package.json#"mdsvex" | dependance | retirer | Ne servait que les `.svx` des guides ; préprocesseur et extension retirés de `svelte.config.js` ; verrou modifié par soustraction seule (D-39) | `49c85fb` |
 | frontend/package.json#"@tailwindcss/typography" | dependance | retirer | Plugin d'`app.css` dont les classes `prose` n'avaient qu'une cible, `Prose.svelte` (D-39) | `49c85fb` |
-| frontend/svelte.config.js#mdsvex | config | retirer | Préprocesseur `mdsvex` et extension `.svx` partis avec les guides (D-39) | `49c85fb` |
+| frontend/kit.config.js#mdsvex | config | retirer | Préprocesseur `mdsvex` et extension `.svx` partis avec les guides (D-39) ; `svelte.config.js` devenu `kit.config.js` avec SvelteKit 3 (`7ae0c7b8`) | `49c85fb` |
 | frontend/src/routes/(marketing)/roadmap | surface | retirer | Phase 3, D-39 : feuille de route datée publique ; les liens des écrans commune et dataset sont réécrits sans promesse de calendrier | `70cb9ec` |
 | frontend/src/lib/components/marketing/RoadmapTimeline.svelte | surface | retirer | Seul appelant : la route `roadmap` (D-39) | `70cb9ec` |
 | frontend/src/routes/(app)/prospection | surface | retirer | Phase 3, D-39 : tableau de prospection des passoires ; `/v1/zone/resolve` reste servie par l'API | `5793139` |
@@ -373,7 +373,7 @@ D-01 dit « pas de sélection à la copie ». Ces six éléments y dérogent exp
 | .gitattributes | racine | garder | Transféré tel quel | `3394395a` |
 | security/dependency-exceptions.json | racine | garder | Registre d'exceptions de l'audit de dépendances, hors liste D-01 mais requis par `security-audit.yml` (fail-closed) ; registre **vide** depuis le 2026-08-23 | `3394395a` |
 | api/docker-compose.yml | config | adapter | Volume nommé `pgdata` à la place du bind-mount `D:` (D-17, fin de la dérogation D-13) ; service `scheduler` retiré | `2a95b8a` |
-| frontend/svelte.config.js | config | adapter | Import d'adaptateur : `@sveltejs/adapter-cloudflare` → `@sveltejs/adapter-node` | `cf8a1bd` |
+| frontend/kit.config.js | config | adapter | Import d'adaptateur : `@sveltejs/adapter-cloudflare` → `@sveltejs/adapter-node` ; `svelte.config.js` devenu `kit.config.js` avec SvelteKit 3 (`7ae0c7b8`) | `cf8a1bd` |
 | frontend/package.json | config | adapter | Scripts `wrangler` retirés, `deploy:guard` renommé `release:guard`, deux devDependencies remplacées par une | `cf8a1bd` |
 | frontend/tests/e2e/honnetete-publique.spec.ts | tests | adapter | Sentinelle T10 **retournée, pas affaiblie** : interdit désormais qu'un sous-traitant reste déclaré après son retrait | `ed70222` |
 | frontend/scripts/security-gates.test.mjs | tests | adapter | Sentinelle S4 retournée : interdit le retour d'un `_headers` inappliqué et exige que le hook lise la liste canonique entière | `cf8a1bd` |

@@ -3,12 +3,12 @@ import {
 	type DpeAttributionClient,
 	type DpeBuildingContextV2,
 	type DpeInventoryGraphState
-} from '$lib/api/dpe-inventory';
+} from '#lib/api/dpe-inventory.ts';
 import type {
 	DpeCandidate,
 	DpePublicDiagnostic,
 	TypeBienDeclare
-} from '$lib/api/resolve';
+} from '#lib/api/resolve.ts';
 
 const ABSENCE_TEXTE = 'Aucun DPE rattaché exactement à cette adresse';
 const IDENTITE_TEXTE = 'L’identité du logement ne permet pas d’établir une attribution DPE.';

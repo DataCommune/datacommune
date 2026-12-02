@@ -2,7 +2,7 @@
 // origin), the caption carries the licence, and a failed picture leaves a bare line, not an empty frame.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CarteRapport } from '$lib/api/rapport';
+import type { CarteRapport } from '#lib/api/rapport.ts';
 import CarteAdresse from './CarteAdresse.svelte';
 
 const CARTE: CarteRapport = {

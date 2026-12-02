@@ -12,16 +12,16 @@
 	// Indexation is the API's (`indexable`): `noindex, follow` otherwise, and then no structured data.
 	// An outage is rendered whole and answered 503 by hooks.server.ts (the load marks it).
 	import { invalidateAll } from '$app/navigation';
-	import ListeLiens, { type LienDeListe } from '$lib/components/ds/ListeLiens.svelte';
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import Tuile from '$lib/components/ds/Tuile.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import { SITE_URL } from '$lib/config';
-	import { groupesParRegion } from '$lib/data/departement';
+	import ListeLiens, { type LienDeListe } from '#lib/components/ds/ListeLiens.svelte';
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import Tuile from '#lib/components/ds/Tuile.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import { SITE_URL } from '#lib/config.ts';
+	import { groupesParRegion } from '#lib/data/departement.ts';
 	import {
 		type LigneSource,
 		annuaireParLettre,
@@ -37,14 +37,14 @@
 		phraseTaille,
 		titreCommunesPrincipales,
 		voletCarte
-	} from '$lib/data/departement-presentation';
-	import { jsonLdScript } from '$lib/seo/json-ld';
-	import { carteDepartement, urlImageOg } from '$lib/seo/og-carte';
-	import { developperParCle, developperSigles } from '$lib/utils/sigles';
-	import { typographieFr } from '$lib/utils/typographie';
-	import { titreDepartement } from '$lib/seo/titres';
+	} from '#lib/data/departement-presentation.ts';
+	import { jsonLdScript } from '#lib/seo/json-ld.ts';
+	import { carteDepartement, urlImageOg } from '#lib/seo/og-carte.ts';
+	import { developperParCle, developperSigles } from '#lib/utils/sigles.ts';
+	import { typographieFr } from '#lib/utils/typographie.ts';
+	import { titreDepartement } from '#lib/seo/titres.ts';
 	import type { PageData } from './$types';
-	import FilAriane from '$lib/components/ds/FilAriane.svelte';
+	import FilAriane from '#lib/components/ds/FilAriane.svelte';
 
 	let { data }: { data: PageData } = $props();
 

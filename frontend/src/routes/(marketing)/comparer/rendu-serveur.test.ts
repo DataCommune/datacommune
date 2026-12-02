@@ -9,13 +9,13 @@ import { render } from 'svelte/server';
 // a server render needs the server build of the lifecycle functions (`onMount` is a no-op there).
 // @ts-expect-error the server entry of svelte has no declaration file of its own
 vi.mock('svelte', () => import('../../../../node_modules/svelte/src/index-server.js'));
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
 
-import type { ReponseApiComparaison } from '$lib/api/commune';
-import { composeComparaison } from '$lib/data/commune-comparison';
-import { lireSelection } from '$lib/data/commune-comparison-selection';
-import comparaisons from '$lib/data/__fixtures__/commune-comparaison.json';
+import type { ReponseApiComparaison } from '#lib/api/commune.ts';
+import { composeComparaison } from '#lib/data/commune-comparison.ts';
+import { lireSelection } from '#lib/data/commune-comparison-selection.ts';
+import comparaisons from '#lib/data/__fixtures__/commune-comparaison.json';
 import type { ComparerData } from './+page';
 import Page from './+page.svelte';
 

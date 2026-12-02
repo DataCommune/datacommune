@@ -122,7 +122,7 @@ export interface CommuneSynthese {
 	fibre_pct: number | null;
 	// D-47 (additive, 2026-09-24): declared state of each flat column served null, keyed by the
 	// column name. Omitted when no column is null. Read it through `etatDeColonne`
-	// (`$lib/data/etats-colonnes`), never by defaulting a null to 0 or « Non renseigné ».
+	// (`#lib/data/etats-colonnes.ts`), never by defaulting a null to 0 or « Non renseigné ».
 	etats?: Record<string, EtatColonne> | null;
 }
 

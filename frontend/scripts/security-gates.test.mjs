@@ -218,15 +218,15 @@ test('S4: the frontend HSTS is one year, in the app and in both Caddy site block
 // others), so inline scripts are allowed one by one and 'unsafe-inline' leaves script-src. A
 // proxy that set its own CSP on the site would replace that header and break every page.
 test('S4: kit.csp allows no inline script and no third-party source', async () => {
-	const { default: config } = await import('../svelte.config.js');
-	const csp = config.kit.csp;
+	const { default: config } = await import('../kit.config.js');
+	const csp = config.csp;
 	assert.equal(csp.mode, 'auto');
 	const d = csp.directives;
 	for (const directive of ['script-src', 'default-src']) {
 		assert.ok(!d[directive].includes('unsafe-inline'), `${directive} allows inline scripts`);
 	}
 	// The only exception: the hash of the inline event handler Svelte writes (`this.__e=event`).
-	const { SVELTE_EVENT_HANDLER } = await import('../svelte.config.js');
+	const { SVELTE_EVENT_HANDLER } = await import('../kit.config.js');
 	const { createHash } = await import('node:crypto');
 	const handlerHash = 'sha256-' + createHash('sha256').update(SVELTE_EVENT_HANDLER).digest('base64');
 	assert.deepEqual(d['script-src'], ['self', 'unsafe-hashes', handlerHash]);

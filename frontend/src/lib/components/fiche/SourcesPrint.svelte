@@ -12,15 +12,15 @@
 	// the very same reason (NV-01, see the scope block below). No producer name, no year is a
 	// literal of this file: a hand-copied list would go stale at the first ETL refresh, silently,
 	// on a printed document.
-	import type { DatasetProvenance } from '$lib/api/resolve';
-	import type { Scope } from '$lib/types/fiche';
+	import type { DatasetProvenance } from '#lib/api/resolve.ts';
+	import type { Scope } from '#lib/types/fiche.ts';
 	import {
 		COMMUNE_META_SOURCE_ORDER,
 		millesimePour,
 		sourcePourDataset,
 		type SourceLive
-	} from '$lib/data/explications';
-	import { LIBELLES_ECARTS_HISTORIQUES } from '$lib/data/etats-libelles';
+	} from '#lib/data/explications.ts';
+	import { LIBELLES_ECARTS_HISTORIQUES } from '#lib/data/etats-libelles.ts';
 
 	interface Props {
 		/**

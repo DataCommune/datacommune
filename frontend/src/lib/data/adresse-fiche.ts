@@ -13,7 +13,7 @@
 // (SEM-01); a served key that the UI-SPEC does not word is rendered by the neutral label of the
 // glossary for a value that cannot be displayed, never dropped and never read as a validity.
 
-import type { EnergyClass } from '$lib/api/commune';
+import type { EnergyClass } from '#lib/api/commune.ts';
 import type {
 	AdresseDeclaree,
 	ConstatD110,
@@ -22,7 +22,7 @@ import type {
 	FicheAdressePublique,
 	GroupeAdresseBrute,
 	ValeurLieu
-} from '$lib/api/adresses';
+} from '#lib/api/adresses.ts';
 import type { EntreeVolet, KpiLigne } from './commune-kpi';
 import {
 	LIBELLE_NON_AFFICHABLE,

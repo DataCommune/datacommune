@@ -14,19 +14,31 @@ import {
 	RESULTAT_MOSELLE,
 	RESULTAT_PARTIEL,
 	RESULTAT_VIDE,
+	ANALYSE_RAYON,
+	ANALYSE_RAYON_HOMONYME,
+	CRITERES_RAYON,
+	PHRASE_RAYON,
+	PHRASE_RAYON_HOMONYME,
+	RESULTAT_RAYON,
 	ok,
 	requeteSource
 } from './fixtures/recherche';
+import { CATALOGUE, CATALOGUE_MODELE, CATALOGUE_SANS_REPERE } from './fixtures/catalogue-recherche.ts';
 
 // 04.14-04 — « Chercher des communes par critères », on the synthetic source under exact expectations
 // (fail-closed journal checked after each test, no browser request off the loopback):
 //   - without JavaScript: a sentence is read by the API, the page redirects to the URL of the criteria
-//     (never the sentence), the chips are links, « Ajouter un critère » is a GET form;
+//     (never the sentence), the chips are links, the criteria panel is made of GET forms;
 //   - the four states of the mock-up: result, understood in part, no commune (with the extreme of the
 //     scope), out of coverage (Moselle), outside the scope (a named commune sends to its fiche);
 //   - an outage of the search is said as such, never as « Aucune commune »;
-//   - keyboard: field, chips, « Ajouter un critère », first result; at 375 px no horizontal overflow and
+//   - keyboard: field, chips, essentials, first result; at 375 px no horizontal overflow and
 //     44 px targets; axe WCAG 2.1 AA without violation.
+// 04.14-11 — the criteria panel of variant A, from the catalogue of the API (ambient on the source, or
+// configured exactly): an essential and « Tous les critères » are GET forms without JavaScript, the drawer
+// holds the focus with it and gives it back; a chip opens its field; DPE classes; a unit in every numeric
+// field; examples one line each at 375 px; the mention of the reading by an AI only when served; an outage
+// of the catalogue leaves the search.
 
 const TAGS_WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 
@@ -34,6 +46,10 @@ type Reply = { status: number; body: unknown };
 
 function analyse(q: string, response: Reply) {
 	return { method: 'GET', pathname: '/v1/communes/recherche/analyse', query: { q }, minCalls: 1, maxCalls: 1, responses: [response] };
+}
+
+function indicateurs(response: Reply) {
+	return { method: 'GET', pathname: '/v1/communes/recherche/indicateurs', query: {}, minCalls: 1, maxCalls: 4, responses: [response] };
 }
 
 function recherche(criteres: string, response: Reply, calls = 1) {
@@ -125,18 +141,86 @@ test.describe('Sans JavaScript', () => {
 		await expect(page).toHaveURL(/\/recherche\?f=prix_maison\.lt\.2500&dep=44$/);
 	});
 
-	test('« Ajouter un critère » est un formulaire GET qui garde les autres critères', async ({ page, request }) => {
+	test('un essentiel est un formulaire GET qui garde les autres critères', async ({ page, request }) => {
 		await configure(request, [
 			recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE)),
 			recherche('f=population.gt.5000&f=prix_maison.lt.2000&dep=44', ok(RESULTAT_MAQUETTE))
 		]);
 
 		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
-		await page.locator('details.ajout-critere summary').click();
-		await page.getByLabel('Maisons : prix médian au m², au plus').fill('2 000');
-		await page.getByRole('button', { name: 'Afficher' }).click();
+		const prix = page.getByRole('form', { name: 'Prix d’achat' });
+		await page.locator('.affiner summary', { hasText: 'Prix d’achat' }).click();
+		await expect(prix.locator('#e-critere-prix_maison-v')).toHaveValue('2500');
+		await prix.getByLabel('Maisons, valeur, en euros par mètre carré', { exact: true }).fill('2 000 €');
+		await prix.getByRole('button', { name: 'Appliquer' }).click();
 
 		await expect(page).toHaveURL(/\/recherche\?f=population\.gt\.5000&f=prix_maison\.lt\.2000&dep=44$/);
+	});
+
+	test('« Tous les critères » est un lien vers la section complète, envoyée en GET', async ({ page, request }) => {
+		const apres = 'f=prix_maison.lt.2500&f=loyer_appartement.lte.12&f=population.gt.5000&dep=44';
+		await configure(request, [
+			recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE)),
+			recherche(apres, ok({ ...RESULTAT_MAQUETTE, requete: apres }))
+		]);
+
+		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
+		await page.getByRole('link', { name: 'Tous les critères · 19' }).click();
+		await expect(page).toHaveURL(/#tous-les-criteres$/);
+		const section = page.locator('section#tous-les-criteres');
+		await expect(section.locator('.champ')).toHaveCount(19);
+		// Every numeric field shows its unit as a suffix and says it in its name.
+		for (const indicateur of CATALOGUE.indicateurs.filter((i) => i.unite && !i.classes)) {
+			const champ = section.locator(`#critere-${indicateur.cle}`);
+			await expect(champ.locator('.valeur').first().locator('.unite')).toHaveText(indicateur.unite);
+			await expect(champ.locator(`input[name="c.${indicateur.cle}.v"]`)).toHaveAttribute('aria-label', /, en /);
+		}
+		await expect(section.locator('#critere-prix_maison')).toContainText(/Médiane\s:\s1\s838\s€\/m²/);
+		await expect(section.locator('#critere-fibre .repere')).toHaveCount(0);
+		// Prix d'achat and Loyers are open; a theme with an active criterion is open too.
+		await expect(section.locator('details.theme[open] > summary')).toHaveText([/^Où/, /^Prix d'achat/, /^Loyers/, /^Habitants/]);
+		const loyer = section.getByLabel('Appartements, valeur, en euros par mètre carré et par mois');
+		await loyer.fill('12');
+		// Enter sends the form (its submit button is stuck at the bottom of the section).
+		await loyer.press('Enter');
+
+		await expect(page).toHaveURL(/\/recherche\?f=prix_maison\.lt\.2500&f=loyer_appartement\.lte\.12&f=population\.gt\.5000&dep=44$/);
+	});
+
+	test('les classes DPE cochées deviennent un critère', async ({ page, request }) => {
+		const apres = 'f=prix_maison.lt.2500&f=population.gt.5000&f=dpe_median.in.A%2CB%2CC%2CD&dep=44';
+		await configure(request, [
+			recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE)),
+			recherche(apres, ok({ ...RESULTAT_MAQUETTE, requete: apres }))
+		]);
+
+		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
+		await page.locator('.affiner summary', { hasText: 'Énergie (DPE)' }).click();
+		const dpe = page.getByRole('form', { name: 'Énergie (DPE)' });
+		for (const classe of ['A', 'B', 'C', 'D']) await dpe.getByRole('checkbox', { name: classe, exact: true }).check();
+		await dpe.getByRole('button', { name: 'Appliquer' }).click();
+
+		await expect(page).toHaveURL(/f=dpe_median\.in\.A%2CB%2CC%2CD&dep=44$/);
+	});
+
+	test('sans repère servi, les champs restent, sans médiane', async ({ page, request }) => {
+		await configure(request, [indicateurs(ok(CATALOGUE_SANS_REPERE)), recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE))]);
+
+		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
+		await expect(page.locator('section#tous-les-criteres .champ')).toHaveCount(19);
+		await expect(page.locator('section#tous-les-criteres .repere')).toHaveCount(0);
+	});
+
+	test('une panne du catalogue laisse la recherche, et le dit', async ({ page, request }) => {
+		await configure(request, [
+			indicateurs({ status: 503, body: { detail: 'indisponible' } }),
+			recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE))
+		]);
+
+		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
+		await expect(page.getByText('Les critères détaillés sont momentanément indisponibles')).toBeVisible();
+		await expect(tableau(page).locator('caption')).toContainText('Communes trouvées');
+		await expect(page.locator('.affiner')).toHaveCount(0);
 	});
 
 	test('compris en partie : « Non compris » nommé, proposition jamais appliquée', async ({ page, request }) => {
@@ -203,8 +287,56 @@ test.describe('Sans JavaScript', () => {
 	});
 });
 
+test.describe('Rayon autour d’une commune, sans JavaScript', () => {
+	test.use({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+
+	test('« près de Nantes » devient un rayon de 20 km dit « par défaut »', async ({ page, request }) => {
+		await configure(request, [analyse(PHRASE_RAYON, ok(ANALYSE_RAYON)), recherche(CRITERES_RAYON, ok(RESULTAT_RAYON))]);
+
+		await page.goto(`/recherche?q=${encodeURIComponent(PHRASE_RAYON)}`);
+
+		await expect(page).toHaveURL(/\/recherche\?f=prix_maison\.lt\.2500&rayon=44109\.20$/);
+		const rayon = pastilles(page).locator('li[data-rayon="44109.20"]');
+		await expect(rayon).toContainText(/À moins de 20\skm de Nantes \(44\)/);
+		await expect(rayon).toContainText('par défaut');
+		await expect(rayon.getByRole('link', { name: /Retirer : À moins de 20\skm de Nantes/ })).toHaveAttribute(
+			'href',
+			'/recherche?f=prix_maison.lt.2500'
+		);
+	});
+
+	test('un homonyme propose les rayons autour de chacune, sans rien appliquer', async ({ page, request }) => {
+		await configure(request, [analyse(PHRASE_RAYON_HOMONYME, ok(ANALYSE_RAYON_HOMONYME))]);
+
+		await page.goto(`/recherche?q=${encodeURIComponent(PHRASE_RAYON_HOMONYME)}`);
+
+		await expect(page).toHaveURL(/\/recherche$/);
+		const choix = page.getByRole('region', { name: 'Plusieurs communes portent ce nom' });
+		await expect(choix).toContainText('autour de laquelle chercher, à moins de 20 km ?');
+		await expect(choix.getByRole('link', { name: /Seine-Saint-Denis \(93\)/ })).toHaveAttribute(
+			'href',
+			'/recherche?rayon=93066.20'
+		);
+	});
+
+	test('la facette change la distance du rayon', async ({ page, request }) => {
+		await configure(request, [
+			recherche(CRITERES_RAYON, ok(RESULTAT_RAYON)),
+			recherche('f=prix_maison.lt.2500&rayon=44109.10', ok({ ...RESULTAT_RAYON, requete: 'f=prix_maison.lt.2500&rayon=44109.10' }))
+		]);
+
+		await page.goto(`/recherche?${CRITERES_RAYON}`);
+		await page.locator('.affiner summary', { hasText: 'Où' }).click();
+		const ou = page.getByRole('form', { name: 'Où' });
+		await ou.getByLabel('Distance autour de Nantes, en km (1 à 50)').fill('10');
+		await ou.getByRole('button', { name: 'Appliquer' }).click();
+
+		await expect(page).toHaveURL(/\/recherche\?f=prix_maison\.lt\.2500&rayon=44109\.10$/);
+	});
+});
+
 test.describe('Avec JavaScript', () => {
-	test('clavier seul : champ, pastilles, « Ajouter un critère », premier résultat', async ({ page, request }) => {
+	test('clavier seul : champ, pastilles, essentiels, premier résultat', async ({ page, request }) => {
 		await configure(request, [recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE))]);
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
@@ -217,14 +349,105 @@ test.describe('Avec JavaScript', () => {
 				const el = document.activeElement;
 				if (!el) return '';
 				if (el.closest('ul[aria-label="Critères compris"]')) return 'pastille';
-				if (el.matches('details.ajout-critere > summary')) return 'ajout';
+				if (el.closest('.affiner')) return 'essentiel';
 				if (el.closest('table tbody')) return 'resultat';
 				return '';
 			});
 			if (repere && vus.at(-1) !== repere) vus.push(repere);
 			if (repere === 'resultat') break;
 		}
-		expect(vus).toEqual(['pastille', 'ajout', 'resultat']);
+		expect(vus).toEqual(['pastille', 'essentiel', 'resultat']);
+	});
+
+	test('« Tous les critères » s’ouvre en tiroir : focus dedans, Échap, focus rendu', async ({ page, request }) => {
+		await configure(request, [recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE))]);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
+
+		const lien = page.getByRole('link', { name: 'Tous les critères · 19' });
+		await expect(page.locator('section#tous-les-criteres')).toHaveCount(0);
+		await lien.click();
+		const tiroir = page.getByRole('dialog', { name: 'Tous les critères' });
+		await expect(tiroir).toBeVisible();
+		expect(new URL(page.url()).hash).toBe('');
+		await expect(tiroir.locator('.champ')).toHaveCount(19);
+		await page.keyboard.press('Tab');
+		expect(await page.evaluate(() => Boolean(document.activeElement?.closest('dialog[open]')))).toBe(true);
+		await page.keyboard.press('Escape');
+		await expect(tiroir).toBeHidden();
+		await expect(lien).toBeFocused();
+	});
+
+	test('une pastille ouvre son champ prérempli, puis se retire', async ({ page, request }) => {
+		const apres = 'f=prix_maison.lt.2000&f=population.gt.5000&dep=44';
+		await configure(request, [
+			recherche(CRITERES_MAQUETTE, ok(RESULTAT_MAQUETTE)),
+			recherche(apres, ok({ ...RESULTAT_MAQUETTE, requete: apres })),
+			recherche('f=prix_maison.lt.2000&dep=44', ok({ ...RESULTAT_MAQUETTE, requete: 'f=prix_maison.lt.2000&dep=44' }))
+		]);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(`/recherche?${CRITERES_MAQUETTE}`);
+		// Hydrated: the section of « Tous les critères » became the drawer.
+		await expect(page.locator('section#tous-les-criteres')).toHaveCount(0);
+
+		await pastilles(page).getByRole('link', { name: /Modifier : Prix médian des maisons/ }).click();
+		const tiroir = page.getByRole('dialog', { name: 'Tous les critères' });
+		const champ = tiroir.getByLabel('Maisons, valeur, en euros par mètre carré', { exact: true });
+		await expect(champ).toBeFocused();
+		await expect(champ).toHaveValue('2500');
+		await expect(tiroir.locator('#critere-prix_maison').getByRole('radio', { name: 'au plus' })).toBeChecked();
+		await champ.fill('2000');
+		await tiroir.getByRole('button', { name: 'Voir les communes' }).click();
+		await expect(page).toHaveURL(/\/recherche\?f=prix_maison\.lt\.2000&f=population\.gt\.5000&dep=44$/);
+
+		await page.getByRole('link', { name: /Retirer : Population supérieure à 5\s000\shabitants/ }).click();
+		await expect(page).toHaveURL(/\/recherche\?f=prix_maison\.lt\.2000&dep=44$/);
+	});
+
+	test('la lecture par une IA est dite sous le champ seulement quand l’instance l’active', async ({ page, request }) => {
+		await configure(request, [indicateurs(ok(CATALOGUE_MODELE))]);
+		await page.goto('/recherche');
+		const mention = page.locator('form.phrase .mention-ia');
+		await expect(mention).toContainText('lue par une IA (Anthropic)');
+		await expect(mention.getByRole('link', { name: 'Ce que nous en faisons' })).toHaveAttribute(
+			'href',
+			'/confidentialite#recherche-langage-courant'
+		);
+		await expectSourceContractMet(request);
+
+		await configure(request, [indicateurs(ok(CATALOGUE))]);
+		await page.goto('/recherche');
+		await expect(page.locator('form.phrase .mention-ia')).toHaveCount(0);
+	});
+
+	test('375 px : chaque exemple est une pastille d’une ligne, rien ne déborde', async ({ page, request }) => {
+		await configure(request, [indicateurs(ok(CATALOGUE))]);
+		await page.setViewportSize({ width: 375, height: 812 });
+		await page.goto('/recherche');
+
+		const exemples = page.locator('ul.exemples a');
+		await expect(exemples).toHaveCount(3);
+		for (const exemple of await exemples.all()) {
+			const mesure = await exemple.evaluate((el) => {
+				const hauteur = parseFloat(getComputedStyle(el).lineHeight) || 20;
+				const texte = el.firstChild ? document.createRange() : null;
+				if (texte && el.firstChild) texte.selectNodeContents(el);
+				return {
+					boites: el.getClientRects().length,
+					lignes: texte ? texte.getClientRects().length : 0,
+					deborde: el.scrollWidth > el.clientWidth + 1,
+					hauteur
+				};
+			});
+			expect(mesure.boites).toBe(1);
+			expect(mesure.lignes).toBe(1);
+			expect(mesure.deborde).toBe(false);
+		}
+		const debordement = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+		expect(debordement).toBeLessThanOrEqual(0);
+		for (const cible of await page.locator('.affiner > details > summary, .affiner > a.tous, ul.exemples a').all()) {
+			expect((await cible.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+		}
 	});
 
 	test('375 px : une carte par commune, aucun débordement, cibles de 44 px, axe sans violation', async ({ page, request }) => {

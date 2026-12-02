@@ -3,7 +3,7 @@
 // (`commune/[code]/+page.svelte`), so a shared link always has its card.
 import { render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { OG_IMAGE_URL, SITE_URL } from '$lib/config';
+import { OG_IMAGE_URL, SITE_URL } from '#lib/config.ts';
 import MetaPartage from './MetaPartage.svelte';
 
 const meta = (selecteur: string) => document.head.querySelector(selecteur)?.getAttribute('content') ?? null;

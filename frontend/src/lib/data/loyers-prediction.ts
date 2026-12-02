@@ -1,5 +1,5 @@
-import type { LoyerPrediction } from '$lib/api/commune';
-import type { KvRow } from '$lib/types/fiche';
+import type { LoyerPrediction } from '#lib/api/commune.ts';
+import type { KvRow } from '#lib/types/fiche.ts';
 
 const fmt = (v: number | null | undefined, digits = 2): string =>
 	v == null ? 'inconnu' : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(v);

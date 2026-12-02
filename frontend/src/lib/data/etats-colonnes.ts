@@ -8,7 +8,7 @@
 // An undeclared absence is an API defect (UI-SPEC « Les quatre états servis »): the caller shows
 // it as such, it does not disguise it.
 
-import type { CommuneSynthese, EtatAbsenceColonne } from '$lib/api/commune';
+import type { CommuneSynthese, EtatAbsenceColonne } from '#lib/api/commune.ts';
 
 /** Flat scalar columns. Object columns carry their own states (blocks) or their own year. */
 export type ColonnePlate = Exclude<

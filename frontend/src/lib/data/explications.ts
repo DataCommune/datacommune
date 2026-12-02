@@ -35,9 +35,9 @@
 // descriptor forbids it ("aucune cle de provenance/fraicheur ... ne doit apparaitre ici") and it
 // is kept byte-identical across 3 locations by `api/backend/scripts/sync_semantic_contract.py`.
 
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import type { DatasetProvenance } from '$lib/api/resolve';
-import type { Scope } from '$lib/types/fiche';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import type { DatasetProvenance } from '#lib/api/resolve.ts';
+import type { Scope } from '#lib/types/fiche.ts';
 
 /** One reader-facing explanation. Deliberately a single field: see D-13 note above. */
 export interface ExplicationEntry {

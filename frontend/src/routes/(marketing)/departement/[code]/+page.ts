@@ -2,10 +2,10 @@
 // re-run in the browser on navigation and by « Recharger les chiffres ». The reading is
 // `lireDepartement`. `prerender = false` is explicit: the marketing layout prerenders by default,
 // and the figures follow the database served, not the build.
-import { lireDepartement } from '$lib/data/departement';
+import { lireDepartement } from '#lib/data/departement.ts';
 import type { PageLoad } from './$types';
 
-export type { DepartementPageData } from '$lib/data/departement';
+export type { DepartementPageData } from '#lib/data/departement.ts';
 
 export const prerender = false;
 

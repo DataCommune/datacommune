@@ -9,8 +9,8 @@ import type {
 	QuantilesOuAbsence,
 	SourceAttribution,
 	StatistiquesFenetreDvf
-} from '$lib/api/commune';
-import type { FieldPresentation, KvRow, QualifiedAbsenceReason } from '$lib/types/fiche';
+} from '#lib/api/commune.ts';
+import type { FieldPresentation, KvRow, QualifiedAbsenceReason } from '#lib/types/fiche.ts';
 import { etatDeColonne } from './etats-colonnes';
 import { libelleEtat, libelleMotifAbsence } from './etats-libelles';
 

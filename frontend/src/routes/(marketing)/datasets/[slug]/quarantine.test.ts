@@ -5,10 +5,10 @@
 // to the catalogue).
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import DatasetDetail from '$lib/components/DatasetDetail.svelte';
-import type { DatasetPublic } from '$lib/api/datasets';
-import datasetsApi from '$lib/data/__fixtures__/datasets-api.json';
-import responses from '$lib/data/__fixtures__/quarantined-surfaces.json';
+import DatasetDetail from '#lib/components/DatasetDetail.svelte';
+import type { DatasetPublic } from '#lib/api/datasets.ts';
+import datasetsApi from '#lib/data/__fixtures__/datasets-api.json';
+import responses from '#lib/data/__fixtures__/quarantined-surfaces.json';
 
 const ENCADREMENT = (datasetsApi.donnees as DatasetPublic[]).find(
 	(jeu) => jeu.nom === 'encadrement_loyers'

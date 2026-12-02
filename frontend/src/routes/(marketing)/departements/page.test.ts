@@ -1,18 +1,18 @@
 // The list of departements (04.7-10, decision 7): grouped by region, each linked to its page; those
 // whose prices are not served say why, from the hosting the API gives, never from a code written here.
 import { render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SITE_URL } from '$lib/config';
-import { DEPARTEMENTS_LISTE } from '$lib/data/__fixtures__/departement';
-import { groupesParRegion, type DepartementsPageData } from '$lib/data/departement';
-import { etatLigneDepartement } from '$lib/data/departement-presentation';
+import { SITE_URL } from '#lib/config.ts';
+import { DEPARTEMENTS_LISTE } from '#lib/data/__fixtures__/departement.ts';
+import { groupesParRegion, type DepartementsPageData } from '#lib/data/departement.ts';
+import { etatLigneDepartement } from '#lib/data/departement-presentation.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://site.invalid/departements'), state: {} })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/departements'), state: {} });
+	return etat;
+});
 
 import { load } from './+page';
 import Page from './+page.svelte';

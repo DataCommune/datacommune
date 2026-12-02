@@ -15,22 +15,22 @@
 	// is read from `GET /v1/datasets`; the frontend holds no copy of the catalogue (LIC-01). No
 	// territory is written here (D-34, D-35). An outage keeps the glossary, which does not depend on the
 	// API, and shows its notice first, in the coverage panel.
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
-	import { page } from '$app/stores'; // Project convention: stores, never the state module.
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { etatDuJeu } from '$lib/api/datasets';
-	import DatasetCard from '$lib/components/DatasetCard.svelte';
-	import LireUneFiche from '$lib/components/ds/LireUneFiche.svelte';
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import PageSimple from '$lib/components/ds/PageSimple.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { GROUPES_CATALOGUE, groupeDuJeu, grouperJeux, type IdGroupeCatalogue } from '$lib/data/catalogue-groupes';
-	import { LIBELLES_ETATS, LIBELLES_MOTIFS, phraseEtat } from '$lib/data/etats-libelles';
-	import type { OutOfCoverageReason } from '$lib/types/fiche';
-	import { developperHorsCitations } from '$lib/utils/sigles';
+	import { etatDuJeu } from '#lib/api/datasets.ts';
+	import DatasetCard from '#lib/components/DatasetCard.svelte';
+	import LireUneFiche from '#lib/components/ds/LireUneFiche.svelte';
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import PageSimple from '#lib/components/ds/PageSimple.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { GROUPES_CATALOGUE, groupeDuJeu, grouperJeux, type IdGroupeCatalogue } from '#lib/data/catalogue-groupes.ts';
+	import { LIBELLES_ETATS, LIBELLES_MOTIFS, phraseEtat } from '#lib/data/etats-libelles.ts';
+	import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
+	import { developperHorsCitations } from '#lib/utils/sigles.ts';
 	import type { PageData } from './$types';
 	import { _normaliserRechercheCatalogue } from './+page';
 
@@ -38,9 +38,13 @@
 	let rechercheDisponible = $state(false);
 	let champRecherche = $state<HTMLInputElement | null>(null);
 	// The field shows `q` of the URL; typing filters at once and writes `q` into the URL behind it.
-	let saisie = $state($page.url.searchParams.get('q') ?? '');
+	let saisie = $state(page.url.searchParams.get('q') ?? '');
 	// A typing session: its first key creates a history entry, the next ones replace it.
 	let saisieEnCours = false;
+	// The navigation of the first key. A navigation still in flight when the next one starts is
+	// abandoned before it writes the history: a replacement sent meanwhile would overwrite the entry
+	// before the session's (fast typing, SvelteKit 3). The next keys wait for it.
+	let entreeDeSaisie: Promise<void> = Promise.resolve();
 	// The server paints the field before the page is hydrated, and hydration writes `saisie` over it: what
 	// the reader typed in between (a slow phone) is read here, first. No field on a client navigation.
 	const saisieAvantHydratation = browser
@@ -57,7 +61,7 @@
 			saisir(saisieAvantHydratation);
 			return;
 		}
-		saisie = $page.url.searchParams.get('q') ?? '';
+		saisie = page.url.searchParams.get('q') ?? '';
 		// The detail opens in place: closing the one above lifts the chosen row, which must stay on screen.
 		if (navigation.type === 'link' && jeuChoisi) {
 			document.getElementById(jeuChoisi.nom)?.scrollIntoView({ block: 'nearest' });
@@ -75,8 +79,8 @@
 		} catch {
 			return;
 		}
-		if (!$page.url.searchParams.has('jeu') && data.jeux.some((jeu) => jeu.nom === cible)) {
-			void goto(lienJeu(cible), { replaceState: true, keepFocus: true });
+		if (!page.url.searchParams.has('jeu') && data.jeux.some((jeu) => jeu.nom === cible)) {
+			void goto(lienJeu(cible), { replaceState: true });
 		}
 	});
 
@@ -145,7 +149,7 @@
 
 	// `filtre` is read in the URL: a closed list, an unknown value is « Tout » and never written back.
 	const filtre = $derived.by((): Filtre => {
-		const valeur = $page.url.searchParams.get('filtre');
+		const valeur = page.url.searchParams.get('filtre');
 		return FILTRES.find(({ id }) => id === valeur)?.id ?? 'tous';
 	});
 	const rechercheNormalisee = $derived(_normaliserRechercheCatalogue(saisie));
@@ -180,13 +184,13 @@
 	// API), and checked against the served keys: an unknown key renders no detail and is never written
 	// into the page.
 	const jeuDemande = $derived.by(() => {
-		const cle = $page.url.searchParams.get('jeu');
+		const cle = page.url.searchParams.get('jeu');
 		return cle !== null && data.jeux.some((jeu) => jeu.nom === cle) ? cle : null;
 	});
 	// No source is chosen arbitrarily (UI-017): the detail is that of `jeu` when it is listed, or that of
 	// the only dataset the search and the filter leave. An unknown key is not an absent one: it opens
 	// nothing (review M1), even when a single dataset remains.
-	const cleInconnue = $derived($page.url.searchParams.has('jeu') && jeuDemande === null);
+	const cleInconnue = $derived(page.url.searchParams.has('jeu') && jeuDemande === null);
 	const jeuChoisi = $derived(
 		affiches.find((jeu) => jeu.nom === jeuDemande) ??
 			(cleInconnue || affiches.length !== 1 ? null : affiches[0])
@@ -194,7 +198,7 @@
 
 	/** URL of the catalogue for these parameters (the current ones by default; « Tout » is not written). */
 	function adresse({
-		q = $page.url.searchParams.get('q') ?? '',
+		q = page.url.searchParams.get('q') ?? '',
 		f = filtre,
 		cle = jeuDemande
 	}: { q?: string; f?: Filtre; cle?: string | null } = {}): string {
@@ -215,13 +219,21 @@
 	// create a history entry; the page reads nothing from the API on any of them (the loader does not
 	// read the URL). Focus stays where the reader is.
 	function naviguer(cible: string, remplacer = false) {
-		return goto(cible, { keepFocus: true, noScroll: true, replaceState: remplacer });
+		return goto(cible, { reset: false, replaceState: remplacer });
 	}
 
 	function saisir(valeur: string) {
 		saisie = valeur;
-		void naviguer(adresse({ q: saisie }), saisieEnCours);
-		saisieEnCours = true;
+		if (!saisieEnCours) {
+			saisieEnCours = true;
+			entreeDeSaisie = naviguer(adresse({ q: saisie }));
+			return;
+		}
+		const session = entreeDeSaisie;
+		// The field as it is then; nothing if the session ended meanwhile (a chip, a submit, Back).
+		void session.then(() => {
+			if (saisieEnCours && session === entreeDeSaisie) void naviguer(adresse({ q: saisie }), true);
+		});
 	}
 
 	function soumettre(event: SubmitEvent) {

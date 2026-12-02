@@ -12,7 +12,7 @@ import type {
 	DvfAttribution,
 	DvfMutation,
 	ResultatMultiResolution
-} from '$lib/api/resolve';
+} from '#lib/api/resolve.ts';
 import { COPIE_DVF } from './dvf-attribution-view';
 import { assertFieldsCovered, SemanticContractError } from './formatters';
 import { formatPriceBucket } from './dvf-minimisation';

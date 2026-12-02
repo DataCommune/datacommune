@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 
-import { LIBELLE_STATUT } from '$lib/data/adresse-rapport';
-import { ETATS, FENETRE_VENTE_ISOLEE_MOIS, LIMITES } from '$lib/data/ce-que-nous-ne-montrons-pas';
+import { LIBELLE_STATUT } from '#lib/data/adresse-rapport.ts';
+import { ETATS, FENETRE_VENTE_ISOLEE_MOIS, LIMITES } from '#lib/data/ce-que-nous-ne-montrons-pas.ts';
 import Page from './+page.svelte';
 
 /** Every kind of space (the no-break spaces of French typography included) as one space. */

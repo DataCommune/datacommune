@@ -15,19 +15,19 @@
 	// (HTTP 200); an unknown or malformed number (404) and an outage (503) are thrown by the loader and
 	// rendered by `+error.svelte` (2026-10-05, 04-DECISIONS-TEXTES).
 	import { goto, invalidateAll } from '$app/navigation';
-	import { navigating } from '$app/stores'; // Project convention: stores, never the state module.
-	import EchelleDpe, { type CaseDpe, type ClasseDpe } from '$lib/components/ds/EchelleDpe.svelte';
-	import ListeValeurs, { type ValeurDeListe } from '$lib/components/ds/ListeValeurs.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import KpiStrip from '$lib/components/fiche/KpiStrip.svelte';
-	import LienLimites from '$lib/components/fiche/LienLimites.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import { dateLongue, libelleSurface, libelleType } from '$lib/data/adresse-fiche';
-	import type { EtatKpi } from '$lib/data/commune-kpi';
-	import { LIBELLE_NON_AFFICHABLE } from '$lib/data/etats-libelles';
+	import { navigating } from '$app/state';
+	import EchelleDpe, { type CaseDpe, type ClasseDpe } from '#lib/components/ds/EchelleDpe.svelte';
+	import ListeValeurs, { type ValeurDeListe } from '#lib/components/ds/ListeValeurs.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import KpiStrip from '#lib/components/fiche/KpiStrip.svelte';
+	import LienLimites from '#lib/components/fiche/LienLimites.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import { dateLongue, libelleSurface, libelleType } from '#lib/data/adresse-fiche.ts';
+	import type { EtatKpi } from '#lib/data/commune-kpi.ts';
+	import { LIBELLE_NON_AFFICHABLE } from '#lib/data/etats-libelles.ts';
 	import {
 		CHARGEMENT_DOCUMENT,
 		MESSAGE_PANNE_DOCUMENT,
@@ -50,13 +50,13 @@
 		modeleAdresse,
 		reperesDocument,
 		titreDocument
-	} from '$lib/data/document-dpe';
-	import { lienSelectionNature } from '$lib/data/commune-comparison-selection';
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import { documentComparisonSelection } from '$lib/stores/comparison-selection.svelte';
+	} from '#lib/data/document-dpe.ts';
+	import { lienSelectionNature } from '#lib/data/commune-comparison-selection.ts';
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import { documentComparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
 	import type { DocumentPageData } from './+page.server';
-	import FilAriane from '$lib/components/ds/FilAriane.svelte';
-	import { developperParCle } from '$lib/utils/sigles';
+	import FilAriane from '#lib/components/ds/FilAriane.svelte';
+	import { developperParCle } from '#lib/utils/sigles.ts';
 
 	let { data }: { data: DocumentPageData } = $props();
 
@@ -64,7 +64,7 @@
 	const doc = $derived(issue.kind === 'ok' ? issue.document : null);
 	// Client navigation to another document: the figures of this one are never shown as the next one's.
 	const chargement = $derived(
-		$navigating?.to?.route.id === '/(marketing)/dpe/[numero]' && $navigating.to.params?.numero !== data.numero
+		navigating?.to?.route.id === '/(marketing)/dpe/[numero]' && navigating.to.params?.numero !== data.numero
 	);
 	const ariane = $derived(doc ? filAriane(doc) : [RACINE_ARIANE, { libelle: titreDocument(data.numero), href: null }]);
 	const identite = $derived(doc ? ligneIdentite(doc) : []);

@@ -30,9 +30,9 @@ import {
 	type IssueDocumentsDpe,
 	type IssueVentes,
 	type IssueVentesAdresse
-} from '$lib/api/adresses';
-import { lireCriteres, pageComparablesValide } from '$lib/data/adresse-ventes';
-import { fetchApiDeChargeur } from '$lib/server/api-route-fetch';
+} from '#lib/api/adresses.ts';
+import { lireCriteres, pageComparablesValide } from '#lib/data/adresse-ventes.ts';
+import { fetchApiDeChargeur } from '#lib/server/api-route-fetch.ts';
 import { admettreOuRefuser } from './admission.server';
 import type { PageServerLoad } from './$types';
 

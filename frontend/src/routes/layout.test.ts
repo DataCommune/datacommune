@@ -2,7 +2,6 @@
 // on, a page is counted once when it loads and when its path changes, from its matched route.
 import { createRawSnippet } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Navigation = {
@@ -23,24 +22,26 @@ vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 	invalidateAll: () => etat.recharger()
 }));
-// The page store is what the layout reads (route, params, status); each navigation sets it first.
-vi.mock('$app/stores', () => ({
-	page: { subscribe: (run: (value: unknown) => void) => readable(etat.page).subscribe(run) }
+// The page state is what the layout reads (route, params, status); each navigation sets it first.
+vi.mock('$app/state', () => ({
+	get page() {
+		return etat.page;
+	}
 }));
-vi.mock('$lib/config', async (importOriginal) => {
-	const mod = { ...(await importOriginal<typeof import('$lib/config')>()) };
+vi.mock('#lib/config.ts', async (importOriginal) => {
+	const mod = { ...(await importOriginal<typeof import('#lib/config.ts')>()) };
 	Object.defineProperty(mod, 'MESURE_AUDIENCE', { get: () => etat.mesure, enumerable: true });
 	Object.defineProperty(mod, 'ACCOUNTS_ENABLED', { get: () => false, enumerable: true });
 	return mod;
 });
-vi.mock('$lib/mesure-audience', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/mesure-audience')>()),
+vi.mock('#lib/mesure-audience.ts', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/mesure-audience.ts')>()),
 	compter: etat.compter
 }));
 
 import Layout from './+layout.svelte';
 import ErreurRacine from './+error.svelte';
-import { EXEMPLES_ACCUEIL } from '$lib/data/recherche-lieux';
+import { EXEMPLES_ACCUEIL } from '#lib/data/recherche-lieux.ts';
 
 const enfants = createRawSnippet(() => ({ render: () => '<p>page</p>' }));
 

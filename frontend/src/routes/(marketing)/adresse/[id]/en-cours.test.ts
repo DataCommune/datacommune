@@ -4,24 +4,21 @@
 // never counted as a second fiche.
 import { render, waitFor } from '@testing-library/svelte';
 import type { Cookies } from '@sveltejs/kit';
-import type { Writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return {
-		page: writable({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012') }),
-		navigating: writable(null)
-	};
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012') });
+	return etat;
 });
 
 import { invalidateAll } from '$app/navigation';
-import { page } from '$app/stores';
-import type { IssueRapportAdresse } from '$lib/api/adresses';
-import { projeterRapport, lecturesEnCours } from '$lib/api/rapport';
-import { LIBELLE_STATUT, lireResume, mentionLectures, phraseEnBref, statutDe } from '$lib/data/adresse-rapport';
-import { admettreFiche, QUOTA_COOKIE } from '$lib/server/fiche-quota';
+import { definirPage } from '../../../../tests/app-state.svelte.ts';
+import type { IssueRapportAdresse } from '#lib/api/adresses.ts';
+import { projeterRapport, lecturesEnCours } from '#lib/api/rapport.ts';
+import { LIBELLE_STATUT, lireResume, mentionLectures, phraseEnBref, statutDe } from '#lib/data/adresse-rapport.ts';
+import { admettreFiche, QUOTA_COOKIE } from '#lib/server/fiche-quota.ts';
 import { load as loadIdentite } from './+layout.server';
 import Page from './+page.svelte';
 import { GET as suite } from './suite/+server';
@@ -160,7 +157,7 @@ const json = (corps: unknown, status = 200) => new Response(JSON.stringify(corps
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
-	(page as unknown as Writable<unknown>).set({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012') });
+	definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012') });
 });
 
 describe('R-07 — the served state', () => {

@@ -4,30 +4,27 @@
 // `noindex, nofollow`.
 import { fireEvent, render, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import type { Writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-// The weekly fiche allowance (H-3) has its own tests (`$lib/server/fiche-quota.test.ts`): here every
+// The weekly fiche allowance (H-3) has its own tests (`#lib/server/fiche-quota.test.ts`): here every
 // fiche is admitted unless a test says otherwise.
-vi.mock('$lib/server/fiche-quota', () => ({ admettreFiche: vi.fn(async () => ({ admise: true })) }));
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return {
-		page: writable({ status: 200, error: null, url: new URL('https://site.invalid/') }),
-		// 04-18: the page shows skeletons while a client navigation opens another address.
-		navigating: writable(null)
-	};
+vi.mock('#lib/server/fiche-quota.ts', () => ({ admettreFiche: vi.fn(async () => ({ admise: true })) }));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
+	// 04-18: the page shows skeletons while a client navigation opens another address (`navigating`).
+	return etat;
 });
 
 import { invalidate, invalidateAll } from '$app/navigation';
 import { goto } from '$app/navigation';
-import { addressComparisonSelection } from '$lib/stores/comparison-selection.svelte';
-import { navigating, page } from '$app/stores';
-import type { FicheAdressePublique, IssueRapportAdresse } from '$lib/api/adresses';
-import { projeterTheme, type RapportPublic, type ResumeServi, type ThemeRapport } from '$lib/api/rapport';
-import { aucunZeroFabrique, verdictCoherent } from '$lib/data/adresse-rapport';
-import dpeReel from '$lib/data/__fixtures__/rapport-theme-dpe-plusieurs-batiments.json';
+import { addressComparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
+import { definirNavigation, definirPage } from '../../../../tests/app-state.svelte.ts';
+import type { FicheAdressePublique, IssueRapportAdresse } from '#lib/api/adresses.ts';
+import { projeterTheme, type RapportPublic, type ResumeServi, type ThemeRapport } from '#lib/api/rapport.ts';
+import { aucunZeroFabrique, verdictCoherent } from '#lib/data/adresse-rapport.ts';
+import dpeReel from '#lib/data/__fixtures__/rapport-theme-dpe-plusieurs-batiments.json';
 import {
 	MESSAGE_ACCES_REFUSE,
 	TITRE_ACCES_REFUSE,
@@ -35,17 +32,14 @@ import {
 	TITRE_LIMITE,
 	messageDemandeRefusee,
 	messageLimite
-} from '$lib/data/panne';
+} from '#lib/data/panne.ts';
 // FRONT WR-03 of the D-15 review: the identity is read by the layout, the list by the page.
 import { load as loadIdentite } from './+layout.server';
-import { admettreFiche } from '$lib/server/fiche-quota';
+import { admettreFiche } from '#lib/server/fiche-quota.ts';
 import { load } from './+page.server';
 import Page from './+page.svelte';
 import ErrorPage from '../+error.svelte';
-import { sansDeveloppement } from '$lib/utils/sigles';
-
-const pageStore = page as unknown as Writable<{ status: number; error: { message: string } | null; url: URL }>;
-const navigatingStore = navigating as unknown as Writable<unknown>;
+import { sansDeveloppement } from '#lib/utils/sigles.ts';
 
 const FICHE: FicheAdressePublique = {
 	identite: {
@@ -585,7 +579,7 @@ describe('/adresse/[id] — server loader: one page status per served outcome', 
 
 describe('/adresse/[id] — error page: unknown, street, outage', () => {
 	function rendreErreur(status: number, message: string) {
-		pageStore.set({ status, error: { message }, url: new URL('https://site.invalid/adresse/x') });
+		definirPage({ status, error: { status, message }, url: new URL('https://site.invalid/adresse/x') });
 		return render(ErrorPage);
 	}
 
@@ -651,7 +645,7 @@ describe('/adresse/[id] — error page: unknown, street, outage', () => {
 
 describe('/adresse/[id] — loading in client navigation (04-18)', () => {
 	it('navigating to another address: aria-busy, « Chargement des données de l’adresse… », no figure', () => {
-		navigatingStore.set({ to: { route: { id: '/(marketing)/adresse/[id]' }, params: { id: '85191_0420_00014' } } });
+		definirNavigation({ to: { route: { id: '/(marketing)/adresse/[id]' }, params: { id: '85191_0420_00014' } } });
 		try {
 			const { container, getByRole } = render(Page, { props: { data: servie() } });
 
@@ -661,18 +655,18 @@ describe('/adresse/[id] — loading in client navigation (04-18)', () => {
 			expect(container.querySelector('.chiffres-cles')).toBeNull();
 			expect(container.querySelector('section.doclist')).toBeNull();
 		} finally {
-			navigatingStore.set(null);
+			definirNavigation(null);
 		}
 	});
 
 	it('a page change of the list on the same address is not a loading of the page', () => {
-		navigatingStore.set({ to: { route: { id: '/(marketing)/adresse/[id]' }, params: { id: '85191_0420_00012' } } });
+		definirNavigation({ to: { route: { id: '/(marketing)/adresse/[id]' }, params: { id: '85191_0420_00012' } } });
 		try {
 			const { container } = render(Page, { props: { data: servie() } });
 
 			expect(container.querySelector('section[aria-busy="true"]')).toBeNull();
 		} finally {
-			navigatingStore.set(null);
+			definirNavigation(null);
 		}
 	});
 });
@@ -971,7 +965,7 @@ describe('/adresse/[id] — section « Ventes publiées sur la parcelle » (04-0
 	});
 
 	it('page links carry the DVF generation and keep the other parameters of the page', () => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?page=2&g=0123456789abcdef') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?page=2&g=0123456789abcdef') });
 		try {
 			const ventes = Array.from({ length: 10 }, () => CARTE);
 			const { getByRole } = render(Page, { props: { data: avecVentes({ total: 23, pages: 3, ventes }) } });
@@ -981,12 +975,12 @@ describe('/adresse/[id] — section « Ventes publiées sur la parcelle » (04-0
 			);
 			expect(getByRole('navigation', { name: 'Pages des ventes publiées sur la parcelle' })).toBeTruthy();
 		} finally {
-			pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+			definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 		}
 	});
 
 	it('the page links of the documents keep the sales parameters', () => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?ventes_page=2&vg=fedcba9876543210') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?ventes_page=2&vg=fedcba9876543210') });
 		try {
 			const documents = {
 				kind: 'ok',
@@ -1010,7 +1004,7 @@ describe('/adresse/[id] — section « Ventes publiées sur la parcelle » (04-0
 				'?page=2&g=0123456789abcdef&ventes_page=2&vg=fedcba9876543210'
 			);
 		} finally {
-			pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+			definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 		}
 	});
 });
@@ -1157,14 +1151,14 @@ describe('/adresse/[id] — server loader, similar sales (04-05, D-114)', () => 
 
 describe('/adresse/[id] — « Ventes ressemblantes » (04-05, D-114; own section since C38)', () => {
 	function avecComparables(comparables: unknown, url = 'https://site.invalid/adresse/85191_0420_00012') {
-		pageStore.set({ status: 200, error: null, url: new URL(url) });
+		definirPage({ status: 200, error: null, url: new URL(url) });
 		return { ...servie(), documents: null, ventes: { kind: 'ok', ventes: VENTES_VIDES_PROJETEES }, comparables } as never;
 	}
 
 	const sousSection = (container: HTMLElement) => container.querySelector('section#ventes-ressemblantes') as HTMLElement;
 
 	afterEach(() => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 	});
 
 	it('its own panel after the sales (C38), closed until asked: h2, the form, the invitation while no type is chosen', async () => {
@@ -1273,7 +1267,7 @@ describe('/adresse/[id] — « Ventes ressemblantes » (04-05, D-114; own sectio
 	});
 
 	it('client navigation to new criteria: « Chargement des ventes ressemblantes… », aria-busy, form usable', () => {
-		navigatingStore.set({
+		definirNavigation({
 			to: {
 				route: { id: '/(marketing)/adresse/[id]' },
 				params: { id: '85191_0420_00012' },
@@ -1290,7 +1284,7 @@ describe('/adresse/[id] — « Ventes ressemblantes » (04-05, D-114; own sectio
 			// The rest of the page is not a loading of the address.
 			expect(container.querySelector('h1')?.textContent).toBe('12 rue des Lilas');
 		} finally {
-			navigatingStore.set(null);
+			definirNavigation(null);
 		}
 	});
 
@@ -1585,7 +1579,7 @@ describe('/adresse/[id] — section « Ventes déclarées à cette adresse » (C
 	});
 
 	it('`vd_page` in the URL: the category and the criterion of the sales are rendered open on its lists', () => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?vd_page=2&vg=fedcba9876543210') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?vd_page=2&vg=fedcba9876543210') });
 		const cartes = Array.from({ length: 2 }, (_, i) => ({ ...CARTE, date: `2019-05-${String(i + 1).padStart(2, '0')}` }));
 		const data = {
 			...servie(FICHE, { ...RAPPORT_VIDE, themes: [THEME_VENTES] }),
@@ -1597,18 +1591,18 @@ describe('/adresse/[id] — section « Ventes déclarées à cette adresse » (C
 		const critere = container.querySelector('li#critere-ventes_parcelle details.det') as HTMLDetailsElement;
 		expect(critere.open).toBe(true);
 		expect(critere.querySelector('section#ventes-adresse')).not.toBeNull();
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 	});
 
 	it('pages of its own (`vd_page`), bound to the DVF generation, the other lists kept', () => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?page=2&g=0123456789abcdef&ventes_page=2') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?page=2&g=0123456789abcdef&ventes_page=2') });
 		const cartes = Array.from({ length: 10 }, (_, i) => ({ ...CARTE, date: `2019-05-${String(i + 1).padStart(2, '0')}` }));
 		const { container } = render(Page, { props: { data: avecDeclarees(servies({ total: 12, pages: 2, ventes: cartes })) } });
 
 		const suivant = section(container).querySelector('a.ventes-adresse-page') as HTMLAnchorElement;
 		expect(suivant.textContent).toBe('Page suivante');
 		expect(suivant.getAttribute('href')).toBe('?page=2&g=0123456789abcdef&ventes_page=2&vd_page=2&vg=fedcba9876543210#ventes-adresse');
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 	});
 });
 
@@ -1642,7 +1636,7 @@ describe('/adresse/[id] — ordre des ventes (C38) et ventes ressemblantes prér
 	};
 
 	function donnees(url: string, documents: unknown = DEUX_MAISONS, comparables: unknown = { kind: 'sans_type' }) {
-		pageStore.set({ status: 200, error: null, url: new URL(url) });
+		definirPage({ status: 200, error: null, url: new URL(url) });
 		return {
 			...servie(),
 			documents: { kind: 'ok', documents },
@@ -1653,7 +1647,7 @@ describe('/adresse/[id] — ordre des ventes (C38) et ventes ressemblantes prér
 	}
 
 	afterEach(() => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 	});
 
 	it('C38: parcel sales, then declared sales, then similar sales in their panel, in this order', () => {
@@ -1819,7 +1813,7 @@ describe('/adresse/[id] — la fiche sur le format du rapport (04.7-03)', () => 
 	});
 
 	afterEach(() => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 	});
 
 	it('only the served themes appear, one criterion each, in four closed categories in the order of the classement (D-09)', () => {
@@ -2245,7 +2239,7 @@ describe('/adresse/[id] — la fiche sur le format du rapport (04.7-03)', () => 
 
 describe('/adresse/[id] — revue Codex 2 (04.7-03)', () => {
 	afterEach(() => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 	});
 
 	it('nothing read at a scale: the arrival and the block of « Risques » say so, never « Rien à signaler »', () => {
@@ -2270,14 +2264,14 @@ describe('/adresse/[id] — revue Codex 2 (04.7-03)', () => {
 	});
 
 	it('the panel follows the URL: opened by its criteria, closed when the URL no longer asks for it', async () => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?type=maison') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012?type=maison') });
 		const data = { ...servie(), documents: null, ventes: { kind: 'ok', ventes: VENTES_VIDES_PROJETEES }, comparables: { kind: 'sans_type' } } as never;
 		const { container } = render(Page, { props: { data } });
 		await tick();
 		const dialogue = container.querySelector('dialog.panneau-comparables') as HTMLDialogElement;
 		expect(dialogue.hasAttribute('open')).toBe(true);
 
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/adresse/85191_0420_00012') });
 		await tick();
 		expect(dialogue.hasAttribute('open')).toBe(false);
 	});
@@ -2298,7 +2292,7 @@ describe('/adresse/[id] — lecture du rapport servi et carte de l’en-tête (0
 		render(Page, { props: { data: { ...servie(FICHE, { ...RAPPORT_VIDE, themes: [THEME_VENTES], ...rapport }), ventes: null, ventesAdresse: null, comparables: null } as never } });
 
 	afterEach(() => {
-		pageStore.set({ status: 200, error: null, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, url: new URL('https://site.invalid/') });
 	});
 
 	it('the DOM is the order of reading: identity, answer, categories, then the attachment, the actions and the map, never by CSS order', () => {

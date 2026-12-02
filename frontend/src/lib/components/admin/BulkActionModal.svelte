@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { bulkAction, type BulkActionResponse } from '$lib/api/admin-users';
-	import { ApiError } from '$lib/api/client';
-	import { focusTrap } from '$lib/actions/focusTrap';
-	import IconValide from '$lib/components/ds/icons/IconValide.svelte';
-	import IconRefuse from '$lib/components/ds/icons/IconRefuse.svelte';
+	import { bulkAction, type BulkActionResponse } from '#lib/api/admin-users.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { focusTrap } from '#lib/actions/focusTrap.ts';
+	import IconValide from '#lib/components/ds/icons/IconValide.svelte';
+	import IconRefuse from '#lib/components/ds/icons/IconRefuse.svelte';
 
 	interface Props {
 		action: 'reset_quota' | 'revoke_keys' | 'resend_verification';

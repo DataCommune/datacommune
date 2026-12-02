@@ -7,8 +7,8 @@ import { render } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 
-import type { CarteVente } from '$lib/api/adresses';
-import { projeterCarteVente } from '$lib/api/adresses';
+import type { CarteVente } from '#lib/api/adresses.ts';
+import { projeterCarteVente } from '#lib/api/adresses.ts';
 import VenteList from './VenteList.svelte';
 
 /** Every no-break space as an ordinary one, and the formatting whitespace collapsed. */

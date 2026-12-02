@@ -29,15 +29,15 @@
 	// of the other lists of the page (`autres`: sales, similar sales), after `page` and `g`.
 	import { onMount, tick } from 'svelte';
 	import { goto, invalidate } from '$app/navigation';
-	import { MAX_COMPARAISON, documentComparisonSelection } from '$lib/stores/comparison-selection.svelte';
-	import { lienSelectionNature } from '$lib/data/commune-comparison-selection';
-	import { DEPENDANCE_DOCUMENTS, type DocumentDpeCarte, type IssueDocumentsDpe } from '$lib/api/adresses';
-	import DpeTag from '$lib/components/fiche/DpeTag.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
+	import { MAX_COMPARAISON, documentComparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
+	import { lienSelectionNature } from '#lib/data/commune-comparison-selection.ts';
+	import { DEPENDANCE_DOCUMENTS, type DocumentDpeCarte, type IssueDocumentsDpe } from '#lib/api/adresses.ts';
+	import DpeTag from '#lib/components/fiche/DpeTag.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
 	import Pagination from './Pagination.svelte';
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
 	import {
 		CLASSES_REPARTITION,
 		CONSIGNE_COMPARAISON_DOCUMENTS,
@@ -67,8 +67,8 @@
 		voletAdresseBrute,
 		voletConstat,
 		voletDocuments
-	} from '$lib/data/adresse-fiche';
-	import { LIBELLES_ETATS } from '$lib/data/etats-libelles';
+	} from '#lib/data/adresse-fiche.ts';
+	import { LIBELLES_ETATS } from '#lib/data/etats-libelles.ts';
 
 	interface Props {
 		issue: IssueDocumentsDpe;
@@ -155,7 +155,7 @@
 		enCours = true;
 		annonce = '';
 		try {
-			await goto(href, { noScroll: true, keepFocus: true });
+			await goto(href, { reset: false });
 		} finally {
 			enCours = false;
 		}

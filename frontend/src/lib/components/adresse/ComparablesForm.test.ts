@@ -5,7 +5,7 @@
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 
-import { lireCriteres } from '$lib/data/adresse-ventes';
+import { lireCriteres } from '#lib/data/adresse-ventes.ts';
 import ComparablesForm from './ComparablesForm.svelte';
 
 const formulaire = (search: string, caches: [string, string][] = []) =>

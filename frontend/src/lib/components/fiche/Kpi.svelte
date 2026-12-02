@@ -7,8 +7,8 @@
 	// shows the count, the period being in the panel and on paper. No tile writes its source on its face (a
 	// DPE document landmark did until P4 of the document page, 2026-11-10). DPE classes are shown as tags in the served A→G order. A line whose absence
 	// the API did not declare is not in the model at all.
-	import { fragmentsDeDates, type EtatKpi, type KpiCommune, type KpiLigne } from '$lib/data/commune-kpi';
-	import type { KpiDocument } from '$lib/data/document-dpe';
+	import { fragmentsDeDates, type EtatKpi, type KpiCommune, type KpiLigne } from '#lib/data/commune-kpi.ts';
+	import type { KpiDocument } from '#lib/data/document-dpe.ts';
 	import CourbeAnnuelle from './CourbeAnnuelle.svelte';
 	import DpeTag from './DpeTag.svelte';
 	import SourceButton from './SourceButton.svelte';

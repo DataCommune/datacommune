@@ -36,8 +36,8 @@
 // n'est pas attribuée au bien, soit l'absence et sa raison. L'historique de parcelle, lui, reste
 // lu depuis la charge utile et chaque transaction y porte son étiquette de classe (D-11/D-17).
 
-import type { ResultatMultiResolution } from '$lib/api/resolve';
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { ResultatMultiResolution } from '#lib/api/resolve.ts';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 import { mapCommuneToFiche } from './commune-fiche';
 import type { DpeFicheSelection } from './dpe-attribution-view';
 import {
@@ -46,7 +46,7 @@ import {
 	etiquetteMutation,
 	type DvfAttributionView
 } from './dvf-attribution-view';
-import type { FieldValue, KpiItem, KvRow, ThemeModel } from '$lib/types/fiche';
+import type { FieldValue, KpiItem, KvRow, ThemeModel } from '#lib/types/fiche.ts';
 import { formatBareNumber, formatField, formatNullableField } from './formatters';
 import { comparerAuReferentiel } from './referentiels';
 

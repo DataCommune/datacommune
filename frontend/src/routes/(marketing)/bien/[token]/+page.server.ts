@@ -12,10 +12,10 @@
 //     307, never a cacheable 308 that would keep the link on the search afterwards (C17).
 // `?dpe=`, `?origine=` and `?type_bien=` are ignored. The label is never logged (T-47-02).
 import { redirect } from '@sveltejs/kit';
-import { BAN_ID_RE, searchAdresses, type ResultatRechercheAdresse } from '$lib/api/adresses';
-import { libelleCommune, libelleVoie } from '$lib/data/recherche-lieux';
-import { fetchApiDeChargeur } from '$lib/server/api-route-fetch';
-import { deslugifyAdresse, slugifyAdresse } from '$lib/utils/slug';
+import { BAN_ID_RE, searchAdresses, type ResultatRechercheAdresse } from '#lib/api/adresses.ts';
+import { libelleCommune, libelleVoie } from '#lib/data/recherche-lieux.ts';
+import { fetchApiDeChargeur } from '#lib/server/api-route-fetch.ts';
+import { deslugifyAdresse, slugifyAdresse } from '#lib/utils/slug.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;

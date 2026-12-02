@@ -3,7 +3,7 @@
 import { render, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import LireUneFiche from './LireUneFiche.svelte';
-import { lignesEchelles, lignesEtats } from '$lib/data/lire-une-fiche';
+import { lignesEchelles, lignesEtats } from '#lib/data/lire-une-fiche.ts';
 
 const LIGNES = lignesEchelles().length + lignesEtats().length;
 

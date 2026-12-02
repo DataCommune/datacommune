@@ -10,17 +10,18 @@ import { render } from 'svelte/server';
 // The test setup resolves `svelte` to its browser build; a server render needs the server build.
 // @ts-expect-error the server entry of svelte has no declaration file of its own
 vi.mock('svelte', () => import('../../../../../node_modules/svelte/src/index-server.js'));
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return { navigating: readable(null), page: readable({ url: new URL('https://site.invalid/commune/85191'), state: {} }) };
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/commune/85191'), state: {} });
+	return etat;
 });
 
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '$lib/data/__fixtures__/commune-85191-20261012';
-import { communeKpis, reperesConnus, TENDANCE_NON_PUBLIEE } from '$lib/data/commune-kpi';
-import { getExplication } from '$lib/data/explications';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '#lib/data/__fixtures__/commune-85191-20261012.ts';
+import { communeKpis, reperesConnus, TENDANCE_NON_PUBLIEE } from '#lib/data/commune-kpi.ts';
+import { getExplication } from '#lib/data/explications.ts';
 import type { FicheCommuneData } from './+page';
 import Page from './+page.svelte';
 import Definitions from './definitions/+page.svelte';

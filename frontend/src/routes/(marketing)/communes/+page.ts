@@ -15,22 +15,22 @@
 // address search (`ordre_types`). The failure of one search is the typed state of its group, the
 // other group stays; both failed is the page outage above.
 // Reading `url` makes SvelteKit re-run this load on every query-string change.
-import { ApiError } from '$lib/api/client';
-import { listAnnuaire, searchCommunes } from '$lib/api/communes';
-import type { CommunesAnnuaireResponse, CommuneSearchResult } from '$lib/api/communes';
+import { ApiError } from '#lib/api/client.ts';
+import { listAnnuaire, searchCommunes } from '#lib/api/communes.ts';
+import type { CommunesAnnuaireResponse, CommuneSearchResult } from '#lib/api/communes.ts';
 import {
 	searchAdresses,
 	type CorrespondanceNumeroRecherche,
 	type HebergementBanRecherche,
 	type ResultatRechercheAdresse,
 	type TypeResultat
-} from '$lib/api/adresses';
-import { lireFiltresAnnuaire, parametresApi, type FiltresAnnuaire } from '$lib/data/annuaire-communes';
-import { DEPARTEMENTS } from '$lib/data/departements';
-import { detailPanne, type DetailPanne } from '$lib/data/panne';
-import { couvertureCodePostal, type CouvertureCodePostal } from '$lib/data/recherche-code-postal';
-import { prefixesProches, variantesOrthographe } from '$lib/data/recherche-lieux';
-import { markOutage } from '$lib/utils/etat-page';
+} from '#lib/api/adresses.ts';
+import { lireFiltresAnnuaire, parametresApi, type FiltresAnnuaire } from '#lib/data/annuaire-communes.ts';
+import { DEPARTEMENTS } from '#lib/data/departements.ts';
+import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
+import { couvertureCodePostal, type CouvertureCodePostal } from '#lib/data/recherche-code-postal.ts';
+import { prefixesProches, variantesOrthographe } from '#lib/data/recherche-lieux.ts';
+import { markOutage } from '#lib/utils/etat-page.ts';
 import type { PageLoad } from './$types';
 
 export const prerender = false;

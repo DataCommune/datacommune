@@ -25,13 +25,13 @@
 	// served URLs (the source, or the URL an entry carries such as « Référence », 04-18), and only
 	// when they are https. « Rattachement » (04-18, SEM-02) is an ordinary entry placed by the model
 	// after « Objet »; like every entry, it is rendered only when it is served.
-	import type { EntreeVolet, SourceKpi, ValeurServie } from '$lib/data/commune-kpi';
-	import { LIBELLES_MOTIFS, libelleEtat, libelleMotifAbsence } from '$lib/data/etats-libelles';
-	import { urlHttpsSeulement } from '$lib/utils/source-url';
-	import { DEPLOYMENT_SHA } from '$lib/config';
-	import { lienSignalement } from '$lib/signalement/contexte';
-	import { LIBELLES } from '$lib/signalement/libelles';
-	import { SIGNALEMENT } from '$lib/signalement/reglage';
+	import type { EntreeVolet, SourceKpi, ValeurServie } from '#lib/data/commune-kpi.ts';
+	import { LIBELLES_MOTIFS, libelleEtat, libelleMotifAbsence } from '#lib/data/etats-libelles.ts';
+	import { urlHttpsSeulement } from '#lib/utils/source-url.ts';
+	import { DEPLOYMENT_SHA } from '#lib/config.ts';
+	import { lienSignalement } from '#lib/signalement/contexte.ts';
+	import { LIBELLES } from '#lib/signalement/libelles.ts';
+	import { SIGNALEMENT } from '#lib/signalement/reglage.ts';
 	import StateValue from './StateValue.svelte';
 
 	interface Props {

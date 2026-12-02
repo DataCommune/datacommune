@@ -5,7 +5,7 @@
 // taxes of Paris with their origin (`heritages`), Paris serves no rent and says it is published by
 // arrondissement (`etats[…].publiee_a`). The fiche computes nothing: it says the scale and where to look.
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 import onzieme from './__fixtures__/commune-75111-autre-maille.json';
 import paris from './__fixtures__/commune-75056-autre-maille.json';
 import { COMMUNE_85191_OBSERVED } from './__fixtures__/commune-85191-20261012';

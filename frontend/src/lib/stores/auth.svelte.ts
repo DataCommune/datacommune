@@ -1,4 +1,4 @@
-import { getMe, logout as apiLogout, type UserInfo } from '$lib/api/auth';
+import { getMe, logout as apiLogout, type UserInfo } from '#lib/api/auth.ts';
 
 class AuthStore {
 	user = $state<UserInfo | null>(null);

@@ -7,10 +7,10 @@
 		type AdminEtlPipelineRow,
 		type AdminEtlPipelineList,
 		type EtlRunHistory
-	} from '$lib/api/admin-etl';
-	import EtlPipelineTable from '$lib/components/admin/EtlPipelineTable.svelte';
-	import EtlRunHistoryTable from '$lib/components/admin/EtlRunHistoryTable.svelte';
-	import TriggerPipelineModal from '$lib/components/admin/TriggerPipelineModal.svelte';
+	} from '#lib/api/admin-etl.ts';
+	import EtlPipelineTable from '#lib/components/admin/EtlPipelineTable.svelte';
+	import EtlRunHistoryTable from '#lib/components/admin/EtlRunHistoryTable.svelte';
+	import TriggerPipelineModal from '#lib/components/admin/TriggerPipelineModal.svelte';
 
 	let list = $state<AdminEtlPipelineList | null>(null);
 	let drill = $state<EtlRunHistory | null>(null);

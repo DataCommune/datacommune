@@ -1,18 +1,17 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { get } from 'svelte/store';
 	import { afterNavigate } from '$app/navigation';
-	import { page } from '$app/stores'; // Project convention: stores, never the state module.
-	import { auth } from '$lib/stores/auth.svelte';
+	import { page } from '$app/state';
+	import { auth } from '#lib/stores/auth.svelte.ts';
 	import {
 		ACCOUNTS_ENABLED,
 		DEPLOYMENT_SHA,
 		GOOGLE_SITE_VERIFICATION,
 		IS_PREPRODUCTION,
 		MESURE_AUDIENCE
-	} from '$lib/config';
-	import { canalProvenance, cheminMesure, cheminProvenance, compter } from '$lib/mesure-audience';
+	} from '#lib/config.ts';
+	import { canalProvenance, cheminMesure, cheminProvenance, compter } from '#lib/mesure-audience.ts';
 
 	onMount(() => {
 		// No session to read when the account space is switched off: skip the /auth/me call.
@@ -32,13 +31,13 @@
 		// `from.url` is null on the first navigation of a page rendered on the client only (ssr = false, the
 		// (app) group), whatever its type says; an error here would stop SvelteKit before it starts its router.
 		if (!MESURE_AUDIENCE || !to || from?.url?.pathname === to.url.pathname) return;
-		// The page store, not `to`: on the first (« enter ») navigation `to.route.id` is null and `to`
-		// carries no params; the store holds the matched route, its params and the status.
-		const vue = get(page);
+		// The page state, not `to`: on the first (« enter ») navigation `to.route.id` is null and `to`
+		// carries no params; the page holds the matched route, its params and the status.
+		const vue = page;
 		const chemin = cheminMesure({ id: vue.route.id, params: vue.params, pathname: vue.url.pathname, statut: vue.status });
 		if (!chemin) return;
 		void compter(chemin);
-		const canal = entree ? canalProvenance(vue.url) : null;
+		const canal = entree ? canalProvenance(new URL(vue.url.href)) : null;
 		if (canal) void compter(cheminProvenance(canal));
 	});
 

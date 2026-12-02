@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, IndicateursDpe, IndicateursDvf, ProvenanceDvf } from '$lib/api/commune';
+import type { CommuneSynthese, IndicateursDpe, IndicateursDvf, ProvenanceDvf } from '#lib/api/commune.ts';
 import { mapBienCommuneContext } from './bien-commune-context';
 
 const dvfSource: ProvenanceDvf = {

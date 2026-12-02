@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { getDocumentDpe, NUMERO_DPE_RE, projeterDocument } from './documents-dpe';
-import { TITRE_DEMANDE_REFUSEE, TITRE_LIMITE } from '$lib/data/panne';
+import { TITRE_DEMANDE_REFUSEE, TITRE_LIMITE } from '#lib/data/panne.ts';
 
 // The real `api()` client runs; only the fetch it is handed is a double, so the URL the server
 // loader would request is observed exactly as sent (D-102: the ADEME number, nothing else).

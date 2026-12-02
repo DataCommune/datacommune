@@ -13,7 +13,7 @@ import {
 	SemanticContractError
 } from './formatters';
 import registryJson from './fiche-fields.v1.json';
-import type { OutOfCoverageReason } from '$lib/types/fiche';
+import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
 
 /**
  * Real semantic-contract primitives test (Phase 43, Plan 05 -- promotes the 43-02 offline

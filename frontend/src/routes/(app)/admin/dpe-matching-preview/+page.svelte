@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { auth } from '$lib/stores/auth.svelte';
-	import { isDpeMatchingPreviewEnvironment } from '$lib/api/dpe-matching';
-	import DpeMatchingPreview from '$lib/components/admin/DpeMatchingPreview.svelte';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import { isDpeMatchingPreviewEnvironment } from '#lib/api/dpe-matching.ts';
+	import DpeMatchingPreview from '#lib/components/admin/DpeMatchingPreview.svelte';
 
 	let allowedEnvironment = $state(false);
 

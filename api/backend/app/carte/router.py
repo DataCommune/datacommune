@@ -25,13 +25,29 @@ the price rule of the address page. Public, with a fourth per-visitor bucket,
 tighter than the others: the map must not become an export of DVF. It answers
 only for a parcel around the address of the path; anything else is one
 constant 404.
+
+``GET /v1/carte/nationale/generation`` and
+``GET /v1/carte/nationale/valeurs/{generation}/{periode}.json`` (04.11-02): the
+pointer of the national map and its file of values for one period, read in
+``v_carte_valeurs`` by :mod:`app.carte.nationale` behind the publication guard
+of DVF and DPE. Public, each with its own per-visitor bucket. A file is
+immutable for its generation; an outage is a 503, never kept by a cache.
+
+``GET /v1/carte/nationale/contours/{version}/{z}/{x}/{y}.json`` (04.11-03): one
+tile of contours of the national map, read in ``v_carte_contours`` by
+:mod:`app.carte.contours`, immutable for the version of the contours the
+pointer gives. Public, with its own per-visitor bucket; no publication guard
+(the referential is journalized by no publication).
+``GET /v1/carte/nationale/contours/{version}/metropole.json`` (04.11-03): the
+Lambert-93 paths of metropolitan France for the shareable image, same version,
+its own tighter bucket.
 """
 
 import asyncio
-import logging
-from typing import Annotated, Literal
+import re
+from typing import Annotated, Any, Literal, cast
 
-from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,25 +69,35 @@ from app.adresse.service import (
     point_de_la_cle,
 )
 from app.adresse.ventes import VentesIndisponiblesError
-from app.carte import proxy, tuiles
+from app.carte import contours, nationale, proxy, tuiles
 from app.carte.parcelles import (
     ParcellesIndisponiblesError,
     lire_contexte,
     lire_tuile,
 )
-from app.carte.schemas import ContexteCarte, TuileParcelles, VentesParcelleCarte
+from app.carte.schemas import (
+    ContexteCarte,
+    ContoursMetropole,
+    GenerationCarte,
+    Periode,
+    ProblemeCarte,
+    TuileContours,
+    TuileParcelles,
+    ValeursCarte,
+    VentesParcelleCarte,
+)
 from app.carte.ventes import lire_ventes_de_la_parcelle
 from app.common.exceptions import ErreurApiError
+from app.common.publication_readiness import guard_publication
 from app.common.schemas import MetaReponse, ProblemDetail, ReponseApi
 from app.common.sources import get_meta_sources
 from app.config import settings
 from app.database import get_db
 from app.middleware import _get_client_ip, cle_visiteur
+from app.quota_refusal import MAP_UPSTREAM, MAP_VISITOR, QuotaRefusal
 from app.rate_limit import _check_rate
 from app.scope.dependencies import RouteHosting, get_instance_scope, hosted_datasets
 from app.scope.model import InstanceScope
-
-logger = logging.getLogger(__name__)
 
 carte_router = APIRouter(prefix="/v1", tags=["Adresse"])
 
@@ -82,6 +108,11 @@ PARCELLES_BUCKET_PREFIX = "carte:parcelles:ip:"
 FOND_BUCKET_PREFIX = "carte:fond:ip:"
 # Apart from the three: the sales of a parcel, the tightest of them.
 VENTES_BUCKET_PREFIX = "carte:ventes:ip:"
+# The national map: one bucket per route (04.11-02).
+NATIONALE_GENERATION_BUCKET_PREFIX = "carte:nationale:generation:ip:"
+NATIONALE_VALEURS_BUCKET_PREFIX = "carte:nationale:valeurs:ip:"
+NATIONALE_CONTOURS_BUCKET_PREFIX = "carte:nationale:contours:ip:"
+NATIONALE_METROPOLE_BUCKET_PREFIX = "carte:nationale:metropole:ip:"
 AMONT_BUCKET = "carte:amont"
 RESOLUTION_BUCKET = "carte:resolution"
 
@@ -99,24 +130,27 @@ _INDICE_MAX = 2**ZOOM_MAX - 1
 _TITRE_VALIDATION = "Erreur de validation des donnees"
 
 
-def _trop_de_demandes(reset: int) -> ErreurApiError:
+def _trop_de_demandes(refus: QuotaRefusal) -> ErreurApiError:
     return ErreurApiError(
         429,
         "Trop de demandes",
         "Reessayez dans quelques minutes.",
-        headers={"Cache-Control": "no-store", "Retry-After": str(reset)},
+        headers={"Cache-Control": "no-store", "Retry-After": str(refus.retry_after)},
+        quota=refus,
     )
+
+
+def _seau_visiteur(request: Request, prefixe: str, limite: int) -> None:
+    """One token of the visitor's bucket of a map route, or its 429."""
+    visiteur = cle_visiteur(_get_client_ip(request))
+    allowed, _, reset = _check_rate(f"{prefixe}{visiteur}", limite)
+    if not allowed:
+        raise _trop_de_demandes(QuotaRefusal(MAP_VISITOR, limite, 60, reset))
 
 
 async def limite_carte(request: Request) -> None:
     """Per-visitor bucket of the route (60 a minute), spent before any read."""
-    client_ip = _get_client_ip(request)
-    allowed, _, reset = _check_rate(
-        f"{IP_BUCKET_PREFIX}{cle_visiteur(client_ip)}", settings.carte_rate_limit_per_ip
-    )
-    if not allowed:
-        logger.warning("carte_rate_limited", extra={"client_ip": client_ip})
-        raise _trop_de_demandes(reset)
+    _seau_visiteur(request, IP_BUCKET_PREFIX, settings.carte_rate_limit_per_ip)
 
 
 async def limite_parcelles(request: Request) -> None:
@@ -125,14 +159,9 @@ async def limite_parcelles(request: Request) -> None:
     Their only limit: the navigation ceiling skips ``/v1/carte/`` and these
     routes are outside the quota of the address page (Q7).
     """
-    client_ip = _get_client_ip(request)
-    allowed, _, reset = _check_rate(
-        f"{PARCELLES_BUCKET_PREFIX}{cle_visiteur(client_ip)}",
-        settings.carte_parcelles_rate_limit_per_ip,
+    _seau_visiteur(
+        request, PARCELLES_BUCKET_PREFIX, settings.carte_parcelles_rate_limit_per_ip
     )
-    if not allowed:
-        logger.warning("carte_parcelles_rate_limited", extra={"client_ip": client_ip})
-        raise _trop_de_demandes(reset)
 
 
 async def limite_fond(request: Request) -> None:
@@ -142,14 +171,7 @@ async def limite_fond(request: Request) -> None:
     page (Q7) and apart from the buckets of the static images and of the
     parcels: a view is a dozen tiles and each move asks for more.
     """
-    client_ip = _get_client_ip(request)
-    allowed, _, reset = _check_rate(
-        f"{FOND_BUCKET_PREFIX}{cle_visiteur(client_ip)}",
-        settings.carte_fond_rate_limit_per_ip,
-    )
-    if not allowed:
-        logger.warning("carte_fond_rate_limited", extra={"client_ip": client_ip})
-        raise _trop_de_demandes(reset)
+    _seau_visiteur(request, FOND_BUCKET_PREFIX, settings.carte_fond_rate_limit_per_ip)
 
 
 async def limite_ventes_carte(request: Request) -> None:
@@ -159,14 +181,9 @@ async def limite_ventes_carte(request: Request) -> None:
     from the three other buckets of the map. Counted per visitor, whatever the
     address and the parcel: it is the walk from parcel to parcel it slows down.
     """
-    client_ip = _get_client_ip(request)
-    allowed, _, reset = _check_rate(
-        f"{VENTES_BUCKET_PREFIX}{cle_visiteur(client_ip)}",
-        settings.carte_ventes_rate_limit_per_ip,
+    _seau_visiteur(
+        request, VENTES_BUCKET_PREFIX, settings.carte_ventes_rate_limit_per_ip
     )
-    if not allowed:
-        logger.warning("carte_ventes_rate_limited", extra={"client_ip": client_ip})
-        raise _trop_de_demandes(reset)
 
 
 def _probleme_constant(request: Request, statut: int, titre: str) -> JSONResponse:
@@ -342,8 +359,7 @@ def _depenser(seau: str, limite: int) -> None:
     """One token of a global bucket, or the 429 of the route."""
     allowed, _, reset = _check_rate(seau, limite)
     if not allowed:
-        logger.warning("carte_rate_limited", extra={"bucket": seau})
-        raise _trop_de_demandes(reset)
+        raise _trop_de_demandes(QuotaRefusal(MAP_UPSTREAM, limite, 60, reset))
 
 
 def _entetes_donnees(*etats: str) -> dict[str, str]:
@@ -576,8 +592,9 @@ async def lire_fond(
         try:
             image = await tuiles.obtenir_tuile(z, x, y)
         except tuiles.BudgetAmontEpuiseError as exc:
-            logger.warning("carte_rate_limited", extra={"bucket": tuiles.AMONT_BUCKET})
-            raise _trop_de_demandes(exc.reset) from exc
+            limite = settings.carte_fond_rate_limit_amont
+            refus = QuotaRefusal(MAP_UPSTREAM, limite, 60, exc.reset)
+            raise _trop_de_demandes(refus) from exc
         except proxy.CarteAmontIndisponibleError:
             return _carte_indisponible(request)
     return Response(content=image, media_type="image/png", headers=_ENTETES_IMAGE)
@@ -692,3 +709,425 @@ async def lire_ventes_parcelle_carte(
         content=corps.model_dump(mode="json"),
         headers={**NO_STORE, "X-Content-Type-Options": "nosniff"},
     )
+
+
+# --- National map (04.11-02) ---------------------------------------------------
+
+_NOSNIFF = {"X-Content-Type-Options": "nosniff"}
+# A file of values never changes for its key: a new key is a new
+# URL, given by the pointer.
+_IMMUABLE = {"Cache-Control": "public, max-age=31536000, immutable", **_NOSNIFF}
+# How long a client waits before asking again during an outage of the map.
+RETRY_PANNE_SECONDES = 60
+# Generations are the UUIDs of ``etl_publications``, as PostgreSQL prints them.
+GENERATION_UUID_PATTERN = (
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+)
+_GENERATION_UUID = re.compile(GENERATION_UUID_PATTERN)
+_PROBLEME_CARTE = ProblemeCarte.model_json_schema()
+
+
+def _probleme_nationale(
+    request: Request,
+    statut: int,
+    titre: str,
+    *,
+    code: Literal["generation_perimee", "version_perimee"] | None = None,
+    retry_after: int | None = None,
+) -> JSONResponse:
+    """Constant problem of the national map, never stored, nothing reflected."""
+    gabarit = getattr(request.scope.get("route"), "path", None) or "/v1/carte"
+    modele = (
+        ProblemeCarte(title=titre, status=statut, instance=gabarit, code=code)
+        if code is not None
+        else ProblemDetail(title=titre, status=statut, instance=gabarit)
+    )
+    entetes = {**NO_STORE, **_NOSNIFF}
+    if retry_after is not None:
+        entetes["Retry-After"] = str(retry_after)
+    return JSONResponse(
+        status_code=statut,
+        content=modele.model_dump(exclude_none=True),
+        media_type="application/problem+json",
+        headers=entetes,
+    )
+
+
+def _carte_nationale_en_panne(request: Request) -> JSONResponse:
+    """503 of an outage: no value at all, never kept, retried after a minute."""
+    return _probleme_nationale(
+        request,
+        503,
+        "Carte nationale momentanement indisponible",
+        retry_after=RETRY_PANNE_SECONDES,
+    )
+
+
+# The pointer and the files of values serve the three sources the view reads
+# (DATA-03); the contours serve the referential alone, outside the catalogue.
+_SOURCES_NATIONALES = hosted_datasets(*nationale.SOURCES_DE_LA_VUE)
+
+
+def _hors_couverture_nationale(request: Request) -> JSONResponse:
+    """404 of an instance hosting none of the sources of the map: nothing read."""
+    return _probleme_nationale(
+        request, 404, "Carte nationale hors couverture de cette instance"
+    )
+
+
+def _limite_nationale(request: Request, prefixe: str, limite: int):
+    client_ip = _get_client_ip(request)
+    allowed, _, reset = _check_rate(f"{prefixe}{cle_visiteur(client_ip)}", limite)
+    if not allowed:
+        raise ErreurApiError(
+            429,
+            "Trop de demandes",
+            "Reessayez dans quelques minutes.",
+            headers={
+                "Cache-Control": "no-store",
+                "Retry-After": str(reset),
+                **_NOSNIFF,
+            },
+            quota=QuotaRefusal(MAP_VISITOR, limite, 60, reset),
+        )
+
+
+async def limite_generation(request: Request) -> None:
+    """Per-visitor bucket of the pointer, spent before any read.
+
+    Its only limit: the navigation ceiling skips ``/v1/carte/``.
+    """
+    _limite_nationale(
+        request,
+        NATIONALE_GENERATION_BUCKET_PREFIX,
+        settings.carte_nationale_generation_rate_limit_per_ip,
+    )
+
+
+async def limite_valeurs(request: Request) -> None:
+    """Per-visitor bucket of the files of values, spent before any read."""
+    _limite_nationale(
+        request,
+        NATIONALE_VALEURS_BUCKET_PREFIX,
+        settings.carte_nationale_valeurs_rate_limit_per_ip,
+    )
+
+
+async def limite_contours(request: Request) -> None:
+    """Per-visitor bucket of the tiles of contours, spent before any read."""
+    _limite_nationale(
+        request,
+        NATIONALE_CONTOURS_BUCKET_PREFIX,
+        settings.carte_nationale_contours_rate_limit_per_ip,
+    )
+
+
+async def limite_contours_metropole(request: Request) -> None:
+    """Per-visitor bucket of the paths of the image, spent before any read."""
+    _limite_nationale(
+        request,
+        NATIONALE_METROPOLE_BUCKET_PREFIX,
+        settings.carte_nationale_contours_metropole_rate_limit_per_ip,
+    )
+
+
+def _en_panne(exc: HTTPException) -> bool:
+    """Whether *exc* is the refusal of the publication guard (a 503)."""
+    return exc.status_code == 503
+
+
+_REPONSES_NATIONALES: dict[int | str, dict[str, Any]] = {
+    404: {
+        "description": (
+            "Instance qui n'heberge aucune des sources de la carte (DVF, DPE, "
+            "recensement) : aucune lecture, aucune valeur."
+        ),
+        "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
+    },
+    429: {
+        "description": "Trop de demandes (par visiteur) ; en-tete Retry-After.",
+        "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
+    },
+    503: {
+        "description": (
+            "Publication DVF ou DPE non validee, ou valeurs illisibles : aucune "
+            "valeur ; en-tete Retry-After."
+        ),
+        "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
+    },
+}
+
+
+# The four routes of the national map answer but stay out of the public schema
+# and /docs until the /carte page is published (Ianis, 2026-11-29: « Les
+# retirer de la doc »). Lift it here, then regenerate contracts/openapi.v1.json;
+# tests/test_carte_nationale.py holds the decision.
+NATIONALE_DANS_LE_SCHEMA = False
+
+
+@carte_router.get(
+    "/carte/nationale/generation",
+    include_in_schema=NATIONALE_DANS_LE_SCHEMA,
+    dependencies=[Depends(limite_generation)],
+    response_model=ReponseApi[GenerationCarte],
+    responses=_REPONSES_NATIONALES,
+    summary="Carte nationale : generation courante des valeurs",
+    description=(
+        "Pointeur de la carte nationale : `generation`, cle des trois fichiers "
+        "de valeurs, qui change avec chacune de leurs entrees (publications "
+        "DVF, DPE et du recensement, table des codes de l'Insee, version des "
+        "contours) ; la generation de "
+        "la derniere publication DVF et DPE et leur date ; la version des "
+        "contours, cle des tuiles ; les bornes des periodes en "
+        "dates et en annees, les seuils publies (pas de mediane sous 5 "
+        "ventes, pas de part sous 30 documents de classe connue), le nombre "
+        "de communes de metropole qui ont des ventes mais moins que le seuil, "
+        "les anciens codes de communes fusionnees comptes dans leur commune "
+        "actuelle (`rattachements` : millesime des evenements sur les communes "
+        "du Code officiel geographique de l'Insee, generation de leur "
+        "publication, ventes et DPE rattaches, liste ancien code vers code "
+        "actuel), les codes de valeur sans contour (listes, avec leur nom quand "
+        "une table le donne, et leur `motif` : `hors_referentiel`, "
+        "`scission_ou_retablissement`, `sans_passage`, `passage_non_charge`) "
+        "et le nombre de contours sans valeur par niveau. "
+        "Route publique, sans cle, avec sa propre limite par visiteur ; "
+        "reponse publique pour une minute. Publication non validee ou valeurs "
+        "illisibles : 503 sans valeur."
+    ),
+)
+async def lire_generation_nationale(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    hosting: Annotated[RouteHosting, Depends(_SOURCES_NATIONALES)],
+) -> JSONResponse:
+    """The pointer, read behind the guard of both sources."""
+    if hosting.none_hosted:
+        return _hors_couverture_nationale(request)
+    try:
+        await guard_publication(db, list(nationale.SOURCES))
+        pointeur = await nationale.lire_pointeur(db)
+    except nationale.ValeursIndisponiblesError:
+        return _carte_nationale_en_panne(request)
+    except HTTPException as exc:
+        if not _en_panne(exc):
+            raise
+        return _carte_nationale_en_panne(request)
+    meta = nationale.meta_de_la_carte(list(nationale.SOURCES))
+    corps = ReponseApi(donnees=pointeur, meta=meta)
+    return JSONResponse(
+        content=corps.model_dump(mode="json"),
+        headers={
+            "Cache-Control": (
+                f"public, max-age={settings.carte_nationale_pointeur_cache_secondes}"
+            ),
+            **_NOSNIFF,
+        },
+    )
+
+
+@carte_router.get(
+    "/carte/nationale/valeurs/{generation}/{periode}.json",
+    include_in_schema=NATIONALE_DANS_LE_SCHEMA,
+    dependencies=[Depends(limite_valeurs)],
+    response_model=ReponseApi[ValeursCarte],
+    responses={
+        404: {
+            "description": (
+                "Generation inconnue ou qui n'est plus la courante "
+                "(`generation_perimee`) : relire le pointeur. Sans code : "
+                "instance qui n'heberge aucune des sources de la carte, "
+                "aucune lecture."
+            ),
+            "content": {"application/problem+json": {"schema": _PROBLEME_CARTE}},
+        },
+        422: {
+            "description": "Generation mal formee ou periode inconnue.",
+            "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
+        },
+        429: _REPONSES_NATIONALES[429],
+        503: _REPONSES_NATIONALES[503],
+    },
+    summary="Carte nationale : valeurs de tous les lieux pour une periode",
+    description=(
+        "Fichier national des valeurs d'une periode, cle par la `generation` "
+        "donnee par le pointeur : une ligne compacte par code (commune, "
+        "arrondissement, Paris, Lyon et Marseille entiers, departement), dont "
+        "les cellules sont nommees par `colonnes`. Chaque valeur voyage avec "
+        "son effectif et son etat : `valeur`, `insuffisant` (effectif sous le "
+        "seuil, valeur nulle), `zero`, `hors_couverture` (avec son `motif`). "
+        "Derniere cellule, `n_rattaches` : ventes de la periode ou DPE de "
+        "classe connue de la ligne venus d'anciens codes de communes "
+        "fusionnees (nulle hors couverture). "
+        "Un contour sans ligne n'est pas dans le fichier. Reponse immuable "
+        "pour sa cle ; une cle qui n'est plus la courante est refusee (404), "
+        "jamais servie avec les donnees d'une autre. Route "
+        "publique, sans cle, avec sa propre limite par visiteur."
+    ),
+)
+async def lire_valeurs_nationales(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    generation: Annotated[
+        str,
+        Path(
+            description="Cle des fichiers (`generation` du pointeur)",
+            json_schema_extra={"pattern": GENERATION_UUID_PATTERN},
+        ),
+    ],
+    periode: Annotated[
+        str,
+        Path(
+            description="Periode du fichier",
+            json_schema_extra={"enum": list(nationale.PERIODES)},
+        ),
+    ],
+    hosting: Annotated[RouteHosting, Depends(_SOURCES_NATIONALES)],
+) -> Response:
+    """One file of values; the bucket is spent before, the guard runs first.
+
+    The path is checked here, not by the framework, so that a refusal carries
+    the headers of every answer of the map and reflects nothing.
+    """
+    if not _GENERATION_UUID.fullmatch(generation) or periode not in nationale.PERIODES:
+        return _probleme_nationale(request, 422, _TITRE_VALIDATION)
+    if hosting.none_hosted:
+        return _hors_couverture_nationale(request)
+    try:
+        await guard_publication(db, list(nationale.SOURCES))
+        corps = await nationale.lire_valeurs(db, generation, cast(Periode, periode))
+    except nationale.GenerationPerimeeError:
+        return _probleme_nationale(
+            request, 404, "Generation perimee", code="generation_perimee"
+        )
+    except nationale.ValeursIndisponiblesError:
+        return _carte_nationale_en_panne(request)
+    except HTTPException as exc:
+        if not _en_panne(exc):
+            raise
+        return _carte_nationale_en_panne(request)
+    return Response(content=corps, media_type="application/json", headers=_IMMUABLE)
+
+
+_VERSION_CONTOURS = re.compile(contours.VERSION_PATTERN)
+_REPONSES_CONTOURS: dict[int | str, dict[str, Any]] = {
+    404: {
+        "description": (
+            "Version des contours inconnue ou qui n'est plus la courante "
+            "(`version_perimee`) : relire le pointeur."
+        ),
+        "content": {"application/problem+json": {"schema": _PROBLEME_CARTE}},
+    },
+    422: {
+        "description": "Version mal formee, zoom hors de 5 a 13 ou indice hors grille.",
+        "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
+    },
+    429: _REPONSES_NATIONALES[429],
+    503: {
+        "description": "Contours illisibles : aucun contour ; en-tete Retry-After.",
+        "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
+    },
+}
+
+
+@carte_router.get(
+    "/carte/nationale/contours/{version}/{z}/{x}/{y}.json",
+    include_in_schema=NATIONALE_DANS_LE_SCHEMA,
+    dependencies=[Depends(limite_contours)],
+    response_model=ReponseApi[TuileContours],
+    responses=_REPONSES_CONTOURS,
+    summary="Carte nationale : contours d'une tuile (GeoJSON)",
+    description=(
+        "Contours des lieux dont la geometrie simplifiee pour le zoom touche la "
+        "tuile `z/x/y` (grille Web Mercator), chacun entier : departements aux "
+        "zooms 5 a 9 ; communes et arrondissements aux zooms 10 a 13, avec les "
+        "departements ou ils se trouvent comme limites. Chaque lieu porte son "
+        "code, son nom, son niveau et un point d'etiquette, jamais une valeur. "
+        "Tuile en mer : collection vide. Reponse immuable pour la version des "
+        "contours donnee par le pointeur ; une version qui n'est plus la "
+        "courante est refusee (404). Route publique, sans cle, avec sa propre "
+        "limite par visiteur."
+    ),
+)
+async def lire_contours_tuile(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    version: Annotated[
+        str,
+        Path(
+            description="Version des contours, donnee par le pointeur",
+            json_schema_extra={"pattern": contours.VERSION_PATTERN},
+        ),
+    ],
+    z: Annotated[
+        int,
+        Path(
+            ge=contours.ZOOM_MIN,
+            le=contours.ZOOM_MAX,
+            description="Zoom de la tuile, 5 a 13",
+        ),
+    ],
+    x: Annotated[int, Path(ge=0, description="Colonne, inferieure a 2^z")],
+    y: Annotated[int, Path(ge=0, description="Ligne, inferieure a 2^z")],
+) -> Response:
+    """One tile of contours; the bucket is spent before, then the reader runs."""
+    if not _VERSION_CONTOURS.fullmatch(version) or max(x, y) >= 2**z:
+        return _probleme_nationale(request, 422, _TITRE_VALIDATION)
+    try:
+        corps = await contours.lire_tuile(db, version, z, x, y)
+    except contours.VersionPerimeeError:
+        return _probleme_nationale(
+            request, 404, "Version perimee", code="version_perimee"
+        )
+    except contours.ContoursIndisponiblesError:
+        return _carte_nationale_en_panne(request)
+    return Response(content=corps, media_type="application/json", headers=_IMMUABLE)
+
+
+@carte_router.get(
+    "/carte/nationale/contours/{version}/metropole.json",
+    include_in_schema=NATIONALE_DANS_LE_SCHEMA,
+    dependencies=[Depends(limite_contours_metropole)],
+    response_model=ReponseApi[ContoursMetropole],
+    responses={
+        **_REPONSES_CONTOURS,
+        422: {
+            "description": "Version mal formee.",
+            "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
+        },
+    },
+    summary="Carte nationale : chemins de la France metropolitaine (image)",
+    description=(
+        "Chemins SVG de la France metropolitaine pour l'image partageable de "
+        "la carte : une ligne compacte par lieu (code, niveau, chemin), "
+        "communes, arrondissements et departements pour leurs limites, en "
+        "Lambert-93 (`projection`), simplifies a `tolerance_m` metres et "
+        "arrondis a 100 m ; l'ordonnee d'un chemin SVG compte vers le bas. "
+        "`emprise` contient tous les chemins. Aucune valeur. Reponse immuable "
+        "pour la version des contours donnee par le pointeur ; une version "
+        "qui n'est plus la courante est refusee (404). Route publique, sans "
+        "cle, avec sa propre limite par visiteur."
+    ),
+)
+async def lire_contours_metropole(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    version: Annotated[
+        str,
+        Path(
+            description="Version des contours, donnee par le pointeur",
+            json_schema_extra={"pattern": contours.VERSION_PATTERN},
+        ),
+    ],
+) -> Response:
+    """The paths of the image; the bucket is spent before, then the reader runs."""
+    if not _VERSION_CONTOURS.fullmatch(version):
+        return _probleme_nationale(request, 422, _TITRE_VALIDATION)
+    try:
+        corps = await contours.lire_metropole(db, version)
+    except contours.VersionPerimeeError:
+        return _probleme_nationale(
+            request, 404, "Version perimee", code="version_perimee"
+        )
+    except contours.ContoursIndisponiblesError:
+        return _carte_nationale_en_panne(request)
+    return Response(content=corps, media_type="application/json", headers=_IMMUABLE)

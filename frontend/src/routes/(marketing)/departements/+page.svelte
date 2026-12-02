@@ -6,17 +6,17 @@
 	// indexable, canonical to itself, with a BreadcrumbList. An outage is rendered whole and answered
 	// 503 by hooks.server.ts (the load marks it).
 	import { invalidateAll } from '$app/navigation';
-	import ListeLiens, { type LienDeListe } from '$lib/components/ds/ListeLiens.svelte';
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import type { DepartementRow } from '$lib/api/communes';
-	import { SITE_URL } from '$lib/config';
-	import { donneesStructureesListe, etatLigneDepartement, filArianeListe } from '$lib/data/departement-presentation';
-	import { jsonLdScript } from '$lib/seo/json-ld';
-	import { developperSigles } from '$lib/utils/sigles';
+	import ListeLiens, { type LienDeListe } from '#lib/components/ds/ListeLiens.svelte';
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import type { DepartementRow } from '#lib/api/communes.ts';
+	import { SITE_URL } from '#lib/config.ts';
+	import { donneesStructureesListe, etatLigneDepartement, filArianeListe } from '#lib/data/departement-presentation.ts';
+	import { jsonLdScript } from '#lib/seo/json-ld.ts';
+	import { developperSigles } from '#lib/utils/sigles.ts';
 	import type { PageData } from './$types';
-	import FilAriane from '$lib/components/ds/FilAriane.svelte';
+	import FilAriane from '#lib/components/ds/FilAriane.svelte';
 
 	let { data }: { data: PageData } = $props();
 

@@ -2,7 +2,6 @@
 // rate limit or a refused access is not an outage of the service, and the notice says so with a
 // constant of the client, never the server body.
 import { fireEvent, render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	MESSAGE_ACCES_REFUSE,
@@ -10,31 +9,30 @@ import {
 	TITRE_ACCES_REFUSE,
 	TITRE_DEMANDE_REFUSEE,
 	TITRE_LIMITE
-} from '$lib/data/panne';
+} from '#lib/data/panne.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://site.invalid/commune/85191?theme=risques-urbanisme'), state: {} })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/commune/85191?theme=risques-urbanisme'), state: {} });
+	return etat;
+});
 
-import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '$lib/data/__fixtures__/commune-85191-20261012';
-import { lectureCommune } from '$lib/data/lecture';
-import { mapCommuneToGrid, themesCommune } from '$lib/data/commune-grid';
-import { categoriesCommune } from '$lib/data/commune-categories';
-import { COMMUNE_META_SOURCE_NOMS, COMMUNE_META_SOURCE_ORDER, getExplication } from '$lib/data/explications';
-import { communeKpis, reperesConnus, reservesSynthese, TENDANCE_NON_PUBLIEE } from '$lib/data/commune-kpi';
-import { COMMUNE_85047_CHALLANS } from '$lib/data/__fixtures__/commune-85';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import { COMMUNE_DPE_15 } from '$lib/data/__fixtures__/commune-indicateurs-dpe-15';
-import { faqCommune } from '$lib/data/commune-faq';
+import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '#lib/data/__fixtures__/commune-85191-20261012.ts';
+import { lectureCommune } from '#lib/data/lecture.ts';
+import { mapCommuneToGrid, themesCommune } from '#lib/data/commune-grid.ts';
+import { categoriesCommune } from '#lib/data/commune-categories.ts';
+import { COMMUNE_META_SOURCE_NOMS, COMMUNE_META_SOURCE_ORDER, getExplication } from '#lib/data/explications.ts';
+import { communeKpis, reperesConnus, reservesSynthese, TENDANCE_NON_PUBLIEE } from '#lib/data/commune-kpi.ts';
+import { COMMUNE_85047_CHALLANS } from '#lib/data/__fixtures__/commune-85.ts';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import { COMMUNE_DPE_15 } from '#lib/data/__fixtures__/commune-indicateurs-dpe-15.ts';
+import { faqCommune } from '#lib/data/commune-faq.ts';
 import { load, type FicheCommuneData } from './+page';
 import Page from './+page.svelte';
-import { navigating } from '$app/stores';
-import type { Writable } from 'svelte/store';
-import { sansDeveloppement } from '$lib/utils/sigles';
+import { definirNavigation } from '../../../../tests/app-state.svelte.ts';
+import { sansDeveloppement } from '#lib/utils/sigles.ts';
 
-const navigatingStore = navigating as unknown as Writable<unknown>;
 
 const GENERIQUE = "Le service n'a pas répondu";
 
@@ -435,10 +433,10 @@ describe('/commune/[code] — L’essentiel en tuiles (UI-SPEC v4 § 6.2)', () =
 // Loading and outage (UI Considerations): skeleton tiles and empty panels while another commune loads,
 // never the previous figures; the state panel on an outage.
 describe('/commune/[code] — chargement et panne (04.8-04)', () => {
-	afterEach(() => navigatingStore.set(null));
+	afterEach(() => definirNavigation(null));
 
 	it('shows busy skeleton tiles and panels, without any figure, while another commune loads', () => {
-		navigatingStore.set({ to: { route: { id: '/(marketing)/commune/[code]' }, params: { code: '44109' } } });
+		definirNavigation({ to: { route: { id: '/(marketing)/commune/[code]' }, params: { code: '44109' } } });
 		const data: FicheCommuneData = { etat: 'fiche', code: '85047', synthese: COMMUNE_85047_CHALLANS, sources: null, consulteLe: '31 octobre 2026' };
 		const { container } = render(Page, { props: { data } });
 		const busy = container.querySelector('[aria-busy="true"]')!;

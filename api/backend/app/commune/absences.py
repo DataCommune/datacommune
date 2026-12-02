@@ -86,6 +86,8 @@ class SampleRule:
     count_column: str
     # Plural noun of the counted observations, e.g. "mutations d'appartements".
     observations: str
+    # Its singular, said under two observations: "mutation d'appartement".
+    observation: str
 
 
 @dataclass(frozen=True)
@@ -148,9 +150,11 @@ def _source_row(
     return rules
 
 
-def _dvf_median(count: str, observations: str) -> ColumnAbsenceRule:
+def _dvf_median(count: str, observations: str, observation: str) -> ColumnAbsenceRule:
     return ColumnAbsenceRule(
-        source="dvf", not_reported=_NO_SALE, sample=SampleRule(count, observations)
+        source="dvf",
+        not_reported=_NO_SALE,
+        sample=SampleRule(count, observations, observation),
     )
 
 
@@ -244,12 +248,16 @@ COLUMN_ABSENCE_RULES: dict[str, ColumnAbsenceRule] = {
             "loyers porte sa propre année."
         ),
     ),
-    "prix_m2_median": _dvf_median("nb_mutations_12m", "mutations résidentielles"),
+    "prix_m2_median": _dvf_median(
+        "nb_mutations_12m", "mutations résidentielles", "mutation résidentielle"
+    ),
     "prix_m2_median_maison": _dvf_median(
-        "nb_mutations_12m_maison", "mutations de maisons"
+        "nb_mutations_12m_maison", "mutations de maisons", "mutation de maison"
     ),
     "prix_m2_median_appartement": _dvf_median(
-        "nb_mutations_12m_appartement", "mutations d'appartements"
+        "nb_mutations_12m_appartement",
+        "mutations d'appartements",
+        "mutation d'appartement",
     ),
     # A count is null only when the commune has no row in the DVF view.
     "nb_mutations_12m": ColumnAbsenceRule(source="dvf", not_reported=_NO_SALE),
@@ -332,10 +340,16 @@ def _sample_state(rule: ColumnAbsenceRule, row: Mapping[str, Any]) -> EtatColonn
     if count is None:
         return _state("not_reported", rule.not_reported)
     if count < SEUIL_ND_COMMUNE:
+        # French takes the singular under two (0 and 1).
+        compte = (
+            f"{count} {rule.sample.observation} retenue"
+            if count < 2
+            else f"{count} {rule.sample.observations} retenues"
+        )
         return _state(
             "insufficient_sample",
-            f"{count} {rule.sample.observations} retenues sur 12 mois, sous le "
-            f"seuil de publication de {SEUIL_ND_COMMUNE}.",
+            f"{compte} sur 12 mois, sous le seuil de publication de "
+            f"{SEUIL_ND_COMMUNE}.",
         )
     return _state(
         "not_available",

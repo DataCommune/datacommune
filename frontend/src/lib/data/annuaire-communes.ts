@@ -13,7 +13,7 @@
 // is 0; the glossary label of any other state (« Non renseigné » for not_reported, the reason of an
 // out-of-coverage state); « Prix indisponible » when the read failed. A null is never a 0.
 
-import type { AnnuaireParams, PrixTypeAnnuaire } from '$lib/api/communes';
+import type { AnnuaireParams, PrixTypeAnnuaire } from '#lib/api/communes.ts';
 import { libelleCourtArrondissement } from './arrondissements';
 import { periodeEnLettres } from './commune-kpi';
 import { DEPARTEMENTS } from './departements';

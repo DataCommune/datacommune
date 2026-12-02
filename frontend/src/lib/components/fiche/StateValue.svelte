@@ -5,8 +5,8 @@
 	// sentence as help; out of coverage is the dotted badge carrying the label of its reason (ochre
 	// belongs to the Vigilance, never to an absence). The technical key is never displayed: labels and sentences come from
 	// the state glossary (LIBELLES_ETATS, PHRASES_ETATS, LIBELLES_MOTIFS) only.
-	import type { EtatKpi } from '$lib/data/commune-kpi';
-	import { libelleEtat, phraseEtat } from '$lib/data/etats-libelles';
+	import type { EtatKpi } from '#lib/data/commune-kpi.ts';
+	import { libelleEtat, phraseEtat } from '#lib/data/etats-libelles.ts';
 
 	interface Props {
 		etat: Exclude<EtatKpi, { kind: 'absence-non-declaree' }>;

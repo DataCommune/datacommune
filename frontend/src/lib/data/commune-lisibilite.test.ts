@@ -2,7 +2,7 @@
 // theme with its state, reason and explanation, one field has one label, and the explanations written
 // on the tile go to the panel, on paper and without JavaScript too.
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, IndicateursDvf, ReponseApiComparaison, SourceAttribution } from '$lib/api/commune';
+import type { CommuneSynthese, IndicateursDvf, ReponseApiComparaison, SourceAttribution } from '#lib/api/commune.ts';
 import comparaisons from './__fixtures__/commune-comparaison.json';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
 import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from './__fixtures__/commune-85191-20261012';

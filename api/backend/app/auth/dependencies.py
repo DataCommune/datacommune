@@ -35,6 +35,13 @@ from app.config import settings
 from app.database import get_db
 from app.mcp.canal import est_appel_mcp
 from app.middleware import _get_client_ip, cle_visiteur
+from app.quota_refusal import (
+    KEY_MINUTE,
+    KEY_MONTHLY,
+    VISITOR_DAY,
+    VISITOR_MINUTE,
+    QuotaRefusal,
+)
 from app.rate_limit import _check_rate
 
 _api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
@@ -120,6 +127,7 @@ async def _enforce_quota(
             429,
             "Limite de debit atteinte",
             f"Limite: {plan_limit} req/min. Reessayez dans {reset}s.",
+            quota=QuotaRefusal(KEY_MINUTE, plan_limit, 60, reset),
         )
 
     current_month = datetime.now(UTC).strftime("%Y-%m")
@@ -139,7 +147,10 @@ async def _enforce_quota(
     )
     if count is None:
         raise ErreurApiError(
-            429, "Quota mensuel epuise", f"Limite: {monthly_limit}/mois."
+            429,
+            "Quota mensuel epuise",
+            f"Limite: {monthly_limit}/mois.",
+            quota=QuotaRefusal(KEY_MONTHLY, monthly_limit, None, None),
         )
 
     return key_info
@@ -192,6 +203,7 @@ def _enforce_visitor_ip_limits(request: Request) -> None:
             60,
             "Limite de debit atteinte",
             "req/min",
+            VISITOR_MINUTE,
         ),
         (
             f"{ANON_IP_DAY_BUCKET_PREFIX}{client_ip}",
@@ -199,9 +211,10 @@ def _enforce_visitor_ip_limits(request: Request) -> None:
             86_400,
             "Limite quotidienne atteinte",
             "req/jour",
+            VISITOR_DAY,
         ),
     )
-    for bucket, limit, window, title, unit in checks:
+    for bucket, limit, window, title, unit, limit_type in checks:
         allowed, _remaining, reset = _check_rate(bucket, limit, window)
         if not allowed:
             raise ErreurApiError(
@@ -209,6 +222,7 @@ def _enforce_visitor_ip_limits(request: Request) -> None:
                 title,
                 f"Limite: {limit} {unit}. Reessayez dans {reset}s.",
                 headers={"Cache-Control": "no-store", "Retry-After": str(reset)},
+                quota=QuotaRefusal(limit_type, limit, window, reset),
             )
 
 

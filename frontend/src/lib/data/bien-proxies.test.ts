@@ -6,13 +6,13 @@
 // honest degradation it already rendered for an absent dataset (D-04).
 
 import { describe, expect, it } from 'vitest';
-import type { EnveloppeProxiesBien, ResultatMultiResolution } from '$lib/api/resolve';
+import type { EnveloppeProxiesBien, ResultatMultiResolution } from '#lib/api/resolve.ts';
 import { fusionnerProvenance, fusionnerProxies, THEMES_DIFFERES } from './bien-proxies';
 import { mapBienToFiche } from './bien-fiche';
 import { provenanceParDataset } from './explications';
 import { mockResolve85 } from './__fixtures__/resolve-85';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
-import type { KvRow, ThemeModel } from '$lib/types/fiche';
+import type { KvRow, ThemeModel } from '#lib/types/fiche.ts';
 
 /** The fixture as the FAST leg now returns it: the two proxy datasets are simply not requested. */
 function jambeRapide(): ResultatMultiResolution {

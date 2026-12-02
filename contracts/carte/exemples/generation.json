@@ -1,0 +1,124 @@
+{
+  "statut": "ok",
+  "donnees": {
+    "generation": "3c9a7e21-5b4d-5f60-8a1b-2c3d4e5f6a7b",
+    "generation_dvf": "0b6c3a52-6f2e-4c1d-9a55-3f1e2d4c5b6a",
+    "generation_dpe": "7d1f0e3c-2b4a-4e8f-8c6d-1a2b3c4d5e6f",
+    "publie_le_dvf": "2026-11-14T03:12:45Z",
+    "publie_le_dpe": "2026-11-13T02:05:10Z",
+    "version_contours": "5f2b8c1e9d4a7036b1e2c3d4f5a6b7c8",
+    "periode_5ans": {
+      "debut": "2021-01-01",
+      "fin": "2025-12-31",
+      "annee_debut": 2021,
+      "annee_fin": 2025
+    },
+    "periode_12m": {
+      "debut": "2025-06-30",
+      "fin": "2026-06-30",
+      "annee_debut": null,
+      "annee_fin": null
+    },
+    "periode_dpe": {
+      "debut": "2021-07-01",
+      "fin": "2026-11-10",
+      "annee_debut": null,
+      "annee_fin": null
+    },
+    "seuils": {
+      "ventes": 5,
+      "dpe": 30
+    },
+    "sous_le_seuil": {
+      "periode_5ans": 2070,
+      "periode_12m": 12214
+    },
+    "rattachements": {
+      "millesime": 2026,
+      "generation": "5e4d3c2b-1a09-4f8e-9d7c-6b5a4f3e2d1c",
+      "publie_le": "2026-11-16T04:20:00Z",
+      "codes": 2,
+      "ventes_5ans": 9,
+      "ventes_12m": 1,
+      "dpe": 31,
+      "liste": [
+        {
+          "code_ancien": "44901",
+          "nom_ancien": "Ancienne A",
+          "code_actuel": "44001",
+          "n_5ans": 6,
+          "n_12m": 1,
+          "n_dpe": 25
+        },
+        {
+          "code_ancien": "44902",
+          "nom_ancien": "Ancienne B",
+          "code_actuel": "44002",
+          "n_5ans": 3,
+          "n_12m": 0,
+          "n_dpe": 6
+        }
+      ]
+    },
+    "orphelins": [
+      {
+        "code": "13299",
+        "niveau": "arrondissement",
+        "nom": null,
+        "motif": "hors_referentiel"
+      },
+      {
+        "code": "44995",
+        "niveau": "commune",
+        "nom": "Commune scindée",
+        "motif": "scission_ou_retablissement"
+      },
+      {
+        "code": "44996",
+        "niveau": "commune",
+        "nom": null,
+        "motif": "passage_non_charge"
+      },
+      {
+        "code": "44998",
+        "niveau": "commune",
+        "nom": null,
+        "motif": "sans_passage"
+      },
+      {
+        "code": "44999",
+        "niveau": "commune",
+        "nom": "Commune fusionnée",
+        "motif": "hors_referentiel"
+      }
+    ],
+    "contours_sans_valeur": {
+      "departement": 0,
+      "commune": 25,
+      "arrondissement": 0
+    }
+  },
+  "meta": {
+    "source": [
+      {
+        "nom": "Demandes de valeurs foncières (DVF)",
+        "licence": "Licence Ouverte 2.0",
+        "url": "https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees",
+        "producteur": "DGFiP / Etalab"
+      },
+      {
+        "nom": "Diagnostics de performance énergétique (DPE)",
+        "licence": "Licence Ouverte 2.0",
+        "url": "https://data.ademe.fr/datasets/dpe03existant",
+        "producteur": "ADEME"
+      },
+      {
+        "nom": "Code officiel géographique, évènements sur les communes",
+        "licence": "Licence Ouverte / Open Licence (Etalab)",
+        "url": "https://www.insee.fr/fr/information/8740222",
+        "producteur": "Insee"
+      }
+    ],
+    "resolution": null
+  }
+}

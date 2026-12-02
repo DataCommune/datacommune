@@ -3,15 +3,15 @@
 		getAdminUserDetail,
 		toggleAdmin,
 		type AdminUserDetailResponse
-	} from '$lib/api/admin-users';
-	import { ApiError } from '$lib/api/client';
-	import { auth } from '$lib/stores/auth.svelte';
+	} from '#lib/api/admin-users.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { auth } from '#lib/stores/auth.svelte.ts';
 	import GrantPlanModal from './GrantPlanModal.svelte';
 	import ResetQuotaModal from './ResetQuotaModal.svelte';
 	import RevokeKeysModal from './RevokeKeysModal.svelte';
 	import ResendVerifModal from './ResendVerifModal.svelte';
 	import HeatmapGrid from './HeatmapGrid.svelte';
-	import { getAdminUserHeatmap, type AdminUserHeatmap } from '$lib/api/admin-overview';
+	import { getAdminUserHeatmap, type AdminUserHeatmap } from '#lib/api/admin-overview.ts';
 
 	interface Props {
 		userId: number | null;

@@ -28,6 +28,12 @@ _SERVER_LOGGER_ROOTS = ("uvicorn", "asyncio")
 # A shorter str(exc) is not searched in the message: it would garble the
 # message for a negligible leak (repr(exc), always searched, holds the type).
 _MIN_SCRUBBED_STR = 4
+# stdlib `extra` is not rendered: whether the logs may carry IP addresses
+# (`client_ip` of several events) is still Ianis's decision (STATE.md). An event
+# opts in by passing its fields under this one key, e.g.
+# ``logger.warning("quota_refused", extra={STRUCTURED_FIELDS: {...}})``; they are
+# rendered as top-level keys. Such fields hold no IP, no raw URL and no key.
+STRUCTURED_FIELDS = "structured_fields"
 
 
 def _placeholder(exc: BaseException) -> str:
@@ -127,6 +133,17 @@ def _filter_server_loggers() -> None:
             handler.addFilter(_SERVER_EXCEPTION_FILTER)
 
 
+def _render_structured_fields(
+    _logger: object, _method: str, event_dict: structlog.types.EventDict
+) -> structlog.types.EventDict:
+    """Render the declared fields of a stdlib record, and no other `extra`."""
+    fields = getattr(event_dict.get("_record"), STRUCTURED_FIELDS, None)
+    if isinstance(fields, Mapping):
+        for key, value in fields.items():
+            event_dict.setdefault(key, value)
+    return event_dict
+
+
 def configure_logging(*, json_output: bool = False, log_level: str = "INFO") -> None:
     """Configure structlog + stdlib logging.
 
@@ -159,7 +176,10 @@ def configure_logging(*, json_output: bool = False, log_level: str = "INFO") -> 
                         structlog.stdlib.ProcessorFormatter.remove_processors_meta,
                         renderer,
                     ],
-                    "foreign_pre_chain": shared_processors,
+                    "foreign_pre_chain": [
+                        *shared_processors,
+                        _render_structured_fields,
+                    ],
                 },
             },
             # The root handler emits asyncio and, without uvicorn's own

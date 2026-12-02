@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { CATALOGUE } from './catalogue-recherche.ts';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.DPE_SOURCE_PORT ?? '14174');
@@ -213,7 +214,7 @@ function resetContract(): void {
 
 /**
  * Ambient reads of the internal links (SEO audit 2026-11-14): the commune page reads its neighbours
- * and the departement page its pages beside their own data. A spec that configures neither gets empty
+ * and the departement page its pages beside their own data; /recherche reads the catalogue of its criteria. A spec that configures neither gets empty
  * lists, which render no link, instead of a violation on every page; a spec that configures the path
  * keeps its exact, fail-closed expectation.
  */
@@ -224,6 +225,8 @@ function ambientLinks(method: string, url: URL): unknown | null {
 	}
 	const fiches = /^\/v1\/departements\/([^/]+)\/fiches$/.exec(url.pathname);
 	if (fiches) return { statut: 'ok', donnees: { code: fiches[1], derniere_importation: null, fiches: [] } };
+	// The criteria panel of /recherche reads its catalogue on every render (plan 04.14-11).
+	if (url.pathname === '/v1/communes/recherche/indicateurs') return { statut: 'ok', donnees: CATALOGUE };
 	return null;
 }
 

@@ -9,9 +9,9 @@ import type {
 	GroupeAdresseBrute,
 	SelectionPlusRecent,
 	ValeurLieu
-} from '$lib/api/adresses';
+} from '#lib/api/adresses.ts';
 import type { KpiLigne } from './commune-kpi';
-import { MAX_COMPARAISON } from '$lib/stores/comparison-selection.svelte';
+import { MAX_COMPARAISON } from '#lib/stores/comparison-selection.svelte.ts';
 import {
 	BADGE_ADRESSE_BRUTE,
 	CONSIGNE_COMPARAISON_DOCUMENTS,

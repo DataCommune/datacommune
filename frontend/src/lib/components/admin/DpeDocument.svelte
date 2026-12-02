@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { DpeConsultedDocument } from '$lib/api/dpe-inventory';
+	import type { DpeConsultedDocument } from '#lib/api/dpe-inventory.ts';
 	import {
 		deriveDpeDocumentView,
 		deriveDpeLifecycleRows,
 		type DpeDocumentUiStatus
-	} from '$lib/data/dpe-inventory-view';
+	} from '#lib/data/dpe-inventory-view.ts';
 
 	type Callback = () => void | Promise<void>;
 

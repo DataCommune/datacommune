@@ -1,5 +1,5 @@
-import type { FicheCriticalSummary, FicheGrid, FicheGridCell } from '$lib/types/fiche-grid';
-import type { CommuneSynthese, FenetreIndicateur, IndicateursDpe, IndicateursDvf } from '$lib/api/commune';
+import type { FicheCriticalSummary, FicheGrid, FicheGridCell } from '#lib/types/fiche-grid.ts';
+import type { CommuneSynthese, FenetreIndicateur, IndicateursDpe, IndicateursDvf } from '#lib/api/commune.ts';
 
 /** Pure presentation projection for additive Commune indicators. */
 export function enrichCommuneIndicatorPresentation(grid: FicheGrid, commune?: CommuneSynthese): FicheGrid {

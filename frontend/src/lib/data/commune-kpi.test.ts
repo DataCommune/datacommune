@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, IndicateursDpe, IndicateursDvf, SourceAttribution } from '$lib/api/commune';
+import type { CommuneSynthese, IndicateursDpe, IndicateursDvf, SourceAttribution } from '#lib/api/commune.ts';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
 import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from './__fixtures__/commune-85191-20261012';
 import { definitionPublique, getExplication } from './explications';

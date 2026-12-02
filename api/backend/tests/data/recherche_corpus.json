@@ -1,5 +1,5 @@
 {
-  "description": "Corpus of 04.14-CORPUS.md. classe = what V1 should understand (v1, partiel, hors); attendu = canonical parse a perfect V1 analyser gives (only for v1 and partiel). Profiles: P particulier, E elu, J journaliste.",
+  "description": "Corpus of 04.14-CORPUS.md, plus 201-208: distances and durations read on the public site on 2026-11-29 (added after publication; annotations of 1-60 unchanged). classe = what V1 should understand (v1, partiel, hors); attendu = canonical parse a perfect V1 analyser gives (only for v1 and partiel). Profiles: P particulier, E elu, J journaliste.",
   "requetes": [
     {"id": 1, "profil": "P", "texte": "maison moins de 2000 euros le m2 en vendée", "classe": "v1", "attendu": ["dep=85", "prix_maison<2000"]},
     {"id": 2, "profil": "P", "texte": "appart pas cher en loire atlantique", "classe": "v1", "attendu": ["dep=44", "tri=prix_appartement:asc"]},
@@ -60,6 +60,14 @@
     {"id": 57, "profil": "P", "texte": "ou est-ce que c'est le moins cher pour acheter un appart en ile de france", "classe": "v1", "attendu": ["region=11", "tri=prix_appartement:asc"]},
     {"id": 58, "profil": "P", "texte": "maisons moins de 2000€ m² pas loin de la mer en bretagne", "classe": "partiel", "attendu": ["prix_maison<2000", "region=53"], "raison": "littoral non servi"},
     {"id": 59, "profil": "J", "texte": "communes avec plus de 40 % de passoires et un revenu médian sous 19 000 €", "classe": "v1", "attendu": ["passoires>40", "revenu_median<19000"]},
-    {"id": 60, "profil": "P", "texte": "appart 3500e/m2 max dans le 69 hors lyon", "classe": "partiel", "attendu": ["dep=69", "prix_appartement<=3500"], "raison": "exclusion d'une commune (« hors Lyon ») non prévue en V1"}
+    {"id": 60, "profil": "P", "texte": "appart 3500e/m2 max dans le 69 hors lyon", "classe": "partiel", "attendu": ["dep=69", "prix_appartement<=3500"], "raison": "exclusion d'une commune (« hors Lyon ») non prévue en V1"},
+    {"id": 201, "profil": "P", "texte": "moins de 30 km de Bordeaux", "classe": "v1", "attendu": ["rayon=33063:30"]},
+    {"id": 202, "profil": "P", "texte": "communes à moins de 30km de Bordeaux", "classe": "v1", "attendu": ["rayon=33063:30"]},
+    {"id": 203, "profil": "P", "texte": "moins de 30 kms de Bordeaux", "classe": "v1", "attendu": ["rayon=33063:30"]},
+    {"id": 204, "profil": "P", "texte": "à moins de 30 kilomètres de Bordeaux", "classe": "v1", "attendu": ["rayon=33063:30"]},
+    {"id": 205, "profil": "P", "texte": "dans un rayon de 20 km autour de Nantes", "classe": "v1", "attendu": ["rayon=44109:20"]},
+    {"id": 206, "profil": "P", "texte": "à 15 min de Lyon", "classe": "hors", "raison": "temps de trajet : non servi"},
+    {"id": 207, "profil": "P", "texte": "maisons à 30 k€", "classe": "hors", "raison": "prix total d'un bien (30 000 €) : seul le prix médian au m² est servi"},
+    {"id": 208, "profil": "P", "texte": "maisons à 300k max", "classe": "hors", "raison": "prix total d'un bien (300 000 €) : seul le prix médian au m² est servi"}
   ]
 }

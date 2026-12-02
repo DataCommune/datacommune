@@ -3,8 +3,8 @@
 	// `dl.cles` of four `div.cle` in the validated order, the DOM order being the reading and tab order.
 	// Four columns, two under 1080 px, one under 400 px. Without a model (client navigation still
 	// loading) it shows four skeleton tiles, busy and hidden from assistive technologies, never a figure.
-	import type { KpiCommune } from '$lib/data/commune-kpi';
-	import type { KpiDocument } from '$lib/data/document-dpe';
+	import type { KpiCommune } from '#lib/data/commune-kpi.ts';
+	import type { KpiDocument } from '#lib/data/document-dpe.ts';
 	import Kpi from './Kpi.svelte';
 
 	// `textes`: prose of the page with its acronyms spelled out (04.8-08), read by each tile. `forme`:

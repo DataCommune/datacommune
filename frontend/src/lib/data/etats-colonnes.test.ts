@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 import { etatDeColonne, type ColonnePlate } from './etats-colonnes';
 
 /**
@@ -86,7 +86,7 @@ const HARNESS = {
 			"loyer_m2_appartement": {"etat": "not_reported", "motif": "Aucune prédiction de loyer des appartements pour la commune."},
 			"loyer_m2_maison": {"etat": "not_reported", "motif": "Aucune prédiction de loyer des maisons pour la commune."},
 			"annee_loyers": {"etat": "not_reported", "motif": "Aucune prédiction de loyer pour la commune."},
-			"prix_m2_median_maison": {"etat": "insufficient_sample", "motif": "0 mutations de maisons retenues sur 12 mois, sous le seuil de publication de 5."},
+			"prix_m2_median_maison": {"etat": "insufficient_sample", "motif": "0 mutation de maison retenue sur 12 mois, sous le seuil de publication de 5."},
 			"dpe_passoires_pct": {"etat": "not_reported", "motif": "Aucun diagnostic DPE retenu pour la commune."},
 			"dpe_median": {"etat": "not_reported", "motif": "Aucun diagnostic DPE retenu pour la commune."},
 			"annee_construction_mediane": {"etat": "not_reported", "motif": "Aucun diagnostic DPE retenu pour la commune."},
@@ -174,7 +174,7 @@ const HARNESS = {
 			"loyer_m2_maison": {"etat": "not_reported", "motif": "Aucune prédiction de loyer des maisons pour la commune."},
 			"annee_loyers": {"etat": "not_reported", "motif": "Aucune prédiction de loyer pour la commune."},
 			"prix_m2_median": {"etat": "insufficient_sample", "motif": "4 mutations résidentielles retenues sur 12 mois, sous le seuil de publication de 5."},
-			"prix_m2_median_maison": {"etat": "insufficient_sample", "motif": "0 mutations de maisons retenues sur 12 mois, sous le seuil de publication de 5."},
+			"prix_m2_median_maison": {"etat": "insufficient_sample", "motif": "0 mutation de maison retenue sur 12 mois, sous le seuil de publication de 5."},
 			"prix_m2_median_appartement": {"etat": "insufficient_sample", "motif": "4 mutations d'appartements retenues sur 12 mois, sous le seuil de publication de 5."},
 			"dpe_passoires_pct": {"etat": "not_reported", "motif": "Aucun diagnostic DPE retenu pour la commune."},
 			"dpe_median": {"etat": "not_reported", "motif": "Aucun diagnostic DPE retenu pour la commune."},

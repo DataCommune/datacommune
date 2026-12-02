@@ -7,16 +7,16 @@
 // The HTTP status follows the served outcome (SEM-01): 200 for a served or out-of-coverage address
 // and for a typed refusal (409, 429, 401, 403 — not an outage, rendered by the page), 404 for an
 // unknown key or a street, 503 with `Retry-After` for an outage (5xx or network), 429 once the session has spent its
-// weekly allowance of fiches (H-3, `$lib/server/fiche-quota`). A 404 or 503 throws the constant
+// weekly allowance of fiches (H-3, `#lib/server/fiche-quota.ts`). A 404 or 503 throws the constant
 // title of its contract, rendered by `adresse/+error.svelte` (the boundary above this layout).
 // A layout, not the page (FRONT WR-03 of the D-15 review): it reads neither `url` nor its search
 // parameters, so a page change of the list (`?page=&g=`, `+page.server.ts`) never reads the
 // identity again, hence never calls the live sources of the report again.
 import { error } from '@sveltejs/kit';
-import { getRapportAdresse, type IssueRapportAdresse } from '$lib/api/adresses';
-import { TITRE_ADRESSE_INCONNUE, TITRE_PANNE_ADRESSE, TITRE_VOIE } from '$lib/data/recherche-lieux';
-import { fetchApiDeChargeur } from '$lib/server/api-route-fetch';
-import { DEFAULT_RETRY_AFTER_SECONDS } from '$lib/utils/etat-page';
+import { getRapportAdresse, type IssueRapportAdresse } from '#lib/api/adresses.ts';
+import { TITRE_ADRESSE_INCONNUE, TITRE_PANNE_ADRESSE, TITRE_VOIE } from '#lib/data/recherche-lieux.ts';
+import { fetchApiDeChargeur } from '#lib/server/api-route-fetch.ts';
+import { DEFAULT_RETRY_AFTER_SECONDS } from '#lib/utils/etat-page.ts';
 import { admettreOuRefuser } from './admission.server';
 import type { LayoutServerLoad } from './$types';
 

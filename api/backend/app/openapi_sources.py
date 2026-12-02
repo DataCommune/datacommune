@@ -400,6 +400,8 @@ PROPERTY_SOURCES: dict[str, str] = {
     **_props("CommuneTrouvee", "demographie", *_SERVED_POPULATION),
     **_props("CommuneNommee", REFERENTIEL, *_REFERENTIAL_IDENTITY, "population"),
     **_props("TerritoireLu", IDENTITE_TERRITORIALE, "code", "nom"),
+    **_props("RayonServi", REFERENTIEL, *_REFERENTIAL_IDENTITY),
+    **_props("RayonLuServi", REFERENTIEL, *_REFERENTIAL_IDENTITY),
     **_props("CommuneAnnuaireRow", REFERENTIEL, *_REFERENTIAL_IDENTITY),
     **_props("CommuneAnnuaireRow", PAR_VALEUR, *_SERVED_POPULATION),
     **_props("CommuneListRow", REFERENTIEL, *_REFERENTIAL_IDENTITY),

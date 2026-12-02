@@ -310,6 +310,8 @@ class DependentMatviewHook:
         "monuments": (("v_commune_synthese", recreate_commune_synthese),),
         "foncier_pm": (("v_commune_synthese", recreate_commune_synthese),),
         "connectivite": (("v_commune_synthese", recreate_commune_synthese),),
+        # The passage of the INSEE codes (04.11-13), read by v_carte_valeurs.
+        "cog_passage": (("v_commune_synthese", recreate_commune_synthese),),
     }
 
     def on_run_start(self, dataset_name: str) -> None:

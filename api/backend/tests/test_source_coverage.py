@@ -78,11 +78,21 @@ def test_coverage_names_only_real_departements():
 
 def test_every_pipeline_key_is_a_catalogue_entry():
     # The lenient default of BasePipeline (no absence outside the catalogue)
-    # only serves test doubles: every real pipeline is in the catalogue.
+    # only serves test doubles: every real pipeline is in the catalogue, with
+    # at least one key, except the referentials of the closed list, which host
+    # no catalogue key at all (04.11-13: the passage of the INSEE codes).
     import run_etl
 
+    referentiels = run_etl.REFERENTIAL_PIPELINES
+    assert referentiels == frozenset({"cog_passage"})
+    assert referentiels <= set(run_etl.PIPELINE_MAP)
     for name, cls in run_etl.PIPELINE_MAP.items():
-        assert set(cls().scope_dataset_keys) <= set(DATASET_CATALOG), name
+        keys = cls().scope_dataset_keys
+        if name in referentiels:
+            assert keys == (), name
+        else:
+            assert keys, name
+            assert set(keys) <= set(DATASET_CATALOG), name
 
 
 def test_coverage_default_is_national():

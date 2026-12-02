@@ -10,7 +10,7 @@
 // - `points`: the medians are drawn, no change is written (too few sales at one end);
 // - `echantillon_insuffisant`: fewer than two years have a median; no tile, the theme row says it.
 
-import type { CommuneSynthese, TendancePrix, TendancePrixType } from '$lib/api/commune';
+import type { CommuneSynthese, TendancePrix, TendancePrixType } from '#lib/api/commune.ts';
 import type { EntreeVolet, EtatKpi } from './commune-kpi';
 import { formatBareNumber } from './formatters';
 

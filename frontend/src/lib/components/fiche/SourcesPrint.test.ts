@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { render } from '@testing-library/svelte';
 import SourcesPrint from './SourcesPrint.svelte';
-import type { DatasetProvenance } from '$lib/api/resolve';
+import type { DatasetProvenance } from '#lib/api/resolve.ts';
 
 // D-11 / D-14 — bloc final sources/millésimes du document imprimé.
 //

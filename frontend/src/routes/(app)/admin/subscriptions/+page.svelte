@@ -6,9 +6,9 @@
 		type AdminSubscriptionRow,
 		type AdminSubscriptionsList,
 		type SubscriptionFilters
-	} from '$lib/api/admin-subscriptions';
-	import AdminSubscriptionsTable from '$lib/components/admin/AdminSubscriptionsTable.svelte';
-	import SyncSubscriptionModal from '$lib/components/admin/SyncSubscriptionModal.svelte';
+	} from '#lib/api/admin-subscriptions.ts';
+	import AdminSubscriptionsTable from '#lib/components/admin/AdminSubscriptionsTable.svelte';
+	import SyncSubscriptionModal from '#lib/components/admin/SyncSubscriptionModal.svelte';
 
 	let filters = $state<SubscriptionFilters>({ page: 1, page_size: 50 });
 	let data = $state<AdminSubscriptionsList | null>(null);

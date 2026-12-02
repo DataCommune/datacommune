@@ -42,7 +42,7 @@
 		type CommuneSearchResult,
 		type CommunesSearchResponse,
 		type SearchSuggestion
-	} from '$lib/api/communes';
+	} from '#lib/api/communes.ts';
 	import {
 		searchAdresses,
 		type CorrespondanceNumeroRecherche,
@@ -50,12 +50,12 @@
 		type RechercheAdresses,
 		type ResultatRechercheAdresse,
 		type TypeResultat
-	} from '$lib/api/adresses';
-	import { EXEMPLE_SAISIE } from '$lib/data/accueil';
-	import { mentionArrondissement } from '$lib/data/arrondissements';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { LIBELLE_HORS_COUVERTURE, MOTIFS_HORS_COUVERTURE } from '$lib/data/etats-libelles';
-	import { detailPanne, type DetailPanne } from '$lib/data/panne';
+	} from '#lib/api/adresses.ts';
+	import { EXEMPLE_SAISIE } from '#lib/data/accueil.ts';
+	import { mentionArrondissement } from '#lib/data/arrondissements.ts';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { LIBELLE_HORS_COUVERTURE, MOTIFS_HORS_COUVERTURE } from '#lib/data/etats-libelles.ts';
+	import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
 	import {
 		ANNONCE_VOIE,
 		CORPS_AUCUN_RESULTAT,
@@ -75,7 +75,7 @@
 		titreAdressesHorsCouverture,
 		titreAucunResultat,
 		variantesOrthographe
-	} from '$lib/data/recherche-lieux';
+	} from '#lib/data/recherche-lieux.ts';
 	import {
 		ANNONCE_CODE_POSTAL_HORS_COUVERTURE,
 		CONSEIL_RECHERCHE_PAR_NOM,
@@ -85,7 +85,7 @@
 		phraseRechercheBornee,
 		conseilCodePostal,
 		type CouvertureCodePostal
-	} from '$lib/data/recherche-code-postal';
+	} from '#lib/data/recherche-code-postal.ts';
 
 	interface Props {
 		initialQuery?: string;

@@ -1,10 +1,10 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ExportDialog from './ExportDialog.svelte';
-import { downloadCsv } from '$lib/utils/csv-download';
-import type { ThemeModel } from '$lib/types/fiche';
+import { downloadCsv } from '#lib/utils/csv-download.ts';
+import type { ThemeModel } from '#lib/types/fiche.ts';
 
-vi.mock('$lib/utils/csv-download', () => ({ downloadCsv: vi.fn() }));
+vi.mock('#lib/utils/csv-download.ts', () => ({ downloadCsv: vi.fn() }));
 
 const themes: ThemeModel[] = [{
 	key: 'marche', emoji: '€', name: 'Marché', hint: '', sources: '', rows: [

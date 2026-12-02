@@ -6,11 +6,11 @@
 	//   - `chemin` is the address of the page on the site (`/datasets`): it gives `og:url` and, unless
 	//     `canonique` is false, the canonical. A page kept out of the index has no canonical;
 	//   - `robots` is written only when given (`noindex, follow`).
-	//   - `image` is the page's own preview (`$lib/seo/og-carte`) with its alternative text; the generic
+	//   - `image` is the page's own preview (`#lib/seo/og-carte.ts`) with its alternative text; the generic
 	//     image of the site without it.
 	// JSON-LD stays with the page: it is data of the page, not of the card.
-	import { OG_IMAGE_URL, SITE_URL } from '$lib/config';
-	import { OG_HAUTEUR, OG_LARGEUR } from '$lib/seo/og-carte';
+	import { OG_IMAGE_URL, SITE_URL } from '#lib/config.ts';
+	import { OG_HAUTEUR, OG_LARGEUR } from '#lib/seo/og-carte.ts';
 
 	interface Props {
 		titre: string;

@@ -2,11 +2,11 @@
 // 2026-11-14: every commune came out with the same sentence, Google cut the departement ones). A description
 // only carries what the page serves: a figure that is not served is left out, never written as a zero, and a
 // served zero population is worded as such, never « 0 habitants ».
-import type { CommuneSynthese } from '$lib/api/commune';
-import { prixServi, type PrixServi } from '$lib/data/commune-faq';
-import type { KpiCommune } from '$lib/data/commune-kpi';
-import { etatDeColonne } from '$lib/data/etats-colonnes';
-import { formatBareNumber } from '$lib/data/formatters';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import { prixServi, type PrixServi } from '#lib/data/commune-faq.ts';
+import type { KpiCommune } from '#lib/data/commune-kpi.ts';
+import { etatDeColonne } from '#lib/data/etats-colonnes.ts';
+import { formatBareNumber } from '#lib/data/formatters.ts';
 
 /** Past this length the snippet is cut in the results; the served test refuses more than 160. */
 export const DESCRIPTION_MAX = 155;

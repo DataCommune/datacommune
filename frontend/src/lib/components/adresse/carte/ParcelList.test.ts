@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
-import type { ContexteCarte, ParcelleCarte } from '$lib/api/carte-parcelles';
+import type { ContexteCarte, ParcelleCarte } from '#lib/api/carte-parcelles.ts';
 import ParcelList from './ParcelList.svelte';
 
 const NB = String.fromCharCode(0xa0);

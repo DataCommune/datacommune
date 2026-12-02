@@ -2,8 +2,8 @@
 // that every commune fiche is reached by a link rendered by the server, not by the sitemap alone.
 // Read beside the fiche, never inside it: the fiche and its JSON export do not depend on it, and a
 // failed read only drops the links (null), it is never an outage of the page.
-import { getCommunesVoisines, type CommunesVoisines } from '$lib/api/communes';
-import { libelleArrondissement } from '$lib/data/arrondissements';
+import { getCommunesVoisines, type CommunesVoisines } from '#lib/api/communes.ts';
+import { libelleArrondissement } from '#lib/data/arrondissements.ts';
 
 export interface LienVoisine {
 	code: string;

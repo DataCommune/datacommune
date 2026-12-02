@@ -1,7 +1,7 @@
-import type { CommuneSynthese } from '$lib/api/commune';
-import type { DatasetProvenance, ResultatMultiResolution } from '$lib/api/resolve';
-import type { FicheGrid, FicheGridColumn } from '$lib/types/fiche-grid';
-import type { FieldPresentation, KvRow, ThemeModel } from '$lib/types/fiche';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import type { DatasetProvenance, ResultatMultiResolution } from '#lib/api/resolve.ts';
+import type { FicheGrid, FicheGridColumn } from '#lib/types/fiche-grid.ts';
+import type { FieldPresentation, KvRow, ThemeModel } from '#lib/types/fiche.ts';
 import type { DpeFicheSelection } from './dpe-attribution-view';
 import { mapBienToFiche, SELECTION_DPE_INDISPONIBLE } from './bien-fiche';
 import { mapCommuneToGrid, criticalSummariesForCommune } from './commune-grid';

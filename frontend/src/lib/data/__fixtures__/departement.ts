@@ -2,7 +2,7 @@
 // `GET /v1/departements/{code}/fiches` (04.7-10), shaped by the schemas of the API contract
 // (`contracts/openapi.v1.json`). The figures are INVENTED to exercise every state; none is a
 // measure. Used by the unit tests and by the e2e specs through the synthetic source.
-import type { DepartementRow, DepartementSynthese, FichesDepartement } from '$lib/api/communes';
+import type { DepartementRow, DepartementSynthese, FichesDepartement } from '#lib/api/communes.ts';
 
 const HEBERGE = (departements: string[]) => ({ etat: 'heberge' as const, motif: null, departements });
 const HORS = (motif: 'territoire_hors_perimetre' | 'dataset_non_heberge' | 'source_sans_couverture') => ({

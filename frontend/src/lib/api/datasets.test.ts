@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { etatDuJeu, listDatasets, type DatasetPublic } from './datasets';
-import fixture from '$lib/data/__fixtures__/datasets-api.json';
+import fixture from '#lib/data/__fixtures__/datasets-api.json';
 
 // The real `api()` client runs; only the fetch it is handed is a double, so the URL the server
 // would request is observed exactly as sent.

@@ -5,21 +5,21 @@
 // it, and it raises no console error. Display selection in the load, not a computation; the API
 // is unchanged.
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/svelte';
-import type { Writable } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return { page: writable({ url: new URL('https://site.invalid/datasets'), state: {} }) };
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/datasets'), state: {} });
+	return etat;
 });
 
-import { page } from '$app/stores';
+import { definirPage } from '../../../tests/app-state.svelte.ts';
 import Page from './+page.svelte';
 import { load, type DatasetsPageData } from './+page';
-import fixture from '$lib/data/__fixtures__/datasets-api.json';
-import { GROUPES_CATALOGUE, groupeDuJeu } from '$lib/data/catalogue-groupes';
-import { lignesEchelles, lignesEtats } from '$lib/data/lire-une-fiche';
-import { TITRE_ACCES_REFUSE, TITRE_DEMANDE_REFUSEE, TITRE_LIMITE, messageLimite } from '$lib/data/panne';
+import fixture from '#lib/data/__fixtures__/datasets-api.json';
+import { GROUPES_CATALOGUE, groupeDuJeu } from '#lib/data/catalogue-groupes.ts';
+import { lignesEchelles, lignesEtats } from '#lib/data/lire-une-fiche.ts';
+import { TITRE_ACCES_REFUSE, TITRE_DEMANDE_REFUSEE, TITRE_LIMITE, messageLimite } from '#lib/data/panne.ts';
 
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn(), afterNavigate: vi.fn() }));
 import { goto } from '$app/navigation';
@@ -60,11 +60,10 @@ async function charger(donnees: unknown[]): Promise<DatasetsPageData> {
 	})) as DatasetsPageData;
 }
 
-const pageStore = page as unknown as Writable<{ url: URL; state: Record<string, unknown> }>;
 
 /** The URL of the page, as the browser and the store of SvelteKit both see it. */
 function aLAdresse(recherche: string) {
-	pageStore.set({ url: new URL(`https://site.invalid/datasets${recherche}`), state: {} });
+	definirPage({ url: new URL(`https://site.invalid/datasets${recherche}`), state: {} });
 	history.replaceState(null, '', `/datasets${recherche}`);
 }
 
@@ -493,7 +492,7 @@ describe('/datasets — search and filter in the URL', () => {
 		const appels = vi.mocked(goto).mock.calls;
 		expect(appels.map(([cible]) => cible)).toEqual(['/datasets?q=e', '/datasets?q=en']);
 		expect(appels.map(([, options]) => options?.replaceState ?? false)).toEqual([false, true]);
-		expect(appels.every(([, options]) => options?.keepFocus === true && options?.noScroll === true)).toBe(true);
+		expect(appels.every(([, options]) => options?.reset === false)).toBe(true);
 	});
 
 	it('submitting the search creates an entry with the filter and the source of the URL', async () => {

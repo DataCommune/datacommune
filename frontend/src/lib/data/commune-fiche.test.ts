@@ -6,8 +6,8 @@ import { COPIE_DVF } from './dvf-attribution-view';
 import { getExplication } from './explications';
 import { assertFieldsCovered, SemanticContractError, formatField } from './formatters';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
-import type { CommuneSynthese } from '$lib/api/commune';
-import type { ThemeModel } from '$lib/types/fiche';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import type { ThemeModel } from '#lib/types/fiche.ts';
 
 describe('grid KPI qualification before formatted-text information loss', () => {
 	it('carries each raw KPI state and registry-approved measured zero', () => {

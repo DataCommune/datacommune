@@ -4,8 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import LigneCritere from '$lib/components/adresse/question/LigneCritere.svelte';
-import { projeterTheme } from '$lib/api/rapport';
+import LigneCritere from '#lib/components/adresse/question/LigneCritere.svelte';
+import { projeterTheme } from '#lib/api/rapport.ts';
 import { aplatirDetails, type NoeudDetail } from './adresse-rapport';
 import { COVERED_FIELD_IDS } from './explications';
 import {

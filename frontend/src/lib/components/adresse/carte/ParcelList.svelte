@@ -14,12 +14,12 @@
 	// Counts come from the parcels read, never added up from a guess; a parcel whose sales were not
 	// counted makes the count unknown, so neither the count nor the box show.
 	import { tick } from 'svelte';
-	import type { ContexteCarte, ParcelleCarte } from '$lib/api/carte-parcelles';
-	import IconValide from '$lib/components/ds/icons/IconValide.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import { LIBELLES_ETATS } from '$lib/data/etats-libelles';
-	import { GABARITS, LOT_LISTE, afficherPlus, compteParcelles, compteSansVentes, nombreVentes, referenceLigne, surfaceCadastrale } from '$lib/data/parcel-map';
-	import { ordonnerParcelles, ventesComptees } from '$lib/utils/parcel-view';
+	import type { ContexteCarte, ParcelleCarte } from '#lib/api/carte-parcelles.ts';
+	import IconValide from '#lib/components/ds/icons/IconValide.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import { LIBELLES_ETATS } from '#lib/data/etats-libelles.ts';
+	import { GABARITS, LOT_LISTE, afficherPlus, compteParcelles, compteSansVentes, nombreVentes, referenceLigne, surfaceCadastrale } from '#lib/data/parcel-map.ts';
+	import { ordonnerParcelles, ventesComptees } from '#lib/utils/parcel-view.ts';
 
 	interface Props {
 		/** The parcels of the view (or, without the map, of the opening bounds), in any order. */

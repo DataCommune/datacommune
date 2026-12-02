@@ -2,10 +2,10 @@
 // from the `/bien` loader without any change of behaviour (04-17, T-04-17-04). A server loader that
 // keeps private API answers out of the SSR payload calls the API with the platform's direct fetch,
 // never SvelteKit's `event.fetch`, and relays the access cookie alone.
-import { markApiResponseAuthMode } from '$lib/api/client';
-import { env } from '$env/dynamic/private';
-import { API_URL, IS_PREPRODUCTION } from '$lib/config';
-import { createPreproductionFetch } from '$lib/server/preproduction-api';
+import { markApiResponseAuthMode } from '#lib/api/client.ts';
+import { API_INTERNAL_URL } from '$app/env/private';
+import { API_URL, IS_PREPRODUCTION } from '#lib/config.ts';
+import { createPreproductionFetch } from '#lib/server/preproduction-api.ts';
 
 /**
  * Upper bound of one API call of a server loader (FRONT WR-03 of the D-15 review). Above the worst
@@ -35,7 +35,7 @@ export function fetchApiDeChargeur(
 			IS_PREPRODUCTION
 				? createPreproductionFetch(globalThis.fetch, platform?.env ?? {}, request.headers.get('cookie'))
 				: creerFetchApiRoute(globalThis.fetch, request.headers.get('cookie')),
-			{ apiUrl: API_URL, internalUrl: env.API_INTERNAL_URL, ip: ipVisiteur(request, getClientAddress) }
+			{ apiUrl: API_URL, internalUrl: API_INTERNAL_URL, ip: ipVisiteur(request, getClientAddress) }
 		)
 	);
 }

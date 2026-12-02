@@ -15,8 +15,8 @@ import {
 	type CoveredFieldId
 } from './explications';
 import { getFieldContract, listFieldIds } from './formatters';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import type { DatasetProvenance } from '$lib/api/resolve';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import type { DatasetProvenance } from '#lib/api/resolve.ts';
 
 // D-16 drift guard. The `satisfies Record<CoveredFieldId, ExplicationEntry>` in explications.ts
 // already makes a MISSING entry a compile error; what the type system cannot see is the registry

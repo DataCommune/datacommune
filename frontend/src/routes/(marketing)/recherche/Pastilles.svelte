@@ -1,11 +1,12 @@
 <script lang="ts">
 	// « Compris comme » (phase 4.14, D-04 of the framing: nothing is applied in silence). Each criterion,
 	// the scope and the sort are a chip whose removal is a plain link to the URL without it, so the page
-	// works without JavaScript. A default is said on its chip; a proposal is dashed and only added by
+	// works without JavaScript. The text of a criterion opens its field (plan 04.14-11): a link to
+	// `#critere-<cle>` of « Tous les critères », the drawer opened on that field with JavaScript. A default is said on its chip; a proposal is dashed and only added by
 	// its own link. The labels are the API's (`libelle`), never rewritten here.
-	import type { CritereServi, Proposition, TriServi } from '$lib/api/recherche';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { REGIONS, avecParametre, contientParametre, sansParametre } from '$lib/data/recherche-criteres';
+	import type { CritereServi, Proposition, RayonServi, TriServi } from '#lib/api/recherche.ts';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { REGIONS, avecParametre, contientParametre, sansParametre } from '#lib/data/recherche-criteres.ts';
 
 	interface Props {
 		criteres: URLSearchParams;
@@ -14,9 +15,22 @@
 		propositions: Proposition[];
 		/** `f` values read with a default (D-06). */
 		parDefaut: string[];
+		/** The radius of the scope, as the API served it; null without one. */
+		rayon: RayonServi | null;
+		/** The radius was « près de X »: 20 km, said by default. */
+		rayonParDefaut: boolean;
+		/** Opens the field of a criterion in the drawer (JavaScript only); its link works without it. */
+		ouvrirCritere?: (opener: HTMLElement, cle: string) => void;
 	}
 
-	let { criteres, servis, tri, propositions, parDefaut }: Props = $props();
+	let { criteres, servis, tri, propositions, parDefaut, rayon, rayonParDefaut, ouvrirCritere }: Props = $props();
+
+	function modifier(event: MouseEvent, cle: string) {
+		if (!ouvrirCritere) return;
+		event.preventDefault();
+		ouvrirCritere(event.currentTarget as HTMLElement, cle);
+	}
+	const NBSP = String.fromCharCode(0xa0);
 
 	const nomDepartement = (code: string) => {
 		const nom = DEPARTEMENTS.find((d) => d.code === code)?.nom;
@@ -33,8 +47,9 @@
 <ul class="pastilles" aria-label="Critères compris">
 	{#each servis as critere (critere.parametre)}
 		<li class="pastille" data-critere={critere.parametre}>
-			<span class="pastille-texte"
-				>{critere.libelle}{#if parDefaut.includes(critere.parametre)}<span class="defaut"> · par défaut</span>{/if}</span
+			<a class="pastille-texte pastille-modifier" href="#critere-{critere.indicateur}" onclick={(e) => modifier(e, critere.indicateur)}
+				><span class="sr-only">Modifier : </span>{critere.libelle}{#if parDefaut.includes(critere.parametre)}<span class="defaut"> · par défaut</span
+					>{/if}</a
 			>
 			<a class="pastille-action" href={sansParametre(criteres, 'f', critere.parametre)}
 				><span aria-hidden="true">×</span><span class="sr-only">Retirer : {critere.libelle}</span></a
@@ -49,6 +64,17 @@
 			>
 		</li>
 	{/each}
+	{#if rayon}
+		{@const texte = `À moins de ${rayon.km}${NBSP}km de ${rayon.nom} (${rayon.departement})`}
+		<li class="pastille" data-rayon={`${rayon.code_insee}.${rayon.km}`}>
+			<span class="pastille-texte"
+				>{texte}{#if rayonParDefaut}<span class="defaut"> · par défaut</span>{/if}</span
+			>
+			<a class="pastille-action" href={sansParametre(criteres, 'rayon', `${rayon.code_insee}.${rayon.km}`)}
+				><span aria-hidden="true">×</span><span class="sr-only">Retirer : {texte}</span></a
+			>
+		</li>
+	{/if}
 	{#if tri}
 		<li class="pastille pastille-tri">
 			<span class="pastille-texte"
@@ -108,6 +134,21 @@
 		min-width: 0;
 		padding: var(--s1) 0;
 		overflow-wrap: anywhere;
+	}
+
+	.pastille-modifier {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--color-ink);
+		text-decoration: underline;
+		text-decoration-color: var(--color-line-strong);
+		text-underline-offset: 4px;
+	}
+
+	.pastille-modifier:focus-visible {
+		outline: 2px solid var(--color-ink);
+		outline-offset: 2px;
 	}
 
 	.defaut {

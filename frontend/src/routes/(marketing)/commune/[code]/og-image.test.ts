@@ -1,19 +1,19 @@
 // The preview of a commune fiche (SEO audit of 2026-11-14): a fiche with served figures names its own
 // image, with the alternative text of the card it draws; any other state keeps the generic image.
 import { render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://site.invalid/commune/85191'), state: {} })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/commune/85191'), state: {} });
+	return etat;
+});
 
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import { OG_IMAGE_URL, SITE_URL } from '$lib/config';
-import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '$lib/data/__fixtures__/commune-85191-20261012';
-import { carteCommune } from '$lib/seo/og-carte';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import { OG_IMAGE_URL, SITE_URL } from '#lib/config.ts';
+import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '#lib/data/__fixtures__/commune-85191-20261012.ts';
+import { carteCommune } from '#lib/seo/og-carte.ts';
 import type { FicheCommuneData } from './+page';
 import Page from './+page.svelte';
 

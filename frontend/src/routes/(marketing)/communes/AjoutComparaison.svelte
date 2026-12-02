@@ -8,7 +8,7 @@
 		comparisonSelection,
 		confirmationAjout,
 		type ConfirmationAjout
-	} from '$lib/stores/comparison-selection.svelte';
+	} from '#lib/stores/comparison-selection.svelte.ts';
 
 	let { code, nom }: { code: string; nom: string } = $props();
 

@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { OutOfCoverageReason } from '$lib/types/fiche';
+import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
 
 /** Hosting of a dataset by the instance, read from the persisted scope (D-24). */
 export interface DatasetHosting {

@@ -183,3 +183,34 @@ def test_a_refusal_is_an_api_error_not_a_silent_drop():
 
     assert refus.value.code == 422
     assert refus.value.detail.startswith("x : ")
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "rayon=33063.0",
+        "rayon=33063.51",
+        "rayon=33063.-5",
+        "rayon=33063.2.5",
+        "rayon=33063",
+        "rayon=Bordeaux.20",
+        "rayon=33063.20&rayon=44109.20",
+    ],
+)
+async def test_a_radius_outside_its_bounds_is_a_422_before_any_read(
+    client, sans_base, query
+):
+    response = await client.get(f"{URL}?{query}")
+
+    assert response.status_code == 422, response.text
+    assert response.json()["detail"].startswith("rayon : ")
+
+
+def test_a_radius_is_part_of_the_canonical_query():
+    for km in (1, 20, 50):
+        recherche = lire_recherche(
+            {"f": ["prix_maison.lt.2000"], "rayon": [f"2a004.{km}"], "dep": ["2A"]}
+        )
+        assert recherche.rayon is not None
+        assert (recherche.rayon.code_insee, recherche.rayon.km) == ("2A004", km)
+        assert recherche.requete() == f"f=prix_maison.lt.2000&dep=2A&rayon=2A004.{km}"

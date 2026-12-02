@@ -17,21 +17,21 @@
 	// A hidden copy is `inert` and not painted (`visibility: hidden`): both take it out of the tree a screen
 	// reader reads, so no `aria-hidden`, which Svelte refuses on a heading.
 	import { onMount } from 'svelte';
-	import CommuneSearch from '$lib/components/CommuneSearch.svelte';
-	import BadgeEtat from '$lib/components/ds/BadgeEtat.svelte';
-	import IconeCategorie from '$lib/components/ds/IconeCategorie.svelte';
-	import RepereEchelle from '$lib/components/ds/RepereEchelle.svelte';
-	import Tuile from '$lib/components/ds/Tuile.svelte';
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import { OG_IMAGE_URL, SITE_URL } from '$lib/config';
-	import { DATE_RELEVE_REPERES, ECHELLES_ACCUEIL, EXEMPLES_FICHES, REPERES_NATIONAUX, USAGES } from '$lib/data/accueil';
-	import { LIBELLE_STATUT, type CleStatut } from '$lib/data/statut';
-	import { NIVEAUX } from '$lib/data/echelles';
-	import { QUESTIONS, type IdPartie } from '$lib/data/categories';
-	import { EXEMPLES_ACCUEIL } from '$lib/data/recherche-lieux';
-	import { jsonLdScript } from '$lib/seo/json-ld';
-	import { developperParCle } from '$lib/utils/sigles';
+	import CommuneSearch from '#lib/components/CommuneSearch.svelte';
+	import BadgeEtat from '#lib/components/ds/BadgeEtat.svelte';
+	import IconeCategorie from '#lib/components/ds/IconeCategorie.svelte';
+	import RepereEchelle from '#lib/components/ds/RepereEchelle.svelte';
+	import Tuile from '#lib/components/ds/Tuile.svelte';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import { OG_IMAGE_URL, SITE_URL } from '#lib/config.ts';
+	import { DATE_RELEVE_REPERES, ECHELLES_ACCUEIL, EXEMPLES_FICHES, REPERES_NATIONAUX, USAGES } from '#lib/data/accueil.ts';
+	import { LIBELLE_STATUT, type CleStatut } from '#lib/data/statut.ts';
+	import { NIVEAUX } from '#lib/data/echelles.ts';
+	import { QUESTIONS, type IdPartie } from '#lib/data/categories.ts';
+	import { EXEMPLES_ACCUEIL } from '#lib/data/recherche-lieux.ts';
+	import { jsonLdScript } from '#lib/seo/json-ld.ts';
+	import { developperParCle } from '#lib/utils/sigles.ts';
 
 	let choisi = $state(0);
 	const exemple = $derived(EXEMPLES_FICHES[choisi]);

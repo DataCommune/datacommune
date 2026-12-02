@@ -20,8 +20,8 @@
 // body; only the numeric status and the served delay may appear. Spaces before `;` and `!` in
 // these strings are narrow no-break spaces (U+202F), between a number and its unit no-break
 // spaces (U+00A0).
-import { ApiError } from '$lib/api/client';
-import { ACCOUNTS_ENABLED } from '$lib/config';
+import { ApiError } from '#lib/api/client.ts';
+import { ACCOUNTS_ENABLED } from '#lib/config.ts';
 
 export interface DetailPanne {
 	/** HTTP status of the failure; null when the call failed before any response (network). */
@@ -34,6 +34,11 @@ export interface DetailPanne {
 
 export const TITRE_LIMITE = 'Trop de requêtes pour le moment';
 export const TITRE_QUOTA = 'Quota mensuel de requêtes atteint';
+// The daily ceiling of a visitor (auth/dependencies.py, « Limite quotidienne atteinte ») slides over 24 h:
+// its Retry-After follows the requests of the day before and moves at each try, so no countdown is promised.
+// Wording to be validated by Ianis (Gemini review M1, ticket T1).
+export const MESSAGE_LIMITE_QUOTIDIENNE =
+	'La limite quotidienne de requêtes de cette connexion est atteinte. Elle se libère peu à peu sur 24 heures ; réessayez plus tard.';
 export const MESSAGE_QUOTA_OFFRE =
 	'Le quota mensuel de requêtes de votre offre est atteint ; il se renouvelle le mois prochain.';
 export const MESSAGE_QUOTA_CLE_PARTAGEE =
@@ -65,6 +70,12 @@ export function messageLimite(retryAfter: number | null): string {
 	return `La limite de requêtes est atteinte. Réessayez ${attente}.`;
 }
 
+/** The server names the daily ceiling of a visitor in its problem title (« Limite quotidienne atteinte »). */
+function limiteQuotidienne(err: ApiError): boolean {
+	const titre = (err.problemTitle ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+	return titre.startsWith('limite quotidienne');
+}
+
 /** The server names the monthly quota in its problem title (« Quota mensuel epuise »), accented or not. */
 function quotaMensuel(err: ApiError): boolean {
 	const titre = (err.problemTitle ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -77,6 +88,7 @@ export function detailPanne(err: unknown): DetailPanne {
 		if (quotaMensuel(err)) {
 			return { statut: 429, titre: TITRE_QUOTA, message: err.anonyme ? MESSAGE_QUOTA_CLE_PARTAGEE : MESSAGE_QUOTA_OFFRE };
 		}
+		if (limiteQuotidienne(err)) return { statut: 429, titre: TITRE_LIMITE, message: MESSAGE_LIMITE_QUOTIDIENNE };
 		return { statut: 429, titre: TITRE_LIMITE, message: messageLimite(err.retryAfter) };
 	}
 	if (err.status === 401 || err.status === 403) {

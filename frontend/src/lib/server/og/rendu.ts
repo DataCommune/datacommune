@@ -1,4 +1,4 @@
-// Drawing of a link preview (1200 x 630 PNG) from a card of `$lib/seo/og-carte`: an SVG written here,
+// Drawing of a link preview (1200 x 630 PNG) from a card of `#lib/seo/og-carte.ts`: an SVG written here,
 // rasterised by resvg compiled to WebAssembly (`@resvg/resvg-wasm`, MPL-2.0). WebAssembly rather than
 // the native `@resvg/resvg-js`: the runtime image copies `build/` alone, with no node_modules, so the
 // renderer and its fonts must be bundled (`?hex`, vite.config.ts); a `.node` binary cannot be.
@@ -13,7 +13,7 @@ import inter600 from './polices/inter-600.ttf?hex';
 import inter600ext from './polices/inter-600-ext.ttf?hex';
 import newsreader500 from './polices/newsreader-500.ttf?hex';
 import metriques from './polices/metriques.json';
-import { OG_HAUTEUR, OG_LARGEUR, type CarteOg } from '$lib/seo/og-carte';
+import { OG_HAUTEUR, OG_LARGEUR, type CarteOg } from '#lib/seo/og-carte.ts';
 
 type Police = keyof typeof metriques;
 

@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { OutOfCoverageReason } from '$lib/types/fiche';
+import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
 import {
 	projectDpeAttributionForClient,
 	projectEmbeddedDpeInventory,

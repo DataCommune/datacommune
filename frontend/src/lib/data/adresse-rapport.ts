@@ -11,12 +11,12 @@ import type {
 	ResumeServi,
 	SectionRapport,
 	ThemeRapport
-} from '$lib/api/rapport';
-import { ETATS_SANS_REPONSE } from '$lib/api/rapport';
-import { perimetreSecteur } from '$lib/data/echelles';
-import { DRAPEAUX_MUETS_SI_FAUX, RESERVES_LECTURE, raisonReserve } from '$lib/data/explications-simples';
-import { LIBELLES_DETAILS, MOTS_LISIBLES, VALEURS_LIBELLEES } from '$lib/data/libelles-details';
-import { distanceFr, nombreFr } from '$lib/utils/nombre-fr';
+} from '#lib/api/rapport.ts';
+import { ETATS_SANS_REPONSE } from '#lib/api/rapport.ts';
+import { perimetreSecteur } from '#lib/data/echelles.ts';
+import { DRAPEAUX_MUETS_SI_FAUX, RESERVES_LECTURE, raisonReserve } from '#lib/data/explications-simples.ts';
+import { LIBELLES_DETAILS, MOTS_LISIBLES, VALEURS_LIBELLEES } from '#lib/data/libelles-details.ts';
+import { distanceFr, nombreFr } from '#lib/utils/nombre-fr.ts';
 
 const NBSP = String.fromCharCode(0xa0); // no-break space
 const NNBSP = String.fromCharCode(0x202f); // narrow no-break space
@@ -34,7 +34,7 @@ const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 
 
 // French numbers and distances live in `lib/utils/nombre-fr.ts` (04.8-03, D-36), re-exported here so the
 // importers of this module are unchanged.
-export { nombreFr, distanceFr } from '$lib/utils/nombre-fr';
+export { nombreFr, distanceFr } from '#lib/utils/nombre-fr.ts';
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_MOIS = /^(\d{4})-(\d{2})$/;

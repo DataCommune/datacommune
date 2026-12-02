@@ -4,7 +4,7 @@
 	// first. The name says what it opens; it never carries a native hover tooltip. The button box is the
 	// 44 × 44 hit area (WCAG 2.5.5), pulled back by negative margins so the row keeps the size of the icon.
 	// `forme` only words that name.
-	import IconInfo from '$lib/components/ds/icons/IconInfo.svelte';
+	import IconInfo from '#lib/components/ds/icons/IconInfo.svelte';
 
 	interface Props {
 		libelle: string;

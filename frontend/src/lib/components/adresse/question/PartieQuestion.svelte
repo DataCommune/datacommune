@@ -5,9 +5,9 @@
 	// nothing is nested. The page renders each criterion (`critere`), to bind the state and the lists of the
 	// criteria it injects data into.
 	import type { Snippet } from 'svelte';
-	import type { ResumeServi } from '$lib/api/rapport';
-	import Categorie from '$lib/components/fiche/Categorie.svelte';
-	import RepereEchelle from '$lib/components/ds/RepereEchelle.svelte';
+	import type { ResumeServi } from '#lib/api/rapport.ts';
+	import Categorie from '#lib/components/fiche/Categorie.svelte';
+	import RepereEchelle from '#lib/components/ds/RepereEchelle.svelte';
 	import {
 		annoncePartie,
 		estToutCommunal,
@@ -16,7 +16,7 @@
 		titreZoneTuiles,
 		type ArgsCritere,
 		type PartiePlacee
-	} from '$lib/data/questions';
+	} from '#lib/data/questions.ts';
 	import LigneCritere from './LigneCritere.svelte';
 
 	interface Props {

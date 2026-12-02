@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { auth } from '$lib/stores/auth.svelte';
-	import AdminBanner from '$lib/components/admin/AdminBanner.svelte';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import AdminBanner from '#lib/components/admin/AdminBanner.svelte';
 
 	let { children } = $props();
 	let authorized = $state(false);

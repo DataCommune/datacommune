@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { auth } from '$lib/stores/auth.svelte';
+	import { page } from '$app/state';
+	import { auth } from '#lib/stores/auth.svelte.ts';
 	import { onMount } from 'svelte';
-	import SiteHeader from '$lib/components/SiteHeader.svelte';
-	import SiteFooter from '$lib/components/SiteFooter.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
+	import SiteFooter from '#lib/components/SiteFooter.svelte';
 
 	// The connected space wears the same header and footer as the public site (D-50); this layout adds
 	// only the auth guard of the (app) route group.
@@ -14,7 +14,7 @@
 		await auth.init();
 		if (!auth.isAuthenticated) {
 			// Preserve where the visitor was heading so /login can return them there.
-			const dest = $page.url.pathname + $page.url.search;
+			const dest = page.url.pathname + page.url.search;
 			goto('/login?redirect=' + encodeURIComponent(dest));
 		}
 	});

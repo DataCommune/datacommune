@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { AdminApiKeyRow } from '$lib/api/admin-api-keys';
-	import { focusTrap } from '$lib/actions/focusTrap';
+	import type { AdminApiKeyRow } from '#lib/api/admin-api-keys.ts';
+	import { focusTrap } from '#lib/actions/focusTrap.ts';
 
 	interface Props {
 		keyRow: AdminApiKeyRow;

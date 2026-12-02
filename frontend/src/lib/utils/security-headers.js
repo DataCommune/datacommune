@@ -21,7 +21,7 @@ export const SECURITY_HEADERS = {
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
 	'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
 	// Fallback CSP for the answers SvelteKit does not render (prerendered pages and assets served by
-	// sirv, endpoints): the page CSP of svelte.config.js wins wherever SvelteKit sets it (the hook and
+	// sirv, endpoints): the page CSP of kit.config.js wins wherever SvelteKit sets it (the hook and
 	// server.js only fill a missing header). No script-src or default-src here: on a prerendered
 	// page it adds to the <meta> CSP, and would block the hashes that one allows.
 	'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"

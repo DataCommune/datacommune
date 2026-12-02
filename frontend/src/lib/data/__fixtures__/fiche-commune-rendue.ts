@@ -3,17 +3,15 @@
 // are spread over the categories of the address fiche: a theme is read in the block of the categories.
 import { fireEvent, render } from '@testing-library/svelte';
 import { vi } from 'vitest';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import { themesCommune } from '$lib/data/commune-grid';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import { themesCommune } from '#lib/data/commune-grid.ts';
 import Page from '../../../routes/(marketing)/commune/[code]/+page.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return {
-		navigating: writable(null),
-		page: writable({ url: new URL('https://site.invalid/commune/00000'), state: {} })
-	};
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/commune/00000'), state: {} });
+	return etat;
 });
 
 export function renderFicheCommune(synthese: CommuneSynthese, sources: SourceAttribution[] | null = null) {

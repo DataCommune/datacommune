@@ -1,6 +1,6 @@
-import type { DpeAttributionClient, DpeInventoryPage } from '$lib/api/dpe-inventory';
-import type { ResultatMultiResolution } from '$lib/api/resolve';
-import type { FicheGrid, FicheGridCell, FicheGridColumn, FicheGridConcept, FicheGridDetails, FicheGridRow } from '$lib/types/fiche-grid';
+import type { DpeAttributionClient, DpeInventoryPage } from '#lib/api/dpe-inventory.ts';
+import type { ResultatMultiResolution } from '#lib/api/resolve.ts';
+import type { FicheGrid, FicheGridCell, FicheGridColumn, FicheGridConcept, FicheGridDetails, FicheGridRow } from '#lib/types/fiche-grid.ts';
 import { formaterDistributionBatiment } from './dpe-attribution-view';
 import { deriveDpeInventoryView } from './dpe-inventory-view';
 

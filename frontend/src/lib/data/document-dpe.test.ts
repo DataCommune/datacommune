@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { DocumentDpePublic } from '$lib/api/documents-dpe';
-import type { ValeurLieu } from '$lib/api/adresses';
+import type { DocumentDpePublic } from '#lib/api/documents-dpe.ts';
+import type { ValeurLieu } from '#lib/api/adresses.ts';
 import {
 	LIGNE_COURTE_COUT,
 	LIGNE_COURTE_M2,

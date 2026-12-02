@@ -1,5 +1,5 @@
-import { IS_PREPRODUCTION } from '$lib/config';
-import { proxyPreproductionRequest } from '$lib/server/preproduction-api';
+import { IS_PREPRODUCTION } from '#lib/config.ts';
+import { proxyPreproductionRequest } from '#lib/server/preproduction-api.ts';
 import type { RequestHandler } from './$types';
 
 const handle: RequestHandler = ({ request, params, platform }) =>

@@ -23,9 +23,9 @@ import type {
 	CritereComparaison,
 	MotifNonCalcul,
 	SourceAttribution
-} from '$lib/api/commune';
+} from '#lib/api/commune.ts';
 import { displayUnit, formatField, getFieldContract } from './formatters';
-import type { DatasetHosting } from '$lib/api/admin';
+import type { DatasetHosting } from '#lib/api/admin.ts';
 import type {
 	CelluleComparaisonAdresse,
 	CleGroupeComparaisonAdresse,
@@ -35,7 +35,7 @@ import type {
 	LigneComparaisonAdresse,
 	MotifNonCalculAdresse,
 	ValeurLieu
-} from '$lib/api/adresses';
+} from '#lib/api/adresses.ts';
 import type {
 	CelluleComparaisonDocument,
 	CleGroupeComparaisonDocument,
@@ -43,7 +43,7 @@ import type {
 	ComparaisonDocuments,
 	LigneComparaisonDocument,
 	MotifNonCalculDocument
-} from '$lib/api/documents-dpe';
+} from '#lib/api/documents-dpe.ts';
 import { PHRASE_CONSERVATION_ADRESSE_DECLAREE, libelleEtat } from './etats-libelles';
 import { definitionPublique } from './explications';
 import { CATEGORIES_COMMUNE, categoriesCommune } from './commune-categories';

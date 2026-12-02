@@ -5,8 +5,8 @@
 // declared landmarks. Nothing here attributes the document to a dwelling, a sale or a commune.
 import { api } from './client';
 import { projeterAdresseDeclaree, projeterValeur, type AdresseDeclaree, type ValeurLieu } from './adresses';
-import type { OutOfCoverageReason } from '$lib/types/fiche';
-import { detailPanne, type DetailPanne } from '$lib/data/panne';
+import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
+import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
 
 /** Default ADEME number form (block E of 04-MESURE-DPE.md), the pattern of the API route. */
 export const NUMERO_DPE_RE = /^[0-9A-Z]{13}$/;

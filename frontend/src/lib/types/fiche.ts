@@ -6,7 +6,7 @@
  *
  * Phase 49 D-04 — DOCUMENTARY amendment (the union itself is untouched): the 4 variants no
  * longer encode an editorial opinion computed from in-house cut-offs, they encode a POSITION
- * relative to a PUBLISHED national referential (`$lib/data/referentiels.ts`):
+ * relative to a PUBLISHED national referential (`#lib/data/referentiels.ts`):
  *   good    → above / on the favourable side of the published reference
  *   neutral → close to the reference, inside its documented tolerance band (D-06)
  *   watch   → below / on the side the reference itself flags (e.g. passoire énergétique)
@@ -85,7 +85,7 @@ export interface KvRow {
  * reachable when `.state === 'value'`: an absent/error branch can never carry (or invent) a
  * value. `null`, zero and error are never interchangeable — a `measured_zero` field reports
  * `{ state: 'value', value: 0 }`, never collapsed into an absent branch. Consumed by
- * `$lib/data/formatters.ts` (`formatField`), the single formatting authority shared by
+ * `#lib/data/formatters.ts` (`formatField`), the single formatting authority shared by
  * `commune-fiche.ts` and `bien-fiche.ts` (D-05).
  */
 export type FieldValue =

@@ -316,6 +316,18 @@ Un seuil manqué ouvre un plan de fermeture d'écart (optimisation mesurée avan
 (D-16). La pointe à 5 fiches/s n'a pas de seuil : le harnais plafonne la fiche en fond à 2/s (appels sortants vers
 Géorisques et l'IGN).
 
+## Décisions de phase 4.11
+
+- **D-145 — Cloudflare garde le site, en tunnel gratuit, sur le serveur acheté (D11 de la carte nationale)**
+  (Ianis, 2026-11-15 : « Oui, tunnel gratuit (Recommandé) », option A de la note du 2026-11-13, suivi interne) :
+  la bascule de fin novembre ne change ni le tunnel `cloudflared`, ni la protection de la recette par Cloudflare
+  Access, ni le calcul des quotas par IP (`CF-Connecting-IP`). Aucun port n'est ouvert vers l'extérieur. Une
+  **règle de cache au bord** est ajoutée pour les seules réponses de la carte dont l'adresse porte la génération et
+  qui partent `immutable` (valeurs et contours de la carte nationale) ; elle ne couvre jamais une route à quota, à
+  cookie ou en panne, ni le fond IGN relayé tant que D10 n'est pas tranchée. L'image `cloudflared` est à épingler
+  sur le serveur. Question rouverte après quatre à six semaines de trafic mesuré si la confidentialité devient le
+  premier argument.
+
 ## Décisions de phase 4.12
 
 - **D-143 — Serveur MCP pour les agents** (Ianis, 2026-11-15) : le report du 2026-09-26 (« canal pour agents, à
@@ -362,7 +374,7 @@ Géorisques et l'IGN).
   - **Huitième outil, 2026-11-29 (phase 4.14, à relire par Ianis avant l'ouverture de `/mcp`)** :
     `rechercher_communes` (D-144) rejoue `/v1/communes/recherche` avec des critères structurés ; il ne lit pas de
     phrase. Ses valeurs sont des `Mesure` aux cinq états ; les communes exclues sont comptées par critère, état et
-    motif, jamais listées.
+    motif, jamais listées. Il prend aussi un rayon (`code_insee`, 1 à 50 km) depuis le 2026-11-29 ([VI-4]).
 
 ## Décisions de phase 4.14
 
@@ -373,7 +385,7 @@ Géorisques et l'IGN).
     dix-neuf indicateurs de `v_commune_synthese` (`app/recherche/criteres.py`) ; opérateurs d'une liste fermée,
     valeurs numériques dans la plage plausible de `fiche-fields`, classes d'un vocabulaire fermé. Toute autre
     entrée est un 422 qui nomme le paramètre ; aucune chaîne libre n'atteint le SQL. L'URL de la page porte les
-    critères (`f=`, `dep=`, `region=`, `tri=`), jamais la phrase.
+    critères (`f=`, `dep=`, `region=`, `rayon=`, `tri=`), jamais la phrase.
   - **Deux routes, une pure** : `GET /v1/communes/recherche/analyse?q=` lit une phrase par des règles et un
     lexique (aucun modèle, aucune donnée publiée lue, seulement les noms du référentiel `geo_communes`) et rend les
     critères, ce qui n'est pas compris avec sa raison, des propositions jamais appliquées et les homonymes à
@@ -386,13 +398,45 @@ Géorisques et l'IGN).
     Une panne est un 503 avec `Retry-After`, jamais une liste vide (R-2).
   - **Mieux vaut « Non compris » qu'une lecture fausse** : sur le corpus du cadrage (60 requêtes) et son témoin
     (15), aucun critère appliqué n'est faux ; un nombre suivi de chiffres ou d'une unité n'est jamais un
-    département ; une distance autour d'une commune, non servie, est dite « non comprise », jamais ignorée.
+    département ; un temps de trajet est dit « non compris », jamais ignoré.
+  - **Rayon autour d'une commune** (Ianis, 2026-11-29, [VI-4] : « Oui, borné à 50 km ») : `rayon=<code>.<km>`,
+    de 1 à 50 km entiers, garde les communes dont le point intérieur (`ST_PointOnSurface` de `geo_communes`,
+    le point d'étiquette de la carte nationale) est à moins de *km* de celui de la commune nommée, en distance
+    géodésique ; combiné aux départements, régions et critères par intersection. « À moins de N km de X » est lu
+    tel quel ; « près de X » vaut 20 km, dit « par défaut » ; un nom porté par plusieurs communes demande un
+    choix et n'applique rien. Un index GiST d'expression sur `geo_communes` (migration 119) plutôt qu'une vue
+    de points : rien de changé dans la chaîne communale, Paris, Lyon et Marseille entières comprises.
   - **Coût borné** : une requête lit le périmètre une fois (budget de 2 s), six critères au plus, 100 lignes
-    par page au plus ; plafonds par IP existants ; aucun index nouveau.
-  - **Hypothèses en attente d'Ianis** : forme A+C (phrase, pastilles, « Ajouter un critère »), page `/recherche`,
-    valeurs par défaut dites (prix sans type = toutes ventes, loyer sans type = appartement) — [VI-1] à [VI-3],
-    prises selon les recommandations du cadrage pour la recette. Non décidés et non livrés : le rayon autour
-    d'une commune ([VI-4]) et le journal anonyme des mots non compris ([VI-5]).
+    par page au plus ; plafonds par IP existants ; un seul index nouveau, celui du rayon.
+  - **Validé par Ianis le 2026-11-29** : la forme A+C (phrase, pastilles, « Ajouter un critère ») et la page
+    `/recherche` (« Oui, on garde », [VI-1] et [VI-2]) ; le rayon ([VI-4]). Les valeurs par défaut dites (prix
+    sans type = toutes ventes, loyer sans type = appartement, « près de » = 20 km, [VI-3]) suivent la
+    recommandation du cadrage. Non décidé et non livré : le journal anonyme des mots non compris ([VI-5]).
+
+- **D-144 amendée — la phrase est lue par un modèle à sortie contrainte** (Ianis, 2026-12-01, « Oui,
+  valide »). Mesure qui l'a motivée : sur 126 phrases écrites à l'aveugle, l'analyseur à règles exécutait la
+  bonne recherche pour 51 % d'entre elles et appliquait un filtre faux pour 13 % (négations inversées, nombres
+  rattachés au mauvais indicateur) ; un modèle (Claude Haiku 5.5) contraint par un schéma fermé et validé par
+  la même liste blanche : 94 % et un seul filtre faux. Ce qui change, ce qui reste :
+  - **Le modèle ne fait que traduire.** Il rend un JSON d'un schéma fermé (clés de la liste blanche, opérateurs
+    fermés, nombres typés, noms de lieux et jamais de codes) ; le serveur valide chaque critère comme une entrée
+    de l'URL et résout les lieux par le référentiel ; la page montre la lecture en pastilles modifiables avant
+    tout résultat. Aucune valeur affichée ne vient du modèle ; la route qui exécute des critères et l'outil MCP
+    sont inchangés ; aucun texte n'atteint le SQL.
+  - **Les règles restent** pour les phrases qu'elles comprennent entièrement, et en secours automatique (panne,
+    délai, refus, budget atteint, instance sans clé). Une négation qu'elles ne savent pas lire est dite « non
+    comprise », jamais inversée.
+  - **Coût borné** : plafond mensuel chez le fournisseur, disjoncteur journalier côté serveur, quota par adresse
+    IP propre à la lecture par le modèle. La phrase n'est ni gardée ni journalisée ; seuls des compteurs sans
+    contenu le sont. Le modèle est désactivé par défaut : une instance qui reprend le code sans clé lit les
+    phrases par les règles.
+  - **Le tiers est dit** sur la page (une ligne sous le champ, un paragraphe de confidentialité). Fournisseur et
+    texte de la mention : retenus par défaut le 2026-12-01, à confirmer par Ianis avant la mise en ligne.
+  - **Plafond** (Ianis, 2026-12-02) : 100 $ par mois sur la clé unique, qui sert aussi aux outils de
+    développement ; le disjoncteur du site reste à 1 $ par jour (30 $ par mois au pire), pour que le site ne
+    prenne jamais à lui seul le budget du développement.
+  - **Présentation des critères** (Ianis, même jour) : les essentiels d'abord (où, prix d'achat, loyer,
+    énergie), les dix-neuf critères par thèmes à un geste, unités dans les champs.
 
 ## Choix techniques de phase 1
 

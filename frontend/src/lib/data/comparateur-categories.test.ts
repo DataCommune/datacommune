@@ -4,7 +4,7 @@
 // « Repères » then the three categories of the commune fiche, each row where the fiche puts it. Nothing else
 // moves: the same criteria are displayed, with the same cells.
 import { describe, expect, it } from 'vitest';
-import type { ReponseApiComparaison } from '$lib/api/commune';
+import type { ReponseApiComparaison } from '#lib/api/commune.ts';
 import { categoriesCommune } from './commune-categories';
 import { themesCommune } from './commune-grid';
 import { composeComparaison } from './commune-comparison';

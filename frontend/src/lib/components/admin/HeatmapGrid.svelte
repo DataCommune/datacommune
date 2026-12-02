@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { HeatmapDay } from '$lib/api/admin-overview';
+	import type { HeatmapDay } from '#lib/api/admin-overview.ts';
 
 	interface Props {
 		days: HeatmapDay[];

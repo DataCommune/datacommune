@@ -4,7 +4,7 @@
 // a table has an entry left out. The words of the badges and of the scales are not written here again: the
 // legend reads them from `LIBELLE_STATUT` and `NIVEAUX`.
 
-import type { Pictogramme } from '$lib/components/ds/RepereEchelle.svelte';
+import type { Pictogramme } from '#lib/components/ds/RepereEchelle.svelte';
 import { LIBELLE_STATUT, type CleStatut, type Statut } from './adresse-rapport';
 import { NIVEAUX, niveauDe, type DefinitionNiveau, type NiveauServi } from './echelles';
 

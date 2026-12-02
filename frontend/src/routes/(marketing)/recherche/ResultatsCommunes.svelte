@@ -4,15 +4,15 @@
 	// range and value is the API's (D-51); an excluded commune is counted in its fold, never listed with 0.
 	// An empty answer says why: the extreme value of the scope (`plage`), the communes out of coverage,
 	// the excluded ones; never a bare « aucune commune ».
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
 	import AjoutComparaison from '../communes/AjoutComparaison.svelte';
-	import type { CommuneTrouvee, EtatAbsence, ResultatRecherche, ValeurServie } from '$lib/api/recherche';
-	import { periodeDesPrix } from '$lib/data/annuaire-communes';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { LIBELLES_ETATS, LIBELLES_MOTIFS } from '$lib/data/etats-libelles';
-	import { sansParametre, versPage } from '$lib/data/recherche-criteres';
-	import { nombreFr } from '$lib/utils/nombre-fr';
+	import type { CommuneTrouvee, EtatAbsence, ResultatRecherche, ValeurServie } from '#lib/api/recherche.ts';
+	import { periodeDesPrix } from '#lib/data/annuaire-communes.ts';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { LIBELLES_ETATS, LIBELLES_MOTIFS } from '#lib/data/etats-libelles.ts';
+	import { sansParametre, versPage } from '#lib/data/recherche-criteres.ts';
+	import { nombreFr } from '#lib/utils/nombre-fr.ts';
 
 	interface Props {
 		resultat: ResultatRecherche;

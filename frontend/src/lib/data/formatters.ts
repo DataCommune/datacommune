@@ -6,7 +6,7 @@
 // kvNumber/kvText/kvGap helpers (T-43-07: a mapper field without a registered field_id fails
 // loud instead of silently formatting an unverified value).
 
-import type { KvRow, FieldValue } from '$lib/types/fiche';
+import type { KvRow, FieldValue } from '#lib/types/fiche.ts';
 import registryJson from './fiche-fields.v1.json';
 import { LIBELLES_ECARTS_HISTORIQUES } from './etats-libelles';
 

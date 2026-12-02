@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese } from '$lib/api/commune';
-import { COMMUNE_DPE_15 } from '$lib/data/__fixtures__/commune-indicateurs-dpe-15';
-import { communeKpis } from '$lib/data/commune-kpi';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import { COMMUNE_DPE_15 } from '#lib/data/__fixtures__/commune-indicateurs-dpe-15.ts';
+import { communeKpis } from '#lib/data/commune-kpi.ts';
 import { DESCRIPTION_MAX, deNom, descriptionCommune, premiereQuiTient } from './descriptions';
 
 // Spaces normalised for reading: the figures carry the non-breaking spaces of the formatters.

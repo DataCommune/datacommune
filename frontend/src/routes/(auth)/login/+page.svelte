@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { login, getMe } from '$lib/api/auth';
-	import { ApiError } from '$lib/api/client';
-	import { auth } from '$lib/stores/auth.svelte';
-	import { safeRedirect } from '$lib/utils/safe-redirect';
+	import { page } from '$app/state';
+	import { login, getMe } from '#lib/api/auth.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import { safeRedirect } from '#lib/utils/safe-redirect.ts';
 
 	let email = $state('');
 	let password = $state('');
@@ -21,7 +21,7 @@
 			const user = await getMe();
 			auth.setUser(user);
 			// Return to the guarded destination if it is a safe internal path.
-			goto(safeRedirect($page.url.searchParams.get('redirect')));
+			goto(safeRedirect(page.url.searchParams.get('redirect')));
 		} catch (err) {
 			if (err instanceof ApiError) {
 				error = err.status === 401

@@ -22,7 +22,7 @@ import {
 	sansCommune,
 	sansDesignation
 } from './commune-comparison-selection';
-import { MAX_COMPARAISON } from '$lib/stores/comparison-selection.svelte';
+import { MAX_COMPARAISON } from '#lib/stores/comparison-selection.svelte.ts';
 
 const lire = (query: string) => lireSelection(new URLSearchParams(query));
 

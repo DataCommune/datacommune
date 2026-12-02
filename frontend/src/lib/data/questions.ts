@@ -7,11 +7,11 @@
 // headlines, its counts come from the served lists restricted to the category. The front splits and counts
 // nothing by itself (D-08, D-33).
 
-import type { ResumeServi, ThemeRapport } from '$lib/api/rapport';
-import { LIBELLE_STATUT, repliSansValeur } from '$lib/data/adresse-rapport';
-import { perimetreSecteur, zoneDe } from '$lib/data/echelles';
-import { nombreFr } from '$lib/utils/nombre-fr';
-import { typographieFr } from '$lib/utils/typographie';
+import type { ResumeServi, ThemeRapport } from '#lib/api/rapport.ts';
+import { LIBELLE_STATUT, repliSansValeur } from '#lib/data/adresse-rapport.ts';
+import { perimetreSecteur, zoneDe } from '#lib/data/echelles.ts';
+import { nombreFr } from '#lib/utils/nombre-fr.ts';
+import { typographieFr } from '#lib/utils/typographie.ts';
 
 const NBSP = String.fromCharCode(0xa0); // no-break space
 

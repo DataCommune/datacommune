@@ -4,7 +4,7 @@
 // this file checks where they go, not what they say.
 import { render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { ADRESSE_SIGNALEMENT, LIBELLES } from '$lib/signalement/libelles';
+import { ADRESSE_SIGNALEMENT, LIBELLES } from '#lib/signalement/libelles.ts';
 
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy() {} }) }));
 

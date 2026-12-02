@@ -1,4 +1,4 @@
-import type { CommuneSynthese, TendancePrix, TendancePrixType } from '$lib/api/commune';
+import type { CommuneSynthese, TendancePrix, TendancePrixType } from '#lib/api/commune.ts';
 import { COMMUNE_85047_CHALLANS } from './commune-85';
 
 // Synthetic blocks of the yearly price series (`tendance_prix`), in the shape /v1/commune serves:

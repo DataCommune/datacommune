@@ -366,9 +366,14 @@ jobs:
           tests/integration/test_dvf_ordre_source.py
           tests/integration/test_validator_dvf.py
           tests/integration/test_carte_densite_tuiles.py
+          tests/integration/test_carte_mesure.py
           tests/integration/test_carte_parcelles_contract.py
           tests/integration/test_carte_fond_territoire.py
           tests/integration/test_carte_ventes_contract.py
+          tests/integration/test_carte_nationale_contract.py
+          tests/integration/test_cog_passage_pipeline.py
+          tests/integration/test_carte_rattachements_contract.py
+          tests/integration/test_cog_passage_downgrade.py
           ';
           if ($env:GITHUB_REPOSITORY -eq 'DataCommune/datacommune') {
           $paths = @($paths -notmatch '/test_migration_100_rollback\.py$');

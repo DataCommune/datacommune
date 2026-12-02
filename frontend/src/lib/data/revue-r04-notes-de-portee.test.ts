@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
 import { categoriesCommune } from './commune-categories';
 import { themesCommune, themesPourExport } from './commune-grid';
 import exportRochefourchat from './__fixtures__/revue-commune-26274.json';

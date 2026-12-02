@@ -8,7 +8,7 @@ import { render } from 'svelte/server';
 // The test setup resolves `svelte` to its browser build; a server render needs the server build.
 // @ts-expect-error the server entry of svelte has no declaration file of its own
 vi.mock('svelte', () => import('../../../../node_modules/svelte/src/index-server.js'));
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy() {} }) }));
 
 import Page from './+page.svelte';

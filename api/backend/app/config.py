@@ -1,9 +1,10 @@
+import logging
 import os
 import tempfile
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -237,6 +238,28 @@ class Settings(BaseSettings):
     # one answer of the sales route, never the parcels of a tile, which is
     # served whole (no setting caps it, ``tests/test_carte_parcelles.py``).
     carte_groupe_geometries_max: int = 1000
+    # National map (04.11-02, ``app/carte/nationale.py``): its routes skip the
+    # navigation ceiling like every ``/v1/carte/`` route, so each one has its
+    # own per-minute bucket of one visitor. The pointer is read once per page
+    # and per filter change: 120 is the figure of the plan, not a measure.
+    carte_nationale_generation_rate_limit_per_ip: int = 120
+    # A file of values is one per period and per generation, kept by the
+    # browser: 60 a minute is the figure of the plan, not a measure.
+    carte_nationale_valeurs_rate_limit_per_ip: int = 60
+    # The pointer changes with a publication: public for one minute, so a new
+    # generation shows within the minute. Figure of the plan.
+    carte_nationale_pointeur_cache_secondes: int = 60
+    # Contours of the national map (04.11-03, ``app/carte/contours.py``): a
+    # view is a dozen tiles and each move or zoom asks for more, as on the
+    # parcels: 600 a minute, the figure of the plan, not a measure.
+    carte_nationale_contours_rate_limit_per_ip: int = 600
+    # The paths of the image (several MB) are read by the server of the site
+    # once per version: 10 a minute, the figure of the plan.
+    carte_nationale_contours_metropole_rate_limit_per_ip: int = 10
+    # Served tiles of the current version kept in memory, bounded in bytes
+    # (64 MiB, the figure of the plan): the heaviest tile measured by plan
+    # 04.11-01 is 304 480 bytes of geometry.
+    carte_nationale_contours_cache_octets: int = 64 * 1024 * 1024
     # Public anonymous key (dc_anon_ prefix, no owner) shared by every visitor
     # of the site: its allowance is counted per visitor IP, never per key, so
     # one visitor cannot exhaust the site for everyone. Per minute: 120 keeps
@@ -322,6 +345,21 @@ class Settings(BaseSettings):
     stripe_price_enterprise_monthly: str = ""  # Stripe Price ID for Enterprise monthly
     stripe_price_enterprise_annual: str = ""  # Stripe Price ID for Enterprise annual
 
+    # -- Reading of a search sentence by a language model (plans 04.14-08/09) --
+    # Off by default: the rules analyser reads every sentence. Not to be turned on
+    # before plan 04.14-11 (mention under the field, privacy paragraph) and Ianis's
+    # confirmation. One key for every use for now (Ianis, 2026-12-02); a key of the
+    # site alone later only changes its value.
+    recherche_modele_actif: bool = False
+    recherche_modele: str = "claude-haiku-5-5"
+    recherche_modele_cle: SecretStr = SecretStr("")
+    # Measured on 2026-12-02 over 327 calls: p99 2.4 s, maximum 3.1 s.
+    recherche_modele_delai_s: float = 4.0
+    # Per process (state in memory): the daily budget of the site divided by the
+    # number of API processes; the hard bound is the provider's monthly cap.
+    recherche_modele_budget_jour_usd: float = 1.0
+    recherche_modele_quota_ip_jour: int = 30
+
     # -- Scoring export --------------------------------------------------------
     scoring_export_max_rows: int = 5000  # max rows per CSV export
 
@@ -330,6 +368,22 @@ class Settings(BaseSettings):
 
 _promote_file_secrets(frozenset(name.upper() for name in Settings.model_fields))
 settings = Settings()
+
+
+def modele_sans_cle(reglages: Settings) -> bool:
+    """Warn when the model reading is on without a key: the rules read then."""
+    if reglages.recherche_modele_actif and not (
+        reglages.recherche_modele_cle.get_secret_value()
+    ):
+        logging.getLogger(__name__).warning(
+            "RECHERCHE_MODELE_ACTIF is true but RECHERCHE_MODELE_CLE is empty: "
+            "sentences are read by the rules"
+        )
+        return True
+    return False
+
+
+modele_sans_cle(settings)
 
 # Fail-fast: reject insecure defaults in production
 if not settings.debug:

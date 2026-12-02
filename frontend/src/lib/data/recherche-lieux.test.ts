@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { CommuneSearchResult } from '$lib/api/communes';
+import type { CommuneSearchResult } from '#lib/api/communes.ts';
 import type {
 	CorrespondanceNumeroRecherche,
 	HebergementBanRecherche,
 	ResultatRechercheAdresse
-} from '$lib/api/adresses';
+} from '#lib/api/adresses.ts';
 import {
 	prefixesProches,
 	variantesOrthographe,

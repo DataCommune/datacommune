@@ -5,25 +5,26 @@
 // what it knows of the value.
 import { render } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EntreeVolet, ValeurServie } from '$lib/data/commune-kpi';
+import type { EntreeVolet, ValeurServie } from '#lib/data/commune-kpi.ts';
 
 const etat = vi.hoisted(() => ({ actif: false }));
-vi.mock('$lib/signalement/reglage', () => ({
+vi.mock('#lib/signalement/reglage.ts', () => ({
 	get SIGNALEMENT() {
 		return etat.actif;
 	}
 }));
-vi.mock('$lib/config', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/config')>()),
+vi.mock('#lib/config.ts', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/config.ts')>()),
 	DEPLOYMENT_SHA: '81d3926f'
 }));
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return { page: readable({ route: { id: null }, data: {}, url: new URL('http://localhost/') }) };
+vi.mock('$app/state', async () => {
+	const etat = await import('../../tests/app-state.svelte.ts');
+	etat.definirPage({ route: { id: null }, data: {}, url: new URL('http://localhost/') });
+	return etat;
 });
 
-import SiteFooter from '$lib/components/SiteFooter.svelte';
-import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
+import SiteFooter from '#lib/components/SiteFooter.svelte';
+import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
 
 const ENTREES: EntreeVolet[] = [
 	{ terme: 'Définition', valeur: 'Médiane communale du prix au mètre carré des maisons.' },

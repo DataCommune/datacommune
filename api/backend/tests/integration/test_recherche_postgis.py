@@ -19,6 +19,13 @@ Communes (house sales at one price per m², 100 m² each):
 - 75056 Paris and 75101 (an arrondissement, not in ``geo_communes``, 6
   sales at 900 €/m², summed into Paris by the view): only Paris is listed;
 - 85001 Eta: 6 sales at 1 800 €/m².
+
+These communes stand far from Gironde (5° E, 47° N). For the radius (plan
+04.14-03), four real communes of Gironde at their real place (a small square
+around the centre of the town): Bordeaux, Mérignac at 5.3 km, Libourne at 28.0
+km, Lesparre-Médoc at 59.3 km (geodesic distances between those centres).
+In degrees, Libourne is 0.35 and Lesparre-Médoc 0.59 away: a distance read in
+degrees instead of metres would take all of them in any radius.
 """
 
 from collections.abc import AsyncIterator
@@ -56,6 +63,13 @@ COMMUNES = (
     ("85001", "Eta", "85", 4000, 6, 1800),
 )
 # Synthesis rows the referential does not list: never served by the search.
+# (code, nom, lon, lat, population) of the radius fixture.
+GIRONDE = (
+    ("33063", "Bordeaux", -0.5792, 44.8378, 261804),
+    ("33281", "Mérignac", -0.6460, 44.8386, 75286),
+    ("33243", "Libourne", -0.2416, 44.9152, 25217),
+    ("33240", "Lesparre-Médoc", -0.9375, 45.3075, 5806),
+)
 HORS_REFERENTIEL = (("44999", "44", 700, 6, 1000), ("75101", "75", 16000, 6, 900))
 ZONES = (("44001", "B1"), ("44002", "A"))
 
@@ -88,7 +102,7 @@ def base(isolated_pg_dsn):
             conn.execute(
                 "INSERT INTO geo_communes (code, nom, departement_code, "
                 "population, geometry) VALUES (%s, %s, %s, %s, "
-                "ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(0, 45), 4326), 0.01)))",
+                "ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(5, 47), 4326), 0.01)))",
                 (code, nom, dep, population),
             )
             conn.execute(
@@ -105,13 +119,27 @@ def base(isolated_pg_dsn):
                 (code, dep, population),
             )
             _sales(conn, code, count, price)
+        for code, nom, lon, lat, population in GIRONDE:
+            conn.execute(
+                "INSERT INTO geo_communes (code, nom, departement_code, "
+                "population, geometry) VALUES (%s, %s, '33', %s, "
+                "ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(%s, %s), 4326), 0.005)))",
+                (code, nom, population, lon, lat),
+            )
+            conn.execute(
+                "INSERT INTO demographie (code_insee, nom_commune, "
+                "code_departement, annee, population) VALUES (%s, %s, '33', 2022, %s)",
+                (code, nom, population),
+            )
         for code, zone in ZONES:
             conn.execute(
                 "INSERT INTO zonage_abc (code_insee, code_departement, zone) "
                 "VALUES (%s, '44', %s)",
                 (code, zone),
             )
-    install_scope_at(isolated_pg_dsn, sorted(HOSTABLE_KEYS), ("44", "57", "75", "85"))
+    install_scope_at(
+        isolated_pg_dsn, sorted(HOSTABLE_KEYS), ("33", "44", "57", "75", "85")
+    )
     with psycopg.connect(isolated_pg_dsn, autocommit=True) as conn:
         for view in COMMUNE_INTERMEDIATES.values():
             conn.execute(f"REFRESH MATERIALIZED VIEW {view}")
@@ -223,7 +251,7 @@ async def test_arrondissements_and_rows_outside_the_referential_are_never_listed
     assert paris["perimetre"]["communes"] == 1
     assert "75101" not in _codes(tout)
     assert "44999" not in _codes(tout)
-    assert tout["perimetre"]["communes"] == len(COMMUNES)
+    assert tout["perimetre"]["communes"] == len(COMMUNES) + len(GIRONDE)
 
 
 async def test_every_listed_value_is_the_value_of_the_fiche(client):
@@ -314,3 +342,138 @@ async def test_an_outage_is_a_503_with_retry_after_never_an_empty_list(base, cli
     assert response.status_code == 503, response.text
     assert response.headers["retry-after"] == "30"
     assert "total" not in response.text
+
+
+# --- Radius around a commune (plan 04.14-03, [VI-4]) -------------------------
+
+
+@pytest.mark.parametrize(
+    ("km", "attendues"),
+    [
+        (5, ["33063"]),
+        (6, ["33063", "33281"]),
+        (20, ["33063", "33281"]),
+        (30, ["33063", "33243", "33281"]),
+        (50, ["33063", "33243", "33281"]),
+    ],
+)
+async def test_a_radius_keeps_the_communes_within_its_geodesic_distance(
+    client, km, attendues
+):
+    donnees = await _recherche(client, f"rayon=33063.{km}&par_page=100")
+
+    assert sorted(_codes(donnees)) == attendues
+    assert donnees["perimetre"]["communes"] == len(attendues)
+    assert donnees["perimetre"]["rayon"] == {
+        "code_insee": "33063",
+        "nom": "Bordeaux",
+        "departement": "33",
+        "km": km,
+    }
+    assert donnees["requete"] == f"rayon=33063.{km}&par_page=100"
+    _additionne(donnees)
+
+
+async def test_a_radius_meets_the_departements_and_the_criteria(client):
+    dans_33 = await _recherche(client, "rayon=33063.30&dep=33&f=population.gt.30000")
+    hors_33 = await _recherche(client, "rayon=33063.30&dep=44")
+
+    assert sorted(_codes(dans_33)) == ["33063", "33281"]
+    assert dans_33["perimetre"]["communes"] == 3
+    assert dans_33["ecartees"] == 1
+    assert (hors_33["resultats"], hors_33["perimetre"]["communes"]) == ([], 0)
+
+
+@pytest.mark.parametrize(
+    ("query", "motif"),
+    [
+        ("rayon=99999.20", "rayon : "),
+        ("rayon=33063.51", "rayon : "),
+        ("rayon=33063.0", "rayon : "),
+    ],
+)
+async def test_a_radius_outside_its_bounds_or_the_referential_is_a_422(
+    client, query, motif
+):
+    response = await client.get(f"/v1/communes/recherche?{query}")
+
+    assert response.status_code == 422, response.text
+    assert response.json()["detail"].startswith(motif)
+
+
+# --- Catalogue of the criteria and benchmarks (plan 04.14-10) -----------------
+
+
+@pytest.fixture
+def reperes_frais():
+    from app.recherche import repere
+
+    repere._CACHE.clear()
+    yield
+    repere._CACHE.clear()
+
+
+async def _catalogue(client: httpx.AsyncClient) -> dict:
+    response = await client.get("/v1/communes/recherche/indicateurs")
+    assert response.status_code == 200, response.text
+    donnees = response.json()["donnees"]
+    return {i["cle"]: i for i in donnees["indicateurs"]} | {"_": donnees}
+
+
+async def test_the_benchmark_is_the_median_the_search_lists(client, reperes_frais):
+    import statistics
+
+    catalogue = await _catalogue(client)
+    listees = await _recherche(client, "tri=prix_maison.asc&par_page=100")
+    valeurs = [r["valeurs"]["prix_maison"]["valeur"] for r in listees["resultats"]]
+
+    repere = catalogue["prix_maison"]["repere"]
+    assert valeurs and repere["communes_servies"] == len(valeurs) == listees["total"]
+    assert repere["mediane"] == pytest.approx(statistics.median(valeurs))
+    assert repere["communes"] == listees["perimetre"]["communes"]
+    # 44001 B1 and 44002 A: a class has a count, never a median.
+    assert catalogue["zone_abc"]["repere"]["communes_servies"] == 2
+    assert catalogue["zone_abc"]["repere"]["mediane"] is None
+    # No fibre value in the base: no benchmark, never a zero.
+    assert catalogue["fibre"]["repere"] is None
+    assert catalogue["_"]["reperes_disponibles"] is True
+
+
+async def test_a_source_hosted_nowhere_has_no_benchmark(client, reperes_frais):
+    from app.scope.dependencies import get_instance_scope
+    from app.scope.model import InstanceScope
+
+    application = client._transport.app  # type: ignore[attr-defined]
+    application.dependency_overrides[get_instance_scope] = lambda: InstanceScope(
+        datasets=frozenset(HOSTABLE_KEYS) - {"dvf"},
+        departements=("33", "44", "57", "75", "85"),
+    )
+    try:
+        catalogue = await _catalogue(client)
+    finally:
+        application.dependency_overrides.pop(get_instance_scope)
+
+    for cle in ("prix_maison", "prix_appartement", "prix_m2", "ventes"):
+        assert catalogue[cle]["repere"] is None, cle
+    assert catalogue["population"]["repere"]["communes_servies"] > 0
+
+
+async def test_an_outage_keeps_the_catalogue_without_benchmarks(
+    base, client, reperes_frais
+):
+    with psycopg.connect(base, autocommit=True) as conn:
+        conn.execute(
+            "ALTER MATERIALIZED VIEW v_commune_synthese RENAME TO v_commune_synthese_x"
+        )
+    try:
+        catalogue = await _catalogue(client)
+    finally:
+        with psycopg.connect(base, autocommit=True) as conn:
+            conn.execute(
+                "ALTER MATERIALIZED VIEW v_commune_synthese_x "
+                "RENAME TO v_commune_synthese"
+            )
+
+    assert catalogue["_"]["reperes_disponibles"] is False
+    assert len(catalogue["_"]["indicateurs"]) == 19
+    assert all(i["repere"] is None for i in catalogue["_"]["indicateurs"])

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AdminEtlPipelineRow } from '$lib/api/admin-etl';
+	import type { AdminEtlPipelineRow } from '#lib/api/admin-etl.ts';
 
 	interface Props {
 		rows: AdminEtlPipelineRow[];

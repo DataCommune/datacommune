@@ -28,7 +28,7 @@ import type {
 	NombreOuAbsence,
 	SourceAttribution,
 	StatistiquesFenetreDvf
-} from '$lib/api/commune';
+} from '#lib/api/commune.ts';
 import { INDICATOR_SUMMARY_ORDER, mapCommuneToGrid, type CommuneGridModel } from './commune-grid';
 import { etatDeColonne, type ColonnePlate } from './etats-colonnes';
 import { definitionPublique, sourcesCommuneParDataset } from './explications';

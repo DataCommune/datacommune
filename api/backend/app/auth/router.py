@@ -69,6 +69,7 @@ from app.common.exceptions import ErreurApiError
 from app.config import settings
 from app.database import async_session, get_db
 from app.middleware import _get_client_ip
+from app.quota_refusal import AUTH_EMAIL, QuotaRefusal
 from app.rate_limit import _check_rate, limite_authentification
 
 logger = logging.getLogger(__name__)
@@ -217,10 +218,13 @@ async def register(
     # everyone behind it. Bombing a third party's inbox is not possible from this
     # route anyway — registering only mails the address being registered.
     client_ip = _get_client_ip(request)
-    allowed, _, _ = _check_rate(f"register:ip:{client_ip}", 5, window_seconds=60)
+    allowed, _, reset = _check_rate(f"register:ip:{client_ip}", 5, window_seconds=60)
     if not allowed:
         raise ErreurApiError(
-            429, "Trop de demandes", "Reessayez dans quelques minutes."
+            429,
+            "Trop de demandes",
+            "Reessayez dans quelques minutes.",
+            quota=QuotaRefusal(AUTH_EMAIL, 5, 60, reset),
         )
 
     reg_email = body.email
@@ -314,10 +318,13 @@ async def resend_verification(
     # Per-route IP rate limit (same pattern as /auth/quick-key): this route
     # can trigger outbound email, so cap it well below the global IP ceiling.
     client_ip = _get_client_ip(request)
-    allowed, _, _ = _check_rate(f"resendverif:ip:{client_ip}", 5)
+    allowed, _, reset = _check_rate(f"resendverif:ip:{client_ip}", 5)
     if not allowed:
         raise ErreurApiError(
-            429, "Trop de demandes", "Reessayez dans quelques minutes."
+            429,
+            "Trop de demandes",
+            "Reessayez dans quelques minutes.",
+            quota=QuotaRefusal(AUTH_EMAIL, 5, 60, reset),
         )
 
     user = await get_user_by_email(db, email)
@@ -466,10 +473,13 @@ async def forgot_password(
     # legitimately requests five password resets in an hour, so the tighter window
     # costs no real user anything.
     client_ip = _get_client_ip(request)
-    allowed, _, _ = _check_rate(f"forgotpw:ip:{client_ip}", 5, window_seconds=3600)
+    allowed, _, reset = _check_rate(f"forgotpw:ip:{client_ip}", 5, window_seconds=3600)
     if not allowed:
         raise ErreurApiError(
-            429, "Trop de demandes", "Reessayez dans quelques minutes."
+            429,
+            "Trop de demandes",
+            "Reessayez dans quelques minutes.",
+            quota=QuotaRefusal(AUTH_EMAIL, 5, 3600, reset),
         )
 
     fp_email = body.email
@@ -673,10 +683,13 @@ async def quick_key(
 
     # Rate limit: 5 requests per hour per IP
     client_ip = _get_client_ip(request)
-    allowed, _, _ = _check_rate(f"quickkey:ip:{client_ip}", 5)
+    allowed, _, reset = _check_rate(f"quickkey:ip:{client_ip}", 5)
     if not allowed:
         raise ErreurApiError(
-            429, "Trop de demandes", "Reessayez dans quelques minutes."
+            429,
+            "Trop de demandes",
+            "Reessayez dans quelques minutes.",
+            quota=QuotaRefusal(AUTH_EMAIL, 5, 60, reset),
         )
 
     # Per-email cooldown (in-memory, best-effort)

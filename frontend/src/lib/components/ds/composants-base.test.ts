@@ -6,9 +6,9 @@
 import { createRawSnippet } from 'svelte';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import type { ThemeRapport } from '$lib/api/rapport';
-import { LIBELLE_STATUT, statutDe } from '$lib/data/adresse-rapport';
-import SourceButton from '$lib/components/fiche/SourceButton.svelte';
+import type { ThemeRapport } from '#lib/api/rapport.ts';
+import { LIBELLE_STATUT, statutDe } from '#lib/data/adresse-rapport.ts';
+import SourceButton from '#lib/components/fiche/SourceButton.svelte';
 import BadgeEtat from './BadgeEtat.svelte';
 import FilAriane from './FilAriane.svelte';
 import ListeLiens from './ListeLiens.svelte';

@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import DatasetDetail from '$lib/components/DatasetDetail.svelte';
-import type { DatasetPublic } from '$lib/api/datasets';
+import DatasetDetail from '#lib/components/DatasetDetail.svelte';
+import type { DatasetPublic } from '#lib/api/datasets.ts';
 import datasetsApi from './__fixtures__/datasets-api.json';
 
 const PERMIS = (datasetsApi.donnees as DatasetPublic[]).find((jeu) => jeu.nom === 'permis')!;

@@ -1,0 +1,2648 @@
+{
+ "description": "Bench of the sentence search /recherche: 126 sentences written blind on 2026-12-01 (batches aveugle-1 and aveugle-2), each with its acceptable readings in the canonical form of the executed query string, and the indicators the sentence names without a value (vague). Scored by tests/test_recherche_banc.py; written by the search cadrage of phase 04.14 (maintainer's private bench, copied here as the reference).",
+ "phrases": [
+  {
+   "id": 1,
+   "source": "aveugle-1",
+   "cat": "A",
+   "q": "prix m2 maison a Lille",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=59350"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 2,
+   "source": "aveugle-1",
+   "cat": "A",
+   "q": "loyer appart Toulouse",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=31555"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 3,
+   "source": "aveugle-1",
+   "cat": "A",
+   "q": "zone abc Annecy",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=74010"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 4,
+   "source": "aveugle-1",
+   "cat": "A",
+   "q": "prix m2 tous logements Montpellier",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=34172"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 5,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "maison moins de 2000 le m2 dans le 34 et au moins 10000 habitants",
+   "lectures": [
+    {
+     "canon": [
+      "dep=34",
+      "population>=10000",
+      "prix_maison<2000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 6,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "appart loue moins de 12 e le m2 en zone B1 ou B2 pres de Nantes",
+   "lectures": [
+    {
+     "canon": [
+      "loyer_appartement<12",
+      "rayon=44109:20",
+      "zone_abc=B1,B2"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 7,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "communes avec beaucoup de ventes, prix du m2 appart sous 3000, pop > 20k",
+   "lectures": [
+    {
+     "canon": [
+      "population>20000",
+      "prix_appartement<3000",
+      "tri=ventes:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "population>20000",
+      "prix_appartement<3000"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "ventes"
+   ]
+  },
+  {
+   "id": 8,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "revenu median sup a 25000 et taux de pauvrete bas, dans les Yvelines",
+   "lectures": [
+    {
+     "canon": [
+      "dep=78",
+      "revenu_median>25000",
+      "tri=pauvrete:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=78",
+      "revenu_median>25000"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "pauvrete"
+   ]
+  },
+  {
+   "id": 9,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "zone C, densite faible, fibre bien installee, en Bourgogne",
+   "lectures": [
+    {
+     "canon": [
+      "dep=21,58,71,89",
+      "tri=densite:asc",
+      "zone_abc=C"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=21,58,71,89",
+      "zone_abc=C"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "densite",
+    "fibre"
+   ]
+  },
+  {
+   "id": 10,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "ou acheter une maison pas chere en Normandie avec peu de taxe fonciere",
+   "lectures": [
+    {
+     "canon": [
+      "region=28",
+      "tri=prix_maison:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "taxe_fonciere"
+   ]
+  },
+  {
+   "id": 11,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "appart a louer en Auvergne-Rhone-Alpes, loyer bas, plus de 50 ventes par an",
+   "lectures": [
+    {
+     "canon": [
+      "region=84",
+      "tri=loyer_appartement:asc",
+      "ventes>50"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "region=84",
+      "ventes>50"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "loyer_appartement"
+   ]
+  },
+  {
+   "id": 12,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "villes ou le taux de vacance est fort et la taxe d'habitation basse, Creuse",
+   "lectures": [
+    {
+     "canon": [
+      "dep=23",
+      "tri=vacance:desc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=23",
+      "tri=taxe_residence_secondaire:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=23"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "vacance",
+    "taxe_residence_secondaire"
+   ]
+  },
+  {
+   "id": 13,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "je cherche un coin avec peu de passoires thermiques et des maisons a moins de 1800 le m2",
+   "lectures": [
+    {
+     "canon": [
+      "prix_maison<1800",
+      "tri=passoires:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "prix_maison<1800"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "passoires"
+   ]
+  },
+  {
+   "id": 14,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "commune en Occitanie avec DPE median B ou C et population entre 5000 et 15000",
+   "lectures": [
+    {
+     "canon": [
+      "dpe_median=B,C",
+      "population=5000..15000",
+      "region=76"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 15,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "Bretagne: appart moins de 3000 le m2, zone B2, revenu median correct",
+   "lectures": [
+    {
+     "canon": [
+      "prix_appartement<3000",
+      "region=53",
+      "zone_abc=B2"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "revenu_median"
+   ]
+  },
+  {
+   "id": 16,
+   "source": "aveugle-1",
+   "cat": "B",
+   "q": "dans les Hauts-de-France, communes avec fibre a 100% et loyer appart sous 10 euros",
+   "lectures": [
+    {
+     "canon": [
+      "fibre>=100",
+      "loyer_appartement<10",
+      "region=32"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 17,
+   "source": "aveugle-1",
+   "cat": "C",
+   "q": "apart loer toulouz pa cher",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=31555"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "rayon=31555:20",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "fiche=31555",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 18,
+   "source": "aveugle-1",
+   "cat": "C",
+   "q": "comunes avec fibr dans le 69",
+   "lectures": [
+    {
+     "canon": [
+      "dep=69"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=69",
+      "tri=fibre:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "fibre"
+   ]
+  },
+  {
+   "id": 19,
+   "source": "aveugle-1",
+   "cat": "C",
+   "q": "vacence logemnt Creuse",
+   "lectures": [
+    {
+     "canon": [
+      "dep=23",
+      "tri=vacance:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=23"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "vacance"
+   ]
+  },
+  {
+   "id": 20,
+   "source": "aveugle-1",
+   "cat": "C",
+   "q": "passoire thermik Brest",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=29019"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 21,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "ou y a le plus de logements vides dans le Cantal",
+   "lectures": [
+    {
+     "canon": [
+      "dep=15",
+      "tri=vacance:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 22,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "gros village pas cher a acheter, pas trop de batiments mal isoles, Lot",
+   "lectures": [
+    {
+     "canon": [
+      "dep=46",
+      "tri=prix_m2:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "population",
+    "passoires"
+   ]
+  },
+  {
+   "id": 23,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "combien ca coute le metre carre d'une baraque dans le Gers",
+   "lectures": [
+    {
+     "canon": [
+      "dep=32",
+      "tri=prix_maison:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=32",
+      "tri=prix_maison:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=32"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "prix_maison"
+   ]
+  },
+  {
+   "id": 24,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "les coins ou les gens gagnent le plus d'argent par tete, Hauts-de-Seine",
+   "lectures": [
+    {
+     "canon": [
+      "dep=92",
+      "tri=revenu_median:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 25,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "loyer au metre pour les petits logements, Lorraine",
+   "lectures": [
+    {
+     "canon": [
+      "dep=54,55,57,88"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=54,55,57,88",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=54,55,57,88",
+      "tri=loyer_appartement:desc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "loyer_appartement"
+   ]
+  },
+  {
+   "id": 26,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "taux d'imposition du bati dans la Somme",
+   "lectures": [
+    {
+     "canon": [
+      "dep=80"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=80",
+      "tri=taxe_fonciere:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=80",
+      "tri=taxe_fonciere:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "taxe_fonciere"
+   ]
+  },
+  {
+   "id": 27,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "ville ou les gens sont le plus pauvres, Seine-Saint-Denis",
+   "lectures": [
+    {
+     "canon": [
+      "dep=93",
+      "tri=pauvrete:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=93",
+      "tri=revenu_median:asc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 28,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "les endroits ou presque tout le monde est raccorde en tres haut debit, Correze",
+   "lectures": [
+    {
+     "canon": [
+      "dep=19",
+      "tri=fibre:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=19"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=19",
+      "fibre>=90"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=19",
+      "fibre>=95"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=19",
+      "fibre>90"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=19",
+      "fibre>95"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 29,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "combien de biens se sont echanges l'an passe a Vitre",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=35360"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 30,
+   "source": "aveugle-1",
+   "cat": "D",
+   "q": "part des vieilles batisses energivores, Pas-de-Calais",
+   "lectures": [
+    {
+     "canon": [
+      "dep=62",
+      "tri=passoires:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=62"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "passoires"
+   ]
+  },
+  {
+   "id": 31,
+   "source": "aveugle-1",
+   "cat": "E",
+   "q": "pas de passoires dans le Nord, maisons moins de 2500 le m2",
+   "lectures": [
+    {
+     "canon": [
+      "dep=59",
+      "passoires<=0",
+      "prix_maison<2500"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 32,
+   "source": "aveugle-1",
+   "cat": "E",
+   "q": "communes du Gard hors zone C",
+   "lectures": [
+    {
+     "canon": [
+      "dep=30",
+      "zone_abc=Abis,A,B1,B2"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 33,
+   "source": "aveugle-1",
+   "cat": "E",
+   "q": "tout sauf la zone A dans le 33, pas trop cher",
+   "lectures": [
+    {
+     "canon": [
+      "dep=33",
+      "tri=prix_m2:asc",
+      "zone_abc=Abis,B1,B2,C"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=33",
+      "tri=prix_m2:asc",
+      "zone_abc=B1,B2,C"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 34,
+   "source": "aveugle-1",
+   "cat": "E",
+   "q": "villes qui ne soient pas en zone tendue, Bretagne",
+   "lectures": [
+    {
+     "canon": [
+      "region=53"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 35,
+   "source": "aveugle-1",
+   "cat": "E",
+   "q": "sans taxe d'ordures menageres au-dessus de 10%, Pays de la Loire",
+   "lectures": [
+    {
+     "canon": [
+      "region=52",
+      "teom<=10"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "region=52",
+      "teom<10"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 36,
+   "source": "aveugle-1",
+   "cat": "E",
+   "q": "pas plus de 5000 habitants, mais revenu sup a 22000, Haute-Savoie",
+   "lectures": [
+    {
+     "canon": [
+      "dep=74",
+      "population<=5000",
+      "revenu_median>22000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 37,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "appart pas loin de Bordeaux, dans un rayon de 20 km",
+   "lectures": [
+    {
+     "canon": [
+      "rayon=33063:20"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 38,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "villages a 30 min de Lyon en voiture, prix du m2 maison",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    },
+    {
+     "canon": [
+      "tri=prix_maison:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "tri=prix_maison:desc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=69"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "prix_maison"
+   ]
+  },
+  {
+   "id": 39,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "autour de Metz, 15 km, loyer appart",
+   "lectures": [
+    {
+     "canon": [
+      "rayon=57463:15"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "rayon=57463:15",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "rayon=57463:15",
+      "tri=loyer_appartement:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "loyer_appartement"
+   ]
+  },
+  {
+   "id": 40,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "a moins de 50 km de Clermont-Ferrand, densite basse",
+   "lectures": [
+    {
+     "canon": [
+      "rayon=63113:50",
+      "tri=densite:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "rayon=63113:50"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "densite"
+   ]
+  },
+  {
+   "id": 41,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "les communes a cote de Strasbourg jusqu'a 10 km",
+   "lectures": [
+    {
+     "canon": [
+      "rayon=67482:10"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 42,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "pas trop loin de Nice (max 40 km), taux de pauvrete",
+   "lectures": [
+    {
+     "canon": [
+      "rayon=06088:40"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "rayon=06088:40",
+      "tri=pauvrete:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "rayon=06088:40",
+      "tri=pauvrete:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "pauvrete"
+   ]
+  },
+  {
+   "id": 43,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "dans un rayon de 25km de Tours, tous logements prix m2",
+   "lectures": [
+    {
+     "canon": [
+      "rayon=37261:25"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "rayon=37261:25",
+      "tri=prix_m2:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "rayon=37261:25",
+      "tri=prix_m2:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "prix_m2"
+   ]
+  },
+  {
+   "id": 44,
+   "source": "aveugle-1",
+   "cat": "F",
+   "q": "autour de Dijon jusqu'a une demi-heure de route, ventes sur 12 mois",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    },
+    {
+     "canon": [
+      "tri=ventes:desc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=21"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "rayon=21231:20"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "rayon=21231:20",
+      "tri=ventes:desc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "ventes"
+   ]
+  },
+  {
+   "id": 45,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "departement 29 prix m2 maison",
+   "lectures": [
+    {
+     "canon": [
+      "dep=29"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=29",
+      "tri=prix_maison:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=29",
+      "tri=prix_maison:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "prix_maison"
+   ]
+  },
+  {
+   "id": 46,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "region Grand Est, communes ou le revenu est superieur a 20000",
+   "lectures": [
+    {
+     "canon": [
+      "region=44",
+      "revenu_median>20000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 47,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "l'ancienne Picardie, loyers appart",
+   "lectures": [
+    {
+     "canon": [
+      "dep=02,60,80"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=02,60,80",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=02,60,80",
+      "tri=loyer_appartement:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "loyer_appartement"
+   ]
+  },
+  {
+   "id": 48,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "Guadeloupe, comparer loyer au m2",
+   "lectures": [
+    {
+     "canon": [
+      "dep=971"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=971",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=971",
+      "tri=loyer_appartement:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "loyer_appartement"
+   ]
+  },
+  {
+   "id": 49,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "Reunion (974) densite et population",
+   "lectures": [
+    {
+     "canon": [
+      "dep=974"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=974",
+      "tri=densite:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=974",
+      "tri=densite:asc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 50,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "les deux Savoie, zone ABC et taxe fonciere",
+   "lectures": [
+    {
+     "canon": [
+      "dep=73,74"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=73,74",
+      "tri=taxe_fonciere:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=73,74",
+      "tri=taxe_fonciere:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "taxe_fonciere"
+   ]
+  },
+  {
+   "id": 51,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "Languedoc et Roussillon, fibre et passoires",
+   "lectures": [
+    {
+     "canon": [
+      "dep=11,30,34,48,66"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=11,30,34,48,66",
+      "tri=fibre:desc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=11,30,34,48,66",
+      "tri=passoires:desc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=11,30,34,48,66",
+      "tri=passoires:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "fibre",
+    "passoires"
+   ]
+  },
+  {
+   "id": 52,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "Martinique, revenu median des communes",
+   "lectures": [
+    {
+     "canon": [
+      "dep=972"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=972",
+      "tri=revenu_median:desc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=972",
+      "tri=revenu_median:asc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "revenu_median"
+   ]
+  },
+  {
+   "id": 53,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "dep 14 et 50, prix m2 appart",
+   "lectures": [
+    {
+     "canon": [
+      "dep=14,50"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=14,50",
+      "tri=prix_appartement:asc"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=14,50",
+      "tri=prix_appartement:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": [
+    "prix_appartement"
+   ]
+  },
+  {
+   "id": 54,
+   "source": "aveugle-1",
+   "cat": "G",
+   "q": "Auvergne et Limousin, communes avec le plus de logements vacants",
+   "lectures": [
+    {
+     "canon": [
+      "dep=03,15,19,23,43,63,87",
+      "tri=vacance:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 55,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "maison au bord de la mer dans le Var pas chere",
+   "lectures": [
+    {
+     "canon": [
+      "dep=83",
+      "tri=prix_maison:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 56,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "villes avec bonnes ecoles et peu de crimes, Rhone",
+   "lectures": [
+    {
+     "canon": [
+      "dep=69"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 57,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "prix total d'une maison de 120 m2 avec 4 chambres a Angers",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=49007"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 58,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "quartiers avec metro a moins de 5 min, Lyon, prix m2",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=69123"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 59,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "combien de soleil par an a Perpignan",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    },
+    {
+     "canon": [
+      "fiche=66136"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 60,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "evolution des prix sur 5 ans a Bayonne",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    },
+    {
+     "canon": [
+      "fiche=64102"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 61,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "maisons avec jardin et garage pas cher, Charente",
+   "lectures": [
+    {
+     "canon": [
+      "dep=16",
+      "tri=prix_maison:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 62,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "nombre de pieces moyen des appart a Limoges et prix",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=87085"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 63,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "communes avec beaucoup de commerces de proximite, Meurthe",
+   "lectures": [
+    {
+     "canon": [
+      "dep=54"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 64,
+   "source": "aveugle-1",
+   "cat": "H",
+   "q": "securite et taux de cambriolage a Nimes, puis prix m2",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=30189"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 65,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "saint denis prix m2 appart",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=?saint denis"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 66,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "les villes pas cheres",
+   "lectures": [
+    {
+     "canon": [
+      "tri=prix_m2:asc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 67,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "grandes villes",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "population"
+   ]
+  },
+  {
+   "id": 68,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "Sainte-Marie loyer",
+   "lectures": [
+    {
+     "canon": [
+      "fiche=?sainte marie"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 69,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "les coins de montagne, prix 3000",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    },
+    {
+     "canon": [
+      "prix_m2<=3000"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "prix_m2<3000"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 70,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "les villes autour de 3000, Bretagne",
+   "lectures": [
+    {
+     "canon": [
+      "region=53"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 71,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "le pont maison",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    },
+    {
+     "canon": [
+      "fiche=21495"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 72,
+   "source": "aveugle-1",
+   "cat": "I",
+   "q": "grosses maisons pas trop cheres",
+   "lectures": [
+    {
+     "canon": [
+      "tri=prix_maison:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 73,
+   "source": "aveugle-1",
+   "cat": "J",
+   "q": "Bonjour, je cherche a acheter une maison pour ma famille, budget serre, commune calme avec bons revenus et peu de passoires, en Occitanie ou Nouvelle-Aquitaine",
+   "lectures": [
+    {
+     "canon": [
+      "region=75",
+      "region=76",
+      "tri=prix_maison:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "region=75",
+      "region=76"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "revenu_median",
+    "passoires"
+   ]
+  },
+  {
+   "id": 74,
+   "source": "aveugle-1",
+   "cat": "J",
+   "q": "Bonjour, je suis journaliste, je prepare un papier sur les loyers qui flambent : liste des villes de plus de 30000 hab avec loyer au m2 le plus haut en Occitanie",
+   "lectures": [
+    {
+     "canon": [
+      "population>30000",
+      "region=76",
+      "tri=loyer_appartement:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 75,
+   "source": "aveugle-1",
+   "cat": "J",
+   "q": "Bonjour, je suis elu d'une petite commune du Cantal, je voudrais voir comment on se situe face aux communes voisines sur la taxe fonciere et les logements vacants",
+   "lectures": [
+    {
+     "canon": [
+      "dep=15"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=15",
+      "tri=taxe_fonciere:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=15",
+      "tri=taxe_fonciere:desc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=15",
+      "tri=vacance:desc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=15",
+      "tri=vacance:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "taxe_fonciere",
+    "vacance"
+   ]
+  },
+  {
+   "id": 76,
+   "source": "aveugle-1",
+   "cat": "J",
+   "q": "Bonjour, je suis etudiante en urbanisme a Grenoble et je fais un memoire sur l'acces au logement, je cherche des communes de l'Isere avec loyers moderes et revenu median moyen",
+   "lectures": [
+    {
+     "canon": [
+      "dep=38"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=38",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "loyer_appartement",
+    "revenu_median"
+   ]
+  },
+  {
+   "id": 77,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "communes du 974 ou le prix median au m2 des maisons est sous 2000 euros",
+   "lectures": [
+    {
+     "canon": [
+      "dep=974",
+      "prix_maison<2000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 78,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "villes de la somme avec un prix des apparts inferieur a 1200e/m2",
+   "lectures": [
+    {
+     "canon": [
+      "dep=80",
+      "prix_appartement<1200"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 79,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "communes de bretagne avec plus de 20% de logements vacants",
+   "lectures": [
+    {
+     "canon": [
+      "region=53",
+      "vacance>20"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 80,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "commune en occitanie ou le loyer d'annonce est moins de 10 euros le m2",
+   "lectures": [
+    {
+     "canon": [
+      "loyer_appartement<10",
+      "region=76"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 81,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "dans les hauts de seine, communes ou les maisons depassent 6000 le m²",
+   "lectures": [
+    {
+     "canon": [
+      "dep=92",
+      "prix_maison>6000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 82,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "communes du 13 avec taux de pauvrete superieur a 25 %",
+   "lectures": [
+    {
+     "canon": [
+      "dep=13",
+      "pauvrete>25"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 83,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "region grand est : communes ou la fibre couvre 95% des immeubles",
+   "lectures": [
+    {
+     "canon": [
+      "fibre>=95",
+      "region=44"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "fibre>95",
+      "region=44"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 84,
+   "source": "aveugle-2",
+   "cat": "K",
+   "q": "le rhone, communes avec plus de 300 ventes sur 12 mois",
+   "lectures": [
+    {
+     "canon": [
+      "dep=69",
+      "ventes>300"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 85,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "communes de normandie de plus de 3000 habitants, prix au m2 moins de 2500 et taxe fonciere sous 30%",
+   "lectures": [
+    {
+     "canon": [
+      "population>3000",
+      "prix_m2<2500",
+      "region=28",
+      "taxe_fonciere<30"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 86,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "villes du 33 avec au moins 25% de DPE F ou G, revenu median au dessus de 22000 et zone B1",
+   "lectures": [
+    {
+     "canon": [
+      "dep=33",
+      "passoires>=25",
+      "revenu_median>22000",
+      "zone_abc=B1"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 87,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "communes des pyrenees atlantiques, loyer appart sous 13 euros/m2, moins de 5% de vacance, densite > 100",
+   "lectures": [
+    {
+     "canon": [
+      "densite>100",
+      "dep=64",
+      "loyer_appartement<13",
+      "vacance<5"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 88,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "dans le 59, communes avec revenu median > 20 000 €, pauvrete < 15 % et prix maisons inferieur a 2500",
+   "lectures": [
+    {
+     "canon": [
+      "dep=59",
+      "pauvrete<15",
+      "prix_maison<2500",
+      "revenu_median>20000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 89,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "hauts-de-france : communes de 5 000 à 20 000 habitants, taxe d'habitation sur secondaires > 20 %, zone C",
+   "lectures": [
+    {
+     "canon": [
+      "population=5000..20000",
+      "region=32",
+      "taxe_residence_secondaire>20",
+      "zone_abc=C"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 90,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "communes de guadeloupe avec population > 2000, taux de pauvreté au-dessus de 40 % et fibre sous 50 %",
+   "lectures": [
+    {
+     "canon": [
+      "dep=971",
+      "fibre<50",
+      "pauvrete>40",
+      "population>2000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 91,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "gironde : plus de 100 ventes, prix appart entre 3000 et 4500, construction mediane apres 1990",
+   "lectures": [
+    {
+     "canon": [
+      "annee_construction>1990",
+      "dep=33",
+      "prix_appartement=3000..4500",
+      "ventes>100"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 92,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "auvergne rhone alpes, communes ou taxe ordures menageres depasse 10%, zone A ou B1, plus de 1000 habitants",
+   "lectures": [
+    {
+     "canon": [
+      "population>1000",
+      "region=84",
+      "teom>10",
+      "zone_abc=A,B1"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 93,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "martinique : communes avec vacance > 10 %, DPE median E ou pire et loyer maisons < 12 euros",
+   "lectures": [
+    {
+     "canon": [
+      "dep=972",
+      "dpe_median>=E",
+      "loyer_maison<12",
+      "vacance>10"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 94,
+   "source": "aveugle-2",
+   "cat": "L",
+   "q": "communes de paca avec prix tous logements entre 2000 et 3000 €/m², au moins 2 000 habitants, part de F/G sous 5 %",
+   "lectures": [
+    {
+     "canon": [
+      "passoires<5",
+      "population>=2000",
+      "prix_m2=2000..3000",
+      "region=93"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 95,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "comunes du 22 ou les apartements coutent moins de 2000e le m2",
+   "lectures": [
+    {
+     "canon": [
+      "dep=22",
+      "prix_appartement<2000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 96,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "villes avec plus de 10 000 habitans et une fibbre à 100%",
+   "lectures": [
+    {
+     "canon": [
+      "fibre>=100",
+      "population>10000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 97,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "communes du var, loyé appart pas plus de 15e/m2",
+   "lectures": [
+    {
+     "canon": [
+      "dep=83",
+      "loyer_appartement<=15"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 98,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "maisons a moins de 1800 le metre carré en bourgogne frache-comté",
+   "lectures": [
+    {
+     "canon": [
+      "prix_maison<1800",
+      "region=27"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 99,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "communes de nouvelle aquitaine avec revenue median superieur a 21000 et tau de pauvrete inferieur a 12%",
+   "lectures": [
+    {
+     "canon": [
+      "pauvrete<12",
+      "region=75",
+      "revenu_median>21000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 100,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "communes de guyanne avec un taux de logements vacent au dessus de 8%",
+   "lectures": [
+    {
+     "canon": [
+      "dep=973",
+      "vacance>8"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 101,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "dep 44 : communes ou la part de DPE clasés F ou G depasse 30 %, avec plus de 2000 habitans",
+   "lectures": [
+    {
+     "canon": [
+      "dep=44",
+      "passoires>30",
+      "population>2000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 102,
+   "source": "aveugle-2",
+   "cat": "M",
+   "q": "lilles et sa region, comunes ou ca coute moins de 3000e/m2 pour les apparmments",
+   "lectures": [
+    {
+     "canon": [
+      "prix_appartement<3000",
+      "rayon=59350:20"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "dep=59",
+      "prix_appartement<3000"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "prix_appartement<3000",
+      "region=32"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 103,
+   "source": "aveugle-2",
+   "cat": "N",
+   "q": "communes du 83 pas plus de 3000 habitants mais au moins 40 ventes sur l'annee",
+   "lectures": [
+    {
+     "canon": [
+      "dep=83",
+      "population<=3000",
+      "ventes>=40"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 104,
+   "source": "aveugle-2",
+   "cat": "N",
+   "q": "communes de bretagne sauf celles de plus de 50 000 habitants, prix maison entre 2000 et 3000",
+   "lectures": [
+    {
+     "canon": [
+      "population<=50000",
+      "prix_maison=2000..3000",
+      "region=53"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "population<50000",
+      "prix_maison=2000..3000",
+      "region=53"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 105,
+   "source": "aveugle-2",
+   "cat": "N",
+   "q": "ni en zone A ni en zone B1, communes d'ile de france avec loyer inferieur a 15 €/m²",
+   "lectures": [
+    {
+     "canon": [
+      "loyer_appartement<15",
+      "region=11",
+      "zone_abc=Abis,B2,C"
+     ],
+     "signal": false
+    },
+    {
+     "canon": [
+      "loyer_appartement<15",
+      "region=11",
+      "zone_abc=B2,C"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 106,
+   "source": "aveugle-2",
+   "cat": "N",
+   "q": "hors de la region paris, communes avec pauvrete sous 10 % et revenu median au-dela de 24 000",
+   "lectures": [
+    {
+     "canon": [
+      "pauvrete<10",
+      "revenu_median>24000"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 107,
+   "source": "aveugle-2",
+   "cat": "N",
+   "q": "sans fibre a moins de 40 % mais avec plus de 5 000 habitants, dans le 47 ou le 24",
+   "lectures": [
+    {
+     "canon": [
+      "dep=24,47",
+      "fibre>=40",
+      "population>5000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 108,
+   "source": "aveugle-2",
+   "cat": "N",
+   "q": "communes du grand est ou la taxe fonciere n'atteint pas 20 % et la vacance reste au dessus de 6 %",
+   "lectures": [
+    {
+     "canon": [
+      "region=44",
+      "taxe_fonciere<20",
+      "vacance>6"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 109,
+   "source": "aveugle-2",
+   "cat": "O",
+   "q": "à moins de 25 km de Nantes, communes avec prix maisons sous 3500 €/m²",
+   "lectures": [
+    {
+     "canon": [
+      "prix_maison<3500",
+      "rayon=44109:25"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 110,
+   "source": "aveugle-2",
+   "cat": "O",
+   "q": "dans un rayon de 40 km autour de Toulouse, communes avec plus de 1500 habitants et DPE median classe C",
+   "lectures": [
+    {
+     "canon": [
+      "dpe_median=C",
+      "population>1500",
+      "rayon=31555:40"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 111,
+   "source": "aveugle-2",
+   "cat": "O",
+   "q": "autour de Lyon, dans les 30 km, villes ou les apparts valent moins de 4000 le m2",
+   "lectures": [
+    {
+     "canon": [
+      "prix_appartement<4000",
+      "rayon=69123:30"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 112,
+   "source": "aveugle-2",
+   "cat": "O",
+   "q": "près de Bordeaux, rayon 20km, communes avec taux de pauvreté inférieur à 8%",
+   "lectures": [
+    {
+     "canon": [
+      "pauvrete<8",
+      "rayon=33063:20"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 113,
+   "source": "aveugle-2",
+   "cat": "O",
+   "q": "communes à 50km de Rennes avec au moins 300 ventes sur 12 mois et loyer appart sous 11 euros",
+   "lectures": [
+    {
+     "canon": [
+      "loyer_appartement<11",
+      "rayon=35238:50",
+      "ventes>=300"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 114,
+   "source": "aveugle-2",
+   "cat": "O",
+   "q": "dans un rayon de 15 km de Fort-de-France, communes où la fibre dépasse 80 %",
+   "lectures": [
+    {
+     "canon": [
+      "fibre>80",
+      "rayon=97209:15"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 115,
+   "source": "aveugle-2",
+   "cat": "P",
+   "q": "les 10 communes les moins chères en m2 pour les maisons dans le 25",
+   "lectures": [
+    {
+     "canon": [
+      "dep=25",
+      "limite=10",
+      "tri=prix_maison:asc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 116,
+   "source": "aveugle-2",
+   "cat": "P",
+   "q": "classées par revenu médian décroissant, top 20 des communes du 92",
+   "lectures": [
+    {
+     "canon": [
+      "dep=92",
+      "limite=20",
+      "tri=revenu_median:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 117,
+   "source": "aveugle-2",
+   "cat": "P",
+   "q": "le plus de logements vacants : 15 communes avec le taux le plus haut en occitanie",
+   "lectures": [
+    {
+     "canon": [
+      "limite=15",
+      "region=76",
+      "tri=vacance:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 118,
+   "source": "aveugle-2",
+   "cat": "P",
+   "q": "les 5 villes les plus peuplées avec la taxe d'habitation la plus basse en corse",
+   "lectures": [
+    {
+     "canon": [
+      "limite=5",
+      "region=94",
+      "tri=taxe_residence_secondaire:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "limite=5",
+      "region=94"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 119,
+   "source": "aveugle-2",
+   "cat": "P",
+   "q": "communes du 91 triées par loyer au m2 croissant, 25 premières",
+   "lectures": [
+    {
+     "canon": [
+      "dep=91",
+      "limite=25",
+      "tri=loyer_appartement:asc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 120,
+   "source": "aveugle-2",
+   "cat": "P",
+   "q": "les 10 communes de mayotte avec le taux de pauvreté le plus élevé",
+   "lectures": [
+    {
+     "canon": [
+      "dep=976",
+      "limite=10",
+      "tri=pauvrete:desc"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 121,
+   "source": "aveugle-2",
+   "cat": "Q",
+   "q": "pas trop cher pour acheter une maison, communes du 42 a 2000 ou moins",
+   "lectures": [
+    {
+     "canon": [
+      "dep=42",
+      "prix_maison<=2000"
+     ],
+     "signal": false
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 122,
+   "source": "aveugle-2",
+   "cat": "Q",
+   "q": "bien équipé en fibre, petite ville dans le limousin",
+   "lectures": [
+    {
+     "canon": [
+      "dep=19,23,87"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=19,23,87",
+      "tri=fibre:desc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "fibre",
+    "population"
+   ]
+  },
+  {
+   "id": 123,
+   "source": "aveugle-2",
+   "cat": "Q",
+   "q": "des villes où y a peu de vacance et pas trop de pauvreté",
+   "lectures": [
+    {
+     "canon": [],
+     "signal": true
+    },
+    {
+     "canon": [
+      "tri=vacance:asc"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "tri=pauvrete:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "vacance",
+    "pauvrete"
+   ]
+  },
+  {
+   "id": 124,
+   "source": "aveugle-2",
+   "cat": "Q",
+   "q": "communes à 300 000 € max en pays de la loire",
+   "lectures": [
+    {
+     "canon": [
+      "region=52"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  },
+  {
+   "id": 125,
+   "source": "aveugle-2",
+   "cat": "Q",
+   "q": "petites communes bien desservies en fibre dans les vosges",
+   "lectures": [
+    {
+     "canon": [
+      "dep=88"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=88",
+      "tri=fibre:desc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": [
+    "population",
+    "fibre"
+   ]
+  },
+  {
+   "id": 126,
+   "source": "aveugle-2",
+   "cat": "Q",
+   "q": "coût de la vie bas, trois cents euros le m2 dans l'allier ou ça sent la campagne",
+   "lectures": [
+    {
+     "canon": [
+      "dep=03"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=03",
+      "prix_m2<=300"
+     ],
+     "signal": true
+    },
+    {
+     "canon": [
+      "dep=03",
+      "tri=prix_m2:asc"
+     ],
+     "signal": true
+    }
+   ],
+   "vague": []
+  }
+ ]
+}

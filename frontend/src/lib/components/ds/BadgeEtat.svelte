@@ -4,7 +4,7 @@
 	// words. The word carries the state; colour and border only second it. A neutral served state
 	// (`null`) renders nothing. A vigilance is filled in a row (address, building, parcel, radius up to
 	// 1 km) and outlined in a tile (sector or commune).
-	import type { statutDe } from '$lib/data/adresse-rapport';
+	import type { statutDe } from '#lib/data/adresse-rapport.ts';
 
 	interface Props {
 		statut: ReturnType<typeof statutDe>;

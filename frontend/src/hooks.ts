@@ -1,5 +1,5 @@
-import type { Reroute } from '@sveltejs/kit';
-import { ACCOUNTS_ENABLED, BILLING_ENABLED } from '$lib/config';
+import type { Reroute } from '@sveltejs/kit/hooks';
+import { ACCOUNTS_ENABLED, BILLING_ENABLED } from '#lib/config.ts';
 
 // Top-level segments of the (auth) and (app) route groups. With accounts switched off at build time
 // (VITE_ACCOUNTS_ENABLED=false) none of them may answer: the request is rerouted to a path no route

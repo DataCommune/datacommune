@@ -202,6 +202,13 @@ test('scanBuildOutput: rollup "(!)" marker is flagged', () => {
 	assert.ok(scanBuildOutput(out).includes('rollup-generic-warning'));
 });
 
+// 2026-12-01: on a terminal Vite colours its warnings (`\x1b[33m(!) …`); the marker must be seen
+// there too, not only in the plain output of CI or Docker.
+test('scanBuildOutput: a coloured "(!)" marker is flagged', () => {
+	const out = 'vite v8.4.0 building for production...\n\x1b[33m(!) Your Vite config uses features that are unsupported\x1b[39m\n';
+	assert.ok(scanBuildOutput(out).includes('rollup-generic-warning'));
+});
+
 test('scanBuildOutput: vite-plugin-svelte warning is flagged', () => {
 	const out = '[vite-plugin-svelte] warn: something unexpected in Foo.svelte';
 	assert.ok(scanBuildOutput(out).includes('vite-plugin-svelte-warning'));
@@ -2470,12 +2477,20 @@ const PROPRIETAIRES_048 = {
 		// The list of the parcels of the view (04.10-08).
 		'src/lib/components/adresse/carte/ParcelList.svelte'
 	],
+	// The map components common to the address fiche and the national map, drawn out of 04.10 (04.11-05).
+	'04.11-05': ['src/lib/components/carte/CarteCadre.svelte', 'src/lib/components/carte/ZoomControls.svelte'],
 	// The search of communes by criteria (phase 04.14), born after 04.8.
 	'04.14-04': [
 		'src/routes/(marketing)/recherche/+page.svelte',
-		'src/routes/(marketing)/recherche/Facettes.svelte',
 		'src/routes/(marketing)/recherche/Pastilles.svelte',
 		'src/routes/(marketing)/recherche/ResultatsCommunes.svelte'
+	],
+	// The criteria panel of variant A (plan 04.14-11), replacing « Ajouter un critère ».
+	'04.14-11': [
+		'src/routes/(marketing)/recherche/Affiner.svelte',
+		'src/routes/(marketing)/recherche/ChampCritere.svelte',
+		'src/routes/(marketing)/recherche/ChampOu.svelte',
+		'src/routes/(marketing)/recherche/TousLesCriteres.svelte'
 	]
 };
 

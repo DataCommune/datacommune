@@ -61,7 +61,9 @@ export const PORTEE_PUBLIQUE = [
 	'src/lib/components/fiche/',
 	'src/lib/components/adresse/',
 	'src/lib/components/compare/',
-	'src/lib/components/ds/'
+	'src/lib/components/ds/',
+	// 04.11-05: the map components common to the address fiche and the national map.
+	'src/lib/components/carte/'
 ];
 
 // Token source: defines the palette, so it is the one file the gate does not scan.

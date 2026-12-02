@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { DpeConsultedDocument } from '$lib/api/dpe-inventory';
+import type { DpeConsultedDocument } from '#lib/api/dpe-inventory.ts';
 import DpeDocument from './DpeDocument.svelte';
 
 function document(overrides: Partial<DpeConsultedDocument> = {}): DpeConsultedDocument {

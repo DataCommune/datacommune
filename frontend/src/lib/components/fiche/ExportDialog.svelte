@@ -9,10 +9,10 @@
 	// stays in the dialog (Tab wraps) and goes back to what had it on closing. The former `div` said
 	// `aria-modal` and did none of it.
 	import { untrack } from 'svelte';
-	import type { GroupeExport } from '$lib/data/commune-grid';
-	import { downloadCsv } from '$lib/utils/csv-download';
-	import IconFermer from '$lib/components/ds/icons/IconFermer.svelte';
-	import IconTelecharger from '$lib/components/ds/icons/IconTelecharger.svelte';
+	import type { GroupeExport } from '#lib/data/commune-grid.ts';
+	import { downloadCsv } from '#lib/utils/csv-download.ts';
+	import IconFermer from '#lib/components/ds/icons/IconFermer.svelte';
+	import IconTelecharger from '#lib/components/ds/icons/IconTelecharger.svelte';
 
 	interface Props {
 		open: boolean;

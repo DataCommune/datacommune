@@ -16,10 +16,10 @@ import { describe, expect, it, vi } from 'vitest';
 // The list of the declared documents (plan 04.5-05) navigates with `goto`; nothing navigates here.
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => undefined), invalidate: vi.fn(async () => undefined) }));
 
-import { getDocumentsDpe, getVentesAdresse, projeterComparaisonAdresses } from '$lib/api/adresses';
-import type { ComparaisonCommunes, CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import DpeDocumentList from '$lib/components/adresse/DpeDocumentList.svelte';
-import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
+import { getDocumentsDpe, getVentesAdresse, projeterComparaisonAdresses } from '#lib/api/adresses.ts';
+import type { ComparaisonCommunes, CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import DpeDocumentList from '#lib/components/adresse/DpeDocumentList.svelte';
+import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
 import { BADGE_ADRESSE_BRUTE } from './adresse-fiche';
 import { voletVentesAdresse } from './adresse-ventes';
 import { COMMUNE_THEMES, themesCommune } from './commune-grid';
@@ -62,7 +62,7 @@ import {
 	type EntreeInventaire,
 	type LigneLecture
 } from './lecture';
-import { projeterComparaisonDocuments, projeterDocument } from '$lib/api/documents-dpe';
+import { projeterComparaisonDocuments, projeterDocument } from '#lib/api/documents-dpe.ts';
 import { DOCUMENT_REEL, DOCUMENT_RETIRE } from '../../../tests/e2e/fixtures/dpe-documents';
 import {
 	composeComparaison,

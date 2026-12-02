@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 import { handle, internalApiFetch, outageResponse, relayDevApi, securityHeaders } from './hooks.server';
-import { API_URL } from '$lib/config';
+import { API_URL } from '#lib/config.ts';
 import {
 	DEFAULT_RETRY_AFTER_SECONDS,
 	MAX_RETRY_AFTER_SECONDS,
 	OUTAGE_RETRY_HEADER,
 	PAGE_STATE_HEADER
-} from '$lib/utils/etat-page';
-import { SECURITY_HEADERS } from '$lib/utils/security-headers.js';
+} from '#lib/utils/etat-page.ts';
+import { SECURITY_HEADERS } from '#lib/utils/security-headers.js';
 
 /** Minimal event: `securityHeaders` only forwards it to `resolve`. */
 const event = {} as RequestEvent;

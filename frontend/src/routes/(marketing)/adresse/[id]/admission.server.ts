@@ -3,9 +3,9 @@
 // page change of a list requests the page node alone (`x-sveltekit-invalidated=…01`), so a gate on the
 // layout only let the lists of any fiche be read without spending the allowance.
 import { error } from '@sveltejs/kit';
-import { BAN_ID_RE } from '$lib/api/adresses';
-import { TITRE_ADRESSE_INCONNUE } from '$lib/data/recherche-lieux';
-import { admettreFiche, type EvenementFiche } from '$lib/server/fiche-quota';
+import { BAN_ID_RE } from '#lib/api/adresses.ts';
+import { TITRE_ADRESSE_INCONNUE } from '#lib/data/recherche-lieux.ts';
+import { admettreFiche, type EvenementFiche } from '#lib/server/fiche-quota.ts';
 
 const DATE_REPRISE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
 

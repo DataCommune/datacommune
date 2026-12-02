@@ -205,6 +205,36 @@ test.describe('forme du site public', () => {
 		});
 	}
 
+	test('/recherche, tiroir « Tous les critères » ouvert : rien ne déborde, un seul rayon, aux cinq largeurs', async ({ page }) => {
+		const cible = PAGES_PUBLIQUES.find((page_) => page_.id === 'recherche-criteres')!;
+		const erreurs = collecterErreurs(page);
+		for (const largeur of LARGEURS) {
+			await ouvrir(page, cible, largeur);
+			const lien = page.getByRole('link', { name: /^Tous les critères/ });
+			await lien.click();
+			const tiroir = page.getByRole('dialog', { name: 'Tous les critères' });
+			await expect(tiroir).toBeVisible();
+			const mesure = await tiroir.evaluate((el) => {
+				const boite = el.getBoundingClientRect();
+				return { gauche: boite.left, droite: boite.right, fenetre: window.innerWidth, deborde: el.scrollWidth - el.clientWidth };
+			});
+			expect(mesure.droite, `${largeur} px`).toBeLessThanOrEqual(mesure.fenetre + 0.5);
+			expect(mesure.deborde, `${largeur} px`).toBeLessThanOrEqual(0);
+			// Full screen under 720 px.
+			if (largeur < 720) expect(mesure.gauche, `${largeur} px`).toBeLessThanOrEqual(0.5);
+			const { attendu, fautifs } = await rayonsDesControles(page);
+			expect(fautifs, `${largeur} px, rayon attendu ${attendu}`).toEqual([]);
+			for (const cible_ of await tiroir.locator('summary, button, input[type=text], select').all()) {
+				if (!(await cible_.isVisible())) continue;
+				expect((await cible_.boundingBox())?.height ?? 0, `${largeur} px`).toBeGreaterThanOrEqual(44);
+			}
+			await page.keyboard.press('Escape');
+			await expect(tiroir).toBeHidden();
+			await expect(lien).toBeFocused();
+		}
+		expect(erreurs).toEqual([]);
+	});
+
 	test('une page plus courte que la fenêtre : le pied touche le bas de la fenêtre, aux cinq largeurs', async ({ page }) => {
 		// The empty comparator of addresses is the short page measured (D6, 2026-11-10: the empty comparator of
 		// communes, measured here until then with 7 px to spare at 1440 x 900, now previews the shape of a result

@@ -2,8 +2,8 @@
 	// Generic rendering of a theme's details (04.7-03; v4 form, UI-SPEC v4 § 3.3, § 3.13): labelled
 	// values, lists, tables, groups and the DPE distribution, from `aplatirDetails`. A theme the front
 	// does not know renders here without any change; masked prices and nulls never reach this component.
-	import EchelleDpe, { type CaseDpe } from '$lib/components/ds/EchelleDpe.svelte';
-	import type { NoeudDetail } from '$lib/data/adresse-rapport';
+	import EchelleDpe, { type CaseDpe } from '#lib/components/ds/EchelleDpe.svelte';
+	import type { NoeudDetail } from '#lib/data/adresse-rapport.ts';
 	import DetailGenerique from './DetailGenerique.svelte';
 
 	interface Props {

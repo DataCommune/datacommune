@@ -7,11 +7,11 @@
 //   - a 404: the code is malformed (before any request) or the referential does not know it;
 //   - an outage: the figures did not answer (the whole route is a 503, nothing partial is shown).
 //     The load marks it for `hooks.server.ts`, which answers 503 with `Retry-After`, the page
-//     staying rendered (same mechanism as the commune fiche, `$lib/utils/etat-page`).
+//     staying rendered (same mechanism as the commune fiche, `#lib/utils/etat-page.ts`).
 // The departement list is read from `GET /v1/departements` only: no territory is written here.
 import { error } from '@sveltejs/kit';
-import { ApiError } from '$lib/api/client';
-import type { SourceAttribution } from '$lib/api/commune';
+import { ApiError } from '#lib/api/client.ts';
+import type { SourceAttribution } from '#lib/api/commune.ts';
 import {
 	getDepartementFiches,
 	getDepartementSynthese,
@@ -20,10 +20,10 @@ import {
 	type FicheDepartementRow,
 	type DepartementSynthese,
 	type ReponseDepartementSynthese
-} from '$lib/api/communes';
-import { DEPARTEMENTS } from '$lib/data/departements';
-import { detailPanne, type DetailPanne } from '$lib/data/panne';
-import { markOutage, type SetHeaders } from '$lib/utils/etat-page';
+} from '#lib/api/communes.ts';
+import { DEPARTEMENTS } from '#lib/data/departements.ts';
+import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
+import { markOutage, type SetHeaders } from '#lib/utils/etat-page.ts';
 
 type Fetch = typeof fetch;
 

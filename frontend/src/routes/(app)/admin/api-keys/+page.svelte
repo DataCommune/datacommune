@@ -7,10 +7,10 @@
 		type AdminApiKeyRow,
 		type AdminApiKeysList,
 		type ApiKeyFilters
-	} from '$lib/api/admin-api-keys';
-	import AdminApiKeysTable from '$lib/components/admin/AdminApiKeysTable.svelte';
-	import RevokeKeyModal from '$lib/components/admin/RevokeKeyModal.svelte';
-	import QuotaEditModal from '$lib/components/admin/QuotaEditModal.svelte';
+	} from '#lib/api/admin-api-keys.ts';
+	import AdminApiKeysTable from '#lib/components/admin/AdminApiKeysTable.svelte';
+	import RevokeKeyModal from '#lib/components/admin/RevokeKeyModal.svelte';
+	import QuotaEditModal from '#lib/components/admin/QuotaEditModal.svelte';
 
 	let filterEmail = $state('');
 	let filterRevoked = $state(false);

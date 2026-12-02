@@ -21,7 +21,7 @@
 // visitor's side. One instance serves the site (docker-compose.public.yml).
 import { lookup as dnsLookup, reverse as dnsReverse } from 'node:dns/promises';
 import type { Cookies } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { FICHE_QUOTA_WEEKLY } from '$app/env/private';
 
 export const QUOTA_COOKIE = 'dc_session';
 export const DEFAULT_WEEKLY_QUOTA = 100;
@@ -201,7 +201,7 @@ export function admettreFiche(event: EvenementFiche, fiche: string): Promise<Adm
 
 async function admettre(event: EvenementFiche, fiche: string): Promise<Admission> {
 	if (!compteur) {
-		const c = creerCompteurFiches({ limite: quotaHebdomadaire(env.FICHE_QUOTA_WEEKLY) });
+		const c = creerCompteurFiches({ limite: quotaHebdomadaire(FICHE_QUOTA_WEEKLY) });
 		// Without traffic no admission runs: the sweep keeps « gone 7 days after the first fiche »
 		// true to the minute. `unref` so the timer never keeps the process alive on its own.
 		setInterval(() => c.oublierExpirees(), SWEEP_MS).unref?.();

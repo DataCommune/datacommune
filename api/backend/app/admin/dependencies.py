@@ -7,6 +7,7 @@ from fastapi import Depends
 from app.auth.dependencies import get_current_user
 from app.auth.models import UserInfo
 from app.common.exceptions import ErreurApiError
+from app.quota_refusal import ADMIN_MINUTE, QuotaRefusal
 from app.rate_limit import _check_rate
 
 ADMIN_RATE_LIMIT_PER_MIN = 50
@@ -29,7 +30,10 @@ async def require_admin(
     )
     if not allowed:
         raise ErreurApiError(
-            429, "Limite de débit atteinte", f"Reessayez dans {reset}s."
+            429,
+            "Limite de débit atteinte",
+            f"Reessayez dans {reset}s.",
+            quota=QuotaRefusal(ADMIN_MINUTE, ADMIN_RATE_LIMIT_PER_MIN, 60, reset),
         )
     return current_user
 

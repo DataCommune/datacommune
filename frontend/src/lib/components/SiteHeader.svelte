@@ -37,11 +37,11 @@
 	// documents), the communes before any modification; one counter, the width of the header kept.
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import RechercheEnTete, { ID_RECHERCHE_EN_TETE } from '$lib/components/RechercheEnTete.svelte';
-	import { ACCOUNTS_ENABLED, BILLING_ENABLED } from '$lib/config';
-	import { auth } from '$lib/stores/auth.svelte';
-	import { derniereNature, selectionDerniereNature } from '$lib/stores/comparison-selection.svelte';
+	import { page } from '$app/state';
+	import RechercheEnTete, { ID_RECHERCHE_EN_TETE } from '#lib/components/RechercheEnTete.svelte';
+	import { ACCOUNTS_ENABLED, BILLING_ENABLED } from '#lib/config.ts';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import { derniereNature, selectionDerniereNature } from '#lib/stores/comparison-selection.svelte.ts';
 
 	type MainLink = { href: string; label: string; prefixes: string[] };
 
@@ -94,7 +94,7 @@
 
 	/** Pages that carry their own search field: the header one would double it. */
 	const PAGES_AVEC_RECHERCHE = ['/', '/communes'];
-	const avecRecherche = $derived(recherche && !PAGES_AVEC_RECHERCHE.includes($page.url.pathname));
+	const avecRecherche = $derived(recherche && !PAGES_AVEC_RECHERCHE.includes(page.url.pathname));
 
 	/** The search field to focus: the header one when displayed, else the main search of the page. */
 	function champDeRecherche(): HTMLInputElement | null {
@@ -172,7 +172,7 @@
 				href={link.href}
 				class="site-nav-link"
 				class:site-nav-link-compteur={link.href === '/comparer'}
-				aria-current={isCurrent(link, $page.url.pathname) ? 'page' : undefined}
+				aria-current={isCurrent(link, page.url.pathname) ? 'page' : undefined}
 			>
 				{link.label}
 				{#if link.href === '/comparer' && comparisonCount > 0}

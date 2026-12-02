@@ -255,6 +255,8 @@ async def test_resend_cooldown_blocks_second_attempt():
 
     assert exc_info.value.code == 429
     assert "Renvoi possible dans" in exc_info.value.detail
+    assert exc_info.value.quota.limit_type == "admin_resend_cooldown"
+    assert exc_info.value.quota.retry_after > 0
 
     # Audit logged only once (for the first call)
     assert mock_log.await_count == 1

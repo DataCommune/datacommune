@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Force the `browser` guard on so the store touches jsdom's sessionStorage.
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 
 const STORAGE_KEY = 'dc:comparaison';
 

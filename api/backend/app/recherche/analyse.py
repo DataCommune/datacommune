@@ -8,14 +8,17 @@ Grammaire): topics not served, closed vocabularies (ABC zone, DPE class),
 distance around a commune (not served yet: said, never dropped), scope,
 limit, numbers with comparator and unit, sort words, indicators and property
 types. A binding pass ties each number to the nearest compatible indicator
-without crossing another number. Whatever is left outside a short stop list
-is reported as not understood: nothing is dropped silently, and a reading that
-is not sure is shown, not applied.
+without crossing another number. A negation just before a class list or a
+comparator (« sauf », « hors », « ni », « sans », « pas ») is read the right
+way round when that is sure, else said: never let through as said. Whatever
+is left outside a short stop list is reported as not understood: nothing is
+dropped silently, and a reading that is not sure is shown, not applied.
 
 Ported from the throwaway probe of the phase (``spike/analyseur.py``).
 """
 
 import re
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import cast
@@ -26,7 +29,11 @@ from app.recherche.criteres import (
     MAX_CRITERES,
     MAX_DEPARTEMENTS,
     PAR_PAGE_MAX,
+    RAYON_DEFAUT_KM,
+    RAYON_MAX_KM,
+    RAYON_MIN_KM,
     Critere,
+    Rayon,
     Recherche,
     Sens,
     Tri,
@@ -35,6 +42,8 @@ from app.recherche.criteres import (
 )
 from app.recherche.lexique import (
     COMPARATEURS,
+    DISTANCE_SEULE,
+    DUREE_SEULE,
     EUROS_M2_MAX,
     EUROS_TOTAL_MIN,
     FAMILLES,
@@ -42,12 +51,22 @@ from app.recherche.lexique import (
     HORS_SUJET,
     LEXIQUE,
     LOYER_EUROS_MAX,
+    MOTIF_DISTANCE,
+    MOTIF_TRAJET,
+    NEGATIONS,
     NOMBRE,
+    PORTEE_NEGATION,
+    RAISON_CLASSES_EXCLUES,
     RAISON_COMMUNE,
+    RAISON_DISTANCE_SANS_COMMUNE,
     RAISON_MOT,
-    RAISON_RAYON,
+    RAISON_NEGATION,
+    RAISON_RAYON_BORNE,
+    RAISON_RAYON_DOUBLE,
+    RAISON_TRAJET,
     SEUILS_PROPOSES,
     STOP,
+    SUITE_DISTANCE,
     TRIS,
     TYPES,
     UNITE,
@@ -69,6 +88,8 @@ from app.recherche.territoires import (
 LONGUEUR_MAX = 200
 
 _OPS_TEXTE = {"<": "lt", "<=": "lte", ">": "gt", ">=": "gte"}
+# « sauf plus de X » is « X au plus »: the comparator a negation leaves.
+_CONTRAIRES = {"<": ">=", "<=": ">", ">": "<=", ">=": "<"}
 _ZONES = {"abis": "Abis", "a bis": "Abis", "a": "A", "b1": "B1", "b2": "B2", "c": "C"}
 _DPE = ("A", "B", "C", "D", "E", "F", "G")
 
@@ -100,6 +121,15 @@ class CritereLu:
     par_defaut: bool = False
 
 
+@dataclass(frozen=True)
+class RayonLu:
+    """A radius read in the sentence: its commune, and whether 20 km was a default."""
+
+    rayon: Rayon
+    commune: Commune
+    par_defaut: bool = False
+
+
 @dataclass
 class Lecture:
     """What the analyser read in a sentence, before it becomes a search."""
@@ -108,12 +138,19 @@ class Lecture:
     departements: list[str] = field(default_factory=list)
     regions: list[str] = field(default_factory=list)
     tri: Tri | None = None
+    # The property type of the sort was not named (D-06): said « par défaut »
+    # to the visitor. The sort itself was asked, so it reaches the URL; its
+    # own ``par_defaut`` (D-08, « not asked ») stays false.
+    tri_type_par_defaut: bool = False
     limite: int | None = None
     non_compris: list[NonCompris] = field(default_factory=list)
     propositions: list[Proposition] = field(default_factory=list)
     ambiguites: list[Ambiguite] = field(default_factory=list)
     hypotheses: list[str] = field(default_factory=list)
     renvoi_fiche: Commune | None = None
+    rayon: RayonLu | None = None
+    # A radius around a name several communes bear: (name, km), never applied.
+    rayon_a_choisir: tuple[str, int] | None = None
 
     def recherche(self) -> Recherche:
         """The search the reading gives: criteria, scope, sort and page size."""
@@ -124,12 +161,15 @@ class Lecture:
             regions=tuple(self.regions),
             tri=self.tri or tri_par_defaut(criteres),
             par_page=self.limite or Recherche().par_page,
+            rayon=self.rayon.rayon if self.rayon else None,
         )
 
     @property
     def classe(self) -> str:
         """``entier``, ``partiel`` or ``rien``: what the reading claims."""
-        if not (self.criteres or self.departements or self.regions or self.tri):
+        if not (
+            self.criteres or self.departements or self.regions or self.tri or self.rayon
+        ):
             return "rien"
         if self.non_compris or self.propositions or self.ambiguites:
             return "partiel"
@@ -142,6 +182,7 @@ class _Atome:
     genre: str  # ind, type, cond, tri
     valeur: object = None
     lie: bool = False
+    fin: int = 0  # end of the words read (conditions and indicators)
 
 
 @dataclass(frozen=True)
@@ -235,6 +276,30 @@ class _Phrase:
     def __init__(self, texte: str):
         self.s = _normaliser_phrase(texte)
         self.pris = [False] * len(self.s)
+        self.mots = [(m.start(), m.group(0)) for m in re.finditer(r"\S+", self.s)]
+        self._debuts = [debut for debut, _ in self.mots]
+
+    def negations(self, debut: int) -> tuple[list[tuple[int, int]], bool]:
+        """Negation words that reach the reading at *debut*, and whether surely.
+
+        Read backwards over the words just before it, nearest first: the words
+        a negation reaches over and property types are passed, negation words
+        counted, any other word ends the reach. Whether a negation word was
+        taken by another rule does not matter (« hors de » is also an
+        exclusion). A property type between the negation and the reading may
+        be what is negated (« pas de maison à plus de … »): not sure then.
+        """
+        trouvees: list[tuple[int, int]] = []
+        sure, type_passe = True, False
+        for debut_mot, mot in reversed(self.mots[: bisect_left(self._debuts, debut)]):
+            if mot in NEGATIONS:
+                trouvees.append((debut_mot, debut_mot + len(mot)))
+                sure = sure and not type_passe
+            elif mot in TYPES:
+                type_passe = True
+            elif mot not in PORTEE_NEGATION:
+                break
+        return trouvees, sure
 
     def libre(self, debut: int, fin: int) -> bool:
         return not any(self.pris[debut:fin])
@@ -280,7 +345,7 @@ class Analyseur:
         self._tris(phrase, atomes)
         self._indicateurs(phrase, atomes)
         atomes.sort(key=lambda a: a.debut)
-        _Liaison(lecture, atomes, texte).lier()
+        _Liaison(lecture, atomes, texte, phrase).lier()
         self._restes(phrase, lecture)
         _valider(lecture)
         return lecture
@@ -294,14 +359,12 @@ class Analyseur:
     # --- 2. closed vocabularies -------------------------------------------
     def _vocabulaires(self, phrase: _Phrase, lecture: Lecture) -> None:
         zones = r"(?:a bis|abis|a|b1|b2|c)"
-        for m in phrase.lire(rf"\bzones? ({zones}(?: (?:ou|et|,) {zones})*)\b"):
-            lues = {_ZONES[z] for z in re.split(r" (?:ou|et|,) ", m.group(1))}
-            zones_lues = ",".join(
-                c for c in INDICATEURS["zone_abc"].classes if c in lues
-            )
-            lecture.criteres.append(
-                CritereLu(lire_critere(f"zone_abc.in.{zones_lues}"))
-            )
+        lues = [
+            (m, {_ZONES[z] for z in re.split(r" (?:ou|et|,) ", m.group(1))})
+            for m in phrase.lire(rf"\bzones? ({zones}(?: (?:ou|et|,) {zones})*)\b")
+        ]
+        self._classes(phrase, lecture, "zone_abc", lues)
+        lues = []
         for m in phrase.lire(
             r"\b(?:dpe|classe energetique|etiquette)(?: moyen| median| mediane)? "
             r"([a-g])(?: (ou mieux|ou plus|minimum|ou pire|ou moins|au mieux))?\b"
@@ -315,29 +378,97 @@ class Analyseur:
                 classes = _DPE[rang:]
             else:
                 classes = (lettre,)
-            lecture.criteres.append(
-                CritereLu(lire_critere(f"dpe_median.in.{','.join(classes)}"))
-            )
+            lues.append((m, set(classes)))
+        self._classes(phrase, lecture, "dpe_median", lues)
+
+    def _classes(
+        self,
+        phrase: _Phrase,
+        lecture: Lecture,
+        cle: str,
+        lues: list[tuple[re.Match[str], set[str]]],
+    ) -> None:
+        """The class lists of *cle* read in the sentence, under their negations.
+
+        Without a negation, one criterion per list, as before. A list after one
+        negation (« sauf la zone A », « ni en zone B1 ») is excluded: a single
+        criterion keeps the classes said, or all of them, minus the excluded
+        ones. A list after two negations, or after a property type under a
+        negation, is said, never applied.
+        """
+        ordre = INDICATEURS[cle].classes
+        dites: list[set[str]] = []
+        exclues: set[str] = set()
+        portee: list[int] = []
+        for m, classes in lues:
+            negations, sure = phrase.negations(m.start())
+            if not negations:
+                dites.append(classes)
+                continue
+            debut = negations[-1][0]
+            phrase.prendre(debut, m.start())
+            if len(negations) > 1 or not sure:
+                lecture.non_compris.append(
+                    NonCompris(phrase.s[debut : m.end()], RAISON_NEGATION)
+                )
+                continue
+            exclues |= classes
+            portee += [debut, m.end()]
+        if not exclues:
+            for classes in dites:
+                texte = ",".join(c for c in ordre if c in classes)
+                lecture.criteres.append(CritereLu(lire_critere(f"{cle}.in.{texte}")))
+            return
+        restantes = [
+            c
+            for c in ordre
+            if c not in exclues and (not dites or any(c in d for d in dites))
+        ]
+        if not restantes:
+            texte = phrase.s[min(portee) : max(portee)]
+            lecture.non_compris.append(NonCompris(texte, RAISON_CLASSES_EXCLUES))
+            return
+        lecture.criteres.append(
+            CritereLu(lire_critere(f"{cle}.in.{','.join(restantes)}"))
+        )
 
     # --- 3. distance around a commune: read, said, not served -----------
     def _rayon(self, phrase: _Phrase, lecture: Lecture) -> None:
+        """A distance or a travel time around a commune: read, said, not served."""
+        self._autour(phrase, lecture, MOTIF_DISTANCE, distance=True)
+        self._autour(phrase, lecture, MOTIF_TRAJET, distance=False)
+        for motif, raison in (
+            (DISTANCE_SEULE, RAISON_DISTANCE_SANS_COMMUNE),
+            (DUREE_SEULE, RAISON_TRAJET),
+        ):
+            for m in phrase.lire(motif):
+                lecture.non_compris.append(NonCompris(m.group(0).strip(), raison))
+
+    def _autour(
+        self, phrase: _Phrase, lecture: Lecture, motif: str, *, distance: bool
+    ) -> None:
+        """*motif* followed by a commune, the commune taken.
+
+        A distance is a radius ([VI-4], 2026-11-29); a travel time stays one
+        « non compris », with the departement of the commune proposed.
+        """
         s = phrase.s
-        motif = (
-            r"\b(?:(?:a moins de|dans un rayon de) (\d+) ?km (?:de|d|du|autour de)"
-            r"|(?:pres|proche|autour|a cote|aux alentours|pas loin) (?:de|d|du))"
-            r"( la| le| les)? "
-        )
         for m in re.finditer(motif, s):
             if not phrase.libre(m.start(), m.end()):
                 continue
-            nom, fin = self._commune_en_tete(s, m.end(), m.group(2))
+            nom, fin = self._commune_en_tete(s, m.end(), m.group("art"))
             if nom is None:
                 continue
-            suite = re.match(r" (?:a moins de|dans un rayon de) (\d+) ?km\b", s[fin:])
+            km = m.groupdict().get("km")
+            suite = re.match(SUITE_DISTANCE, s[fin:])
             if suite:
                 fin += suite.end()
+                km = km or suite.group("km")
             phrase.prendre(m.start(), fin)
-            lecture.non_compris.append(NonCompris(s[m.start() : fin], RAISON_RAYON))
+            if distance:
+                self._lire_rayon(lecture, s[m.start() : fin], nom, km)
+                continue
+            lecture.non_compris.append(NonCompris(s[m.start() : fin], RAISON_TRAJET))
             choix = self._choix(nom, lecture)
             if len(choix) == 1:
                 departement = choix[0].departement
@@ -351,6 +482,26 @@ class Analyseur:
                             departement,
                         )
                     )
+
+    def _lire_rayon(
+        self, lecture: Lecture, texte: str, nom: str, km_lu: str | None
+    ) -> None:
+        """The radius of *texte*, or why it cannot be one (said, never dropped)."""
+        km = RAYON_DEFAUT_KM if km_lu is None else int(km_lu)
+        if not RAYON_MIN_KM <= km <= RAYON_MAX_KM:
+            lecture.non_compris.append(NonCompris(texte, RAISON_RAYON_BORNE))
+            return
+        if lecture.rayon is not None or lecture.rayon_a_choisir is not None:
+            lecture.non_compris.append(NonCompris(texte, RAISON_RAYON_DOUBLE))
+            return
+        choix = self._choix(nom, lecture)
+        if len(choix) > 1:
+            lecture.rayon_a_choisir = (nom, km)
+            return
+        # D-06 ([VI-3], [VI-4]): « près de X » is 20 km, said « par défaut ».
+        lecture.rayon = RayonLu(
+            Rayon(choix[0].code_insee, km), choix[0], par_defaut=km_lu is None
+        )
 
     def _commune_en_tete(
         self, s: str, debut: int, article: str | None
@@ -481,7 +632,7 @@ class Analyseur:
                     famille_unite(m.group("u2")),
                     m.group(0),
                 )
-            atomes.append(_Atome(m.start(), "cond", condition))
+            atomes.append(_Atome(m.start(), "cond", condition, fin=m.end()))
 
     # --- 7. sort words, 8. indicators and types -----------------------------
     def _tris(self, phrase: _Phrase, atomes: list[_Atome]) -> None:
@@ -493,7 +644,7 @@ class Analyseur:
     def _indicateurs(self, phrase: _Phrase, atomes: list[_Atome]) -> None:
         for expression in sorted(LEXIQUE, key=len, reverse=True):
             atomes.extend(
-                _Atome(m.start(), "ind", LEXIQUE[expression])
+                _Atome(m.start(), "ind", LEXIQUE[expression], fin=m.end())
                 for m in phrase.lire(rf"\b{re.escape(expression)}\b")
             )
         for mot, genre in TYPES.items():
@@ -535,10 +686,13 @@ class Analyseur:
 class _Liaison:
     """Binding of numbers, sorts and lone indicators (rule 9)."""
 
-    def __init__(self, lecture: Lecture, atomes: list[_Atome], texte: str):
+    def __init__(
+        self, lecture: Lecture, atomes: list[_Atome], texte: str, phrase: _Phrase
+    ):
         self.lecture = lecture
         self.atomes = atomes
         self.texte = normaliser(texte)
+        self.phrase = phrase
         self.types = [a for a in atomes if a.genre == "type"]
         self.inds = [a for a in atomes if a.genre == "ind"]
         genres = {a.valeur for a in self.types}
@@ -592,10 +746,12 @@ class _Liaison:
                 key=lambda i: i.debut,
             )
             cle = None
+            lie = None
             for ind in candidats:
                 if _compatible(str(ind.valeur), cond.unite, cond.v1):
                     ind.lie = True
                     cle = str(ind.valeur)
+                    lie = ind
                     break
             if cle is None:
                 cle = self._par_unite(cond)
@@ -611,8 +767,44 @@ class _Liaison:
                 self.lecture.non_compris.append(
                     NonCompris(cond.texte.strip(), "nombre sans comparateur")
                 )
-            else:
-                self._ajouter(cle, op, cond, par_defaut)
+                continue
+            op_lu = self._sous_negation(atome, lie, op)
+            if op_lu is not None:
+                self._ajouter(cle, op_lu, cond, par_defaut)
+
+    def _sous_negation(self, atome: _Atome, lie: _Atome | None, op: str) -> str | None:
+        """*op* under the negations that reach the condition; None when said.
+
+        A negation reaches a condition directly (« sauf celles de plus de »)
+        or through its indicator said first (« sans fibre à moins de 40 % »):
+        one gives the opposite comparator. Two, one before an interval, one
+        over a property type, or one on an indicator said after its number
+        are said, never applied.
+        """
+        negations, sure = self.phrase.negations(atome.debut)
+        sur_indicateur, sure_indicateur = (
+            ([], True) if lie is None else self.phrase.negations(lie.debut)
+        )
+        if not negations and not sur_indicateur:
+            return op
+        bornes = [atome.debut, atome.fin]
+        bornes += [b for n in negations + sur_indicateur for b in n]
+        if lie is not None and sur_indicateur:
+            bornes += [lie.debut, lie.fin]
+        debut, fin = min(bornes), max(bornes)
+        self.phrase.prendre(debut, fin)
+        apres = lie is not None and lie.debut > atome.debut
+        if (
+            len(negations) + len(sur_indicateur) > 1
+            or not (sure and sure_indicateur)
+            or op == ".."
+            or (sur_indicateur and apres)
+        ):
+            self.lecture.non_compris.append(
+                NonCompris(self.phrase.s[debut:fin].strip(), RAISON_NEGATION)
+            )
+            return None
+        return _CONTRAIRES[op]
 
     def _refuser(self, cond: _Condition, raison: str, lie: str | None = None) -> None:
         self.lecture.non_compris.append(NonCompris(cond.texte.strip(), raison))
@@ -670,11 +862,12 @@ class _Liaison:
                 ):
                     continue  # « pas cher » is absorbed by a price threshold (D-06)
                 cle = "prix"
-            elif cible in ("avant", "apres"):
+            elif cible in ("avant", "apres", "voisin"):
                 voisins = [
                     i
                     for i in self.inds
-                    if (
+                    if cible == "voisin"
+                    or (
                         i.debut > atome.debut
                         if cible == "apres"
                         else i.debut < atome.debut
@@ -695,7 +888,8 @@ class _Liaison:
                 if ind.valeur == cle:
                     ind.lie = True
             cle, par_defaut = self.resoudre(cle, atome.debut)
-            self.lecture.tri = Tri(cle, sens, par_defaut=par_defaut)
+            self.lecture.tri = Tri(cle, sens)
+            self.lecture.tri_type_par_defaut = par_defaut
 
     def _seuls(self) -> None:
         """Indicators said without a number: « sans X », proposal, or said."""

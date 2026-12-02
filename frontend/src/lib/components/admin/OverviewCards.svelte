@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { AdminOverview } from '$lib/api/admin-overview';
-	import BlocKpi from '$lib/components/admin/BlocKpi.svelte';
+	import type { AdminOverview } from '#lib/api/admin-overview.ts';
+	import BlocKpi from '#lib/components/admin/BlocKpi.svelte';
 
 	interface Props {
 		data: AdminOverview;

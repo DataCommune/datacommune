@@ -32,12 +32,12 @@ const site = bloc(caddy, 'http://datacommune.fr {');
 const count = /handle \/count \{([\s\S]*?)\n\t\}/.exec(site)?.[1] ?? '';
 
 describe('Caddy — datacommune.fr', () => {
-	// 05-07 lot 5: the CSP of the pages is written by the frontend (kit.csp of svelte.config.js), with
+	// 05-07 lot 5: the CSP of the pages is written by the frontend (csp of kit.config.js), with
 	// the API it is built for as its only other source; Caddy sets none, it would replace it.
 	it('la CSP ne cite aucune source tierce (beacon Cloudflare retiré, AUD-01)', async () => {
 		expect(site).not.toMatch(/Content-Security-Policy/);
-		const { default: config } = await import('../../svelte.config.js');
-		const sources = Object.values(config.kit?.csp?.directives ?? {}).flat() as string[];
+		const { default: config } = await import('../../kit.config.js');
+		const sources = Object.values(config.csp?.directives ?? {}).flat() as string[];
 		expect(sources.length).toBeGreaterThan(0);
 		expect(sources.join(' ')).not.toMatch(/cloudflareinsights/);
 		const apiCompose = /VITE_API_URL: (\S+)/.exec(service('frontend'))?.[1];

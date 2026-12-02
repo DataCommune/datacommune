@@ -32,17 +32,17 @@
 		type ComparaisonModel,
 		type CelluleAffichee,
 		type LigneComparee
-	} from '$lib/data/commune-comparison';
-	import type { EntreeVolet, SourceKpi, ValeurServie } from '$lib/data/commune-kpi';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { LIBELLE_NON_AFFICHABLE, PHRASES_MOTIFS_NON_PUBLIES } from '$lib/data/etats-libelles';
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import RepereEchelle from '$lib/components/ds/RepereEchelle.svelte';
-	import IconeCategorie from '$lib/components/ds/IconeCategorie.svelte';
-	import type { IdPartie } from '$lib/data/questions';
-	import { SIGNE_DIFFERENT, SIGNE_IDENTIQUE, nombreDeLignes } from '$lib/data/comparateur-textes';
+	} from '#lib/data/commune-comparison.ts';
+	import type { EntreeVolet, SourceKpi, ValeurServie } from '#lib/data/commune-kpi.ts';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { LIBELLE_NON_AFFICHABLE, PHRASES_MOTIFS_NON_PUBLIES } from '#lib/data/etats-libelles.ts';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import RepereEchelle from '#lib/components/ds/RepereEchelle.svelte';
+	import IconeCategorie from '#lib/components/ds/IconeCategorie.svelte';
+	import type { IdPartie } from '#lib/data/questions.ts';
+	import { SIGNE_DIFFERENT, SIGNE_IDENTIQUE, nombreDeLignes } from '#lib/data/comparateur-textes.ts';
 	import DesignationDpe from './DesignationDpe.svelte';
 
 	interface Props {

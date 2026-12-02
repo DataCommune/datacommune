@@ -1300,6 +1300,17 @@
             "type": "array",
             "x-source": "datacommune"
           },
+          "lecteur": {
+            "default": "regles",
+            "description": "Qui a lu la phrase : regles (l'analyseur à règles et son lexique) ou modele (un modèle de langage à sortie contrainte, dont chaque critère est validé par la liste blanche), quand l'instance l'active.",
+            "enum": [
+              "regles",
+              "modele"
+            ],
+            "title": "Lecteur",
+            "type": "string",
+            "x-source": "datacommune"
+          },
           "limite": {
             "anyOf": [
               {
@@ -1331,6 +1342,30 @@
             },
             "title": "Propositions",
             "type": "array",
+            "x-source": "datacommune"
+          },
+          "rayon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RayonLuServi"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance autour d'une commune, lue ; null sinon.",
+            "x-source": "datacommune"
+          },
+          "rayon_a_choisir": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RayonAChoisir"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance autour d'un nom porté par plusieurs communes : à choisir parmi « ambiguites », jamais appliquée.",
             "x-source": "datacommune"
           },
           "renvoi_fiche": {
@@ -2034,6 +2069,39 @@
           "prix_affiche"
         ],
         "title": "CarteVente",
+        "type": "object"
+      },
+      "CatalogueIndicateurs": {
+        "additionalProperties": false,
+        "properties": {
+          "indicateurs": {
+            "description": "Les dix-neuf indicateurs, thème après thème, dans un ordre fixe.",
+            "items": {
+              "$ref": "#/components/schemas/IndicateurCatalogue"
+            },
+            "title": "Indicateurs",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "lecture_par_modele": {
+            "description": "Une phrase peut être lue par un modèle de langage sur cette instance (GET /v1/communes/recherche/analyse) : à dire avant l'envoi.",
+            "title": "Lecture Par Modele",
+            "type": "boolean",
+            "x-source": "datacommune"
+          },
+          "reperes_disponibles": {
+            "description": "Faux quand la synthèse communale n'a pas pu être lue : chaque repère est alors null, le catalogue reste servi.",
+            "title": "Reperes Disponibles",
+            "type": "boolean",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "indicateurs",
+          "lecture_par_modele",
+          "reperes_disponibles"
+        ],
+        "title": "CatalogueIndicateurs",
         "type": "object"
       },
       "CelluleComparaison": {
@@ -9456,6 +9524,120 @@
         "title": "IndicateurAbsent",
         "type": "object"
       },
+      "IndicateurCatalogue": {
+        "additionalProperties": false,
+        "properties": {
+          "classes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vocabulaire fermé, de la première à la dernière classe ; null pour un nombre.",
+            "title": "Classes",
+            "x-source": "datacommune"
+          },
+          "cle": {
+            "description": "Clé de f=<cle>.<op>.<valeur>.",
+            "title": "Cle",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "libelle_court": {
+            "description": "Libellé court d'un champ.",
+            "title": "Libelle Court",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "operateurs": {
+            "description": "Opérateurs permis pour ce critère.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Operateurs",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "plage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlagePlausible"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valeurs plausibles d'un critère chiffré ; null pour une classe.",
+            "x-source": "datacommune"
+          },
+          "repere": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RepereServi"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Repère du périmètre servi ; null quand l'indicateur n'est servi nulle part ou que les repères ne sont pas lisibles, jamais un zéro.",
+            "x-source": "datacommune"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "source_nom": {
+            "description": "Nom de la source, pour le bouton d'info.",
+            "title": "Source Nom",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "source_producteur": {
+            "title": "Source Producteur",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "theme": {
+            "description": "Thème du panneau des critères.",
+            "title": "Theme",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "cle",
+          "theme",
+          "libelle_court",
+          "nom",
+          "unite",
+          "operateurs",
+          "classes",
+          "plage",
+          "source",
+          "source_nom",
+          "source_producteur",
+          "repere"
+        ],
+        "title": "IndicateurCatalogue",
+        "type": "object"
+      },
       "IndicateurNombre": {
         "additionalProperties": false,
         "properties": {
@@ -10487,6 +10669,18 @@
             "title": "Departements Hors Couverture",
             "type": "array",
             "x-source": "datacommune"
+          },
+          "rayon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RayonServi"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Communes dont le point intérieur est à moins de « km » de celui de la commune nommée (elle comprise) ; null sans rayon.",
+            "x-source": "datacommune"
           }
         },
         "required": [
@@ -10585,6 +10779,44 @@
           "max"
         ],
         "title": "Plage",
+        "type": "object"
+      },
+      "PlagePlausible": {
+        "additionalProperties": false,
+        "description": "Bounds a criterion value must stay within (contract of the fiche fields).",
+        "properties": {
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plus grande valeur plausible.",
+            "title": "Max",
+            "x-source": "datacommune"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plus petite valeur plausible.",
+            "title": "Min",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "PlagePlausible",
         "type": "object"
       },
       "PlotInfo": {
@@ -11955,6 +12187,112 @@
         "title": "RattachementDpe",
         "type": "object"
       },
+      "RayonAChoisir": {
+        "additionalProperties": false,
+        "description": "A radius around a name several communes bear: never applied.",
+        "properties": {
+          "km": {
+            "title": "Km",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "texte": {
+            "description": "Le nom lu, normalisé (voir « ambiguites »).",
+            "title": "Texte",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "texte",
+          "km"
+        ],
+        "title": "RayonAChoisir",
+        "type": "object"
+      },
+      "RayonLuServi": {
+        "additionalProperties": false,
+        "description": "A radius read in the sentence ([VI-4]): its commune and its distance.",
+        "properties": {
+          "code_insee": {
+            "title": "Code Insee",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "departement": {
+            "title": "Departement",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "km": {
+            "title": "Km",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "par_defaut": {
+            "description": "Vrai pour « près de X » : 20 km par défaut.",
+            "title": "Par Defaut",
+            "type": "boolean",
+            "x-source": "datacommune"
+          },
+          "parametre": {
+            "description": "Valeur du paramètre rayon de la recherche.",
+            "title": "Parametre",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "code_insee",
+          "nom",
+          "departement",
+          "km",
+          "par_defaut",
+          "parametre"
+        ],
+        "title": "RayonLuServi",
+        "type": "object"
+      },
+      "RayonServi": {
+        "additionalProperties": false,
+        "description": "The radius of the scope: its commune, from the referential, and its distance.",
+        "properties": {
+          "code_insee": {
+            "title": "Code Insee",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "departement": {
+            "title": "Departement",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          },
+          "km": {
+            "description": "Distance géodésique au plus, de 1 à 50 km.",
+            "title": "Km",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string",
+            "x-source": "referentiel-communes"
+          }
+        },
+        "required": [
+          "code_insee",
+          "nom",
+          "departement",
+          "km"
+        ],
+        "title": "RayonServi",
+        "type": "object"
+      },
       "RechercheAdresses": {
         "description": "Served type order (D-106), typed results and BAN hosting.",
         "properties": {
@@ -12465,6 +12803,43 @@
         "title": "RepereReferenceCommune",
         "type": "object"
       },
+      "RepereServi": {
+        "additionalProperties": false,
+        "properties": {
+          "communes": {
+            "description": "Communes du périmètre servi.",
+            "title": "Communes",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "communes_servies": {
+            "description": "Communes qui servent une valeur.",
+            "title": "Communes Servies",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "mediane": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Médiane des communes du périmètre qui servent une valeur ; null pour une classe (zone ABC, DPE).",
+            "title": "Mediane",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "mediane",
+          "communes_servies",
+          "communes"
+        ],
+        "title": "RepereServi",
+        "type": "object"
+      },
       "RepereVentes": {
         "description": "Landmark ②: sales of the parcel that contains the BAN point (N-02).",
         "properties": {
@@ -12571,6 +12946,36 @@
           "donnees"
         ],
         "title": "ReponseApi[AnalysePhrase]",
+        "type": "object"
+      },
+      "ReponseApi_CatalogueIndicateurs_": {
+        "properties": {
+          "donnees": {
+            "$ref": "#/components/schemas/CatalogueIndicateurs",
+            "x-source": "datacommune"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaReponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "statut": {
+            "default": "ok",
+            "title": "Statut",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "donnees"
+        ],
+        "title": "ReponseApi[CatalogueIndicateurs]",
         "type": "object"
       },
       "ReponseApi_CommunesAnnuaireResponse_": {
@@ -32143,7 +32548,7 @@
     },
     "/v1/communes/recherche": {
       "get": {
-        "description": "Communes qui satisfont tous les critères, avec les valeurs de leur fiche (/v1/commune). Critères : f=<indicateur>.<op>.<valeur>, répété jusqu'à 6 fois ; indicateurs : prix_maison, prix_appartement, prix_m2, ventes, loyer_appartement, loyer_maison, population, densite, revenu_median, pauvrete, taxe_fonciere, teom, taxe_residence_secondaire, zone_abc, vacance, fibre, passoires, dpe_median, annee_construction ; op : lt, lte, gt, gte, between (a..b, bornes incluses) pour un nombre, in (classes séparées par des virgules) pour zone_abc et dpe_median. Une commune sans valeur pour un critère ou pour l'indicateur de tri n'est jamais listée ni lue comme zéro : elle est comptée dans exclues, par critère et par état. Les arrondissements de Paris, Lyon et Marseille ne sont pas listés. Tout paramètre inconnu ou hors liste est refusé (422) ; une indisponibilité est un 503 avec Retry-After, jamais une liste vide.",
+        "description": "Communes qui satisfont tous les critères, avec les valeurs de leur fiche (/v1/commune). Critères : f=<indicateur>.<op>.<valeur>, répété jusqu'à 6 fois ; indicateurs : prix_maison, prix_appartement, prix_m2, ventes, loyer_appartement, loyer_maison, population, densite, revenu_median, pauvrete, taxe_fonciere, teom, taxe_residence_secondaire, zone_abc, vacance, fibre, passoires, dpe_median, annee_construction ; op : lt, lte, gt, gte, between (a..b, bornes incluses) pour un nombre, in (classes séparées par des virgules) pour zone_abc et dpe_median. rayon=<code_insee>.<km> (1 à 50) ne garde que les communes dont le point intérieur est à moins de km kilomètres de celui de la commune nommée, en distance géodésique. Une commune sans valeur pour un critère ou pour l'indicateur de tri n'est jamais listée ni lue comme zéro : elle est comptée dans exclues, par critère et par état. Les arrondissements de Paris, Lyon et Marseille ne sont pas listés. Tout paramètre inconnu ou hors liste est refusé (422) ; une indisponibilité est un 503 avec Retry-After, jamais une liste vide.",
         "operationId": "rechercher_communes_v1_communes_recherche_get",
         "parameters": [
           {
@@ -32207,6 +32612,24 @@
               ],
               "description": "Code INSEE de région, 3 au plus.",
               "title": "Region"
+            }
+          },
+          {
+            "description": "<code_insee>.<km> : communes à moins de km (1 à 50, entier) de la commune nommée, elle comprise ; combiné à dep et region par intersection.",
+            "in": "query",
+            "name": "rayon",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "<code_insee>.<km> : communes à moins de km (1 à 50, entier) de la commune nommée, elle comprise ; combiné à dep et region par intersection.",
+              "title": "Rayon"
             }
           },
           {
@@ -32299,7 +32722,7 @@
     },
     "/v1/communes/recherche/analyse": {
       "get": {
-        "description": "Lit une phrase française (q, 200 caractères au plus) en critères de GET /v1/communes/recherche, sans modèle de langage : règles et lexique. Rend ce qui a été compris (critères, périmètre, ordre), ce qui ne l'a pas été avec sa raison, des propositions jamais appliquées, les homonymes à choisir et la chaîne de requête des critères. Aucune donnée publiée n'est lue ; la phrase n'est ni gardée ni journalisée.",
+        "description": "Lit une phrase française (q, 200 caractères au plus) en critères de GET /v1/communes/recherche : par des règles et un lexique, ou, quand l'instance l'active et que les règles ne comprennent pas toute la phrase, par un modèle de langage à sortie contrainte dont chaque critère, lieu et rayon est validé par la liste blanche et le référentiel ; « lecteur » dit lequel a lu. Une panne du modèle rend la lecture des règles. Rend ce qui a été compris (critères, périmètre, ordre), ce qui ne l'a pas été avec sa raison, des propositions jamais appliquées, les homonymes à choisir et la chaîne de requête des critères. Aucune donnée publiée n'est lue ; la phrase n'est ni gardée ni journalisée.",
         "operationId": "analyser_phrase_v1_communes_recherche_analyse_get",
         "parameters": [
           {
@@ -32349,6 +32772,33 @@
           }
         ],
         "summary": "Lire une phrase en critères de recherche",
+        "tags": [
+          "Recherche"
+        ]
+      }
+    },
+    "/v1/communes/recherche/indicateurs": {
+      "get": {
+        "description": "Les dix-neuf indicateurs de GET /v1/communes/recherche, thème après thème, dans un ordre fixe : clé, thème, libellé court, nom, unité, opérateurs, classes, valeurs plausibles et un repère du périmètre servi (médiane des communes qui servent une valeur, leur nombre, le nombre de communes), lu sur la synthèse communale sous la même garde de publication que la recherche. Un indicateur servi nulle part n'a pas de repère, jamais un zéro ; une indisponibilité de la synthèse laisse le catalogue servi, sans repère (reperes_disponibles faux). lecture_par_modele dit si une phrase peut être lue par un modèle de langage sur cette instance.",
+        "operationId": "catalogue_indicateurs_v1_communes_recherche_indicateurs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseApi_CatalogueIndicateurs_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Les critères de recherche et leurs repères",
         "tags": [
           "Recherche"
         ]

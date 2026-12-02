@@ -11,8 +11,8 @@ import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import DatasetCard from './DatasetCard.svelte';
 import DatasetDetail from './DatasetDetail.svelte';
-import type { DatasetPublic } from '$lib/api/datasets';
-import fixture from '$lib/data/__fixtures__/datasets-api.json';
+import type { DatasetPublic } from '#lib/api/datasets.ts';
+import fixture from '#lib/data/__fixtures__/datasets-api.json';
 
 const JEUX = fixture.donnees as DatasetPublic[];
 const INSTANCE = ['44', '85'];

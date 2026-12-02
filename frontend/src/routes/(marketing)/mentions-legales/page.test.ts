@@ -6,8 +6,8 @@ import { resolve } from 'node:path';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 
-import { SOURCES_PRINCIPALES } from '$lib/data/ouverture';
-import { CANAUX, cheminMesure } from '$lib/mesure-audience';
+import { SOURCES_PRINCIPALES } from '#lib/data/ouverture.ts';
+import { CANAUX, cheminMesure } from '#lib/mesure-audience.ts';
 import Mentions from './+page.svelte';
 import Confidentialite from '../confidentialite/+page.svelte';
 

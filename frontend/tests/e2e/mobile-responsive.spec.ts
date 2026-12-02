@@ -52,7 +52,7 @@ test.describe('Mobile responsive — no auth required', () => {
 // 4.9, A1 (replaces UI-004, R2 « garder-quatre »): on a phone, the trend that this site does not publish
 // takes no tile; on the frozen 85191 answer, at 375 × 812, its state is on its row of prices and its
 // cause in the panel, opened at the keyboard.
-// `TENDANCE_NON_PUBLIEE` of commune-kpi.ts, whose `$lib` imports the e2e runner does not resolve.
+// `TENDANCE_NON_PUBLIEE` of commune-kpi.ts, whose `#lib` imports the e2e runner does not resolve.
 const TENDANCE_NON_PUBLIEE = "Ce site ne publie pas l'évolution des prix pour cette commune.";
 
 test.describe('Mobile responsive — tendance non publiée (4.9, A1)', () => {

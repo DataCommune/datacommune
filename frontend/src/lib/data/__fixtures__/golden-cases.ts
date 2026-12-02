@@ -1,6 +1,6 @@
-import type { CommuneSynthese } from '$lib/api/commune';
-import type { ResultatMultiResolution } from '$lib/api/resolve';
-import type { DpeAttributionV2 } from '$lib/api/dpe-inventory';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import type { ResultatMultiResolution } from '#lib/api/resolve.ts';
+import type { DpeAttributionV2 } from '#lib/api/dpe-inventory.ts';
 import type { GoldenCategory, GoldenSyntheticCase } from './golden-cases.synthetic';
 
 type GoldenCarrier =

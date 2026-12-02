@@ -7,6 +7,7 @@ text only, no address of the visitor stored. Real limiter and middleware; only
 the two database calls of the service are replaced.
 """
 
+import logging
 import re
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -196,6 +197,23 @@ async def test_the_daily_ceiling_of_the_whole_site_refuses_and_stores_nothing(
     assert reponse.status_code == 429
     assert reponse.headers["Cache-Control"] == "no-store"
     base[1].assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_daily_ceiling_of_the_whole_site_logs_its_own_refusal(
+    client, base, actif, caplog
+):
+    base[0].return_value = 200
+    caplog.set_level(logging.WARNING, logger="app.quota_refusal")
+
+    assert (await client.post("/v1/signalements", json=VALIDE)).status_code == 429
+
+    [refus] = [r.structured_fields for r in caplog.records if r.msg == "quota_refused"]
+    assert (refus["limit_type"], refus["limit"], refus["window_s"]) == (
+        "signalement_site_day",
+        200,
+        86_400,
+    )
 
 
 @pytest.mark.asyncio

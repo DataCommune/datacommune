@@ -4,8 +4,8 @@
 // rendering per fiche however many requests ask, and a 304 on a matching ETag.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '$lib/data/__fixtures__/commune-85191-20261012';
-import { viderCacheOg } from '$lib/server/og/service';
+import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '#lib/data/__fixtures__/commune-85191-20261012.ts';
+import { viderCacheOg } from '#lib/server/og/service.ts';
 import { GET } from './+server';
 
 const GENERIQUE = readFileSync(new URL('../../../../../static/og-image.png', import.meta.url));

@@ -11,8 +11,8 @@ import {
 	type GoldenCommuneCase,
 	type GoldenAddressCase
 } from './__fixtures__/golden-cases.synthetic';
-import type { DpePublicDiagnostic } from '$lib/api/resolve';
-import type { DpeAttributionV2 } from '$lib/api/dpe-inventory';
+import type { DpePublicDiagnostic } from '#lib/api/resolve.ts';
+import type { DpeAttributionV2 } from '#lib/api/dpe-inventory.ts';
 import type { DpeFicheSelection } from './dpe-attribution-view';
 
 /**

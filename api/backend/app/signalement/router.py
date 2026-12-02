@@ -24,6 +24,11 @@ from app.common.schemas import ProblemDetail
 from app.config import settings
 from app.database import get_db
 from app.middleware import _get_client_ip, cle_visiteur
+from app.quota_refusal import (
+    SIGNALEMENT_SITE_DAY,
+    SIGNALEMENT_VISITOR,
+    QuotaRefusal,
+)
 from app.rate_limit import _check_rate
 from app.signalement.schemas import SignalementDepot, SignalementRecu
 from app.signalement.service import compter_24h, enregistrer
@@ -40,12 +45,13 @@ _NO_STORE = {"Cache-Control": "no-store"}
 _PROBLEME = {"model": ProblemDetail}
 
 
-def _trop_de_demandes(reset: int) -> ErreurApiError:
+def _trop_de_demandes(refus: QuotaRefusal) -> ErreurApiError:
     return ErreurApiError(
         429,
         "Trop de signalements",
         "Reessayez plus tard.",
-        headers={**_NO_STORE, "Retry-After": str(reset)},
+        headers={**_NO_STORE, "Retry-After": str(refus.retry_after)},
+        quota=refus,
     )
 
 
@@ -64,8 +70,8 @@ async def limite_signalement(request: Request) -> None:
     ):
         allowed, _, reset = _check_rate(f"{prefixe}{visiteur}", limite, fenetre)
         if not allowed:
-            logger.warning("signalement_rate_limited")
-            raise _trop_de_demandes(reset)
+            refus = QuotaRefusal(SIGNALEMENT_VISITOR, limite, fenetre, reset)
+            raise _trop_de_demandes(refus)
 
 
 def _reference() -> str:
@@ -97,9 +103,12 @@ async def deposer_signalement(
         logger.info("signalement_piege")
         return SignalementRecu(reference=reference)
     try:
-        if await compter_24h(db) >= settings.signalement_plafond_jour:
-            logger.warning("signalement_plafond_jour")
-            raise _trop_de_demandes(_UN_JOUR // 24)
+        plafond = settings.signalement_plafond_jour
+        if await compter_24h(db) >= plafond:
+            refus = QuotaRefusal(
+                SIGNALEMENT_SITE_DAY, plafond, _UN_JOUR, _UN_JOUR // 24
+            )
+            raise _trop_de_demandes(refus)
         await enregistrer(db, depot, reference)
     except ErreurApiError:
         raise

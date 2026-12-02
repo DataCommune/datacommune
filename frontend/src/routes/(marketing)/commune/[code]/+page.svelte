@@ -12,56 +12,56 @@
 	// client navigation re-runs the load. Nothing here computes a value: it renders the model.
 	import { flushSync, onMount, tick, untrack } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
-	import { navigating } from '$app/stores'; // Project convention: stores, never the state module.
-	import LienLimites from '$lib/components/fiche/LienLimites.svelte';
-	import Categorie from '$lib/components/fiche/Categorie.svelte';
-	import Sommaire, { type EntreeSommaire } from '$lib/components/adresse/rapport/Sommaire.svelte';
-	import { aideAuNiveau1, definitionsCommune, mapCommuneToGrid, themesCommune } from '$lib/data/commune-grid';
-	import { categoriesPourExport } from '$lib/data/commune-export';
-	import { CATEGORIES_COMMUNE, categoriesCommune, categorieDeAncre } from '$lib/data/commune-categories';
-	import { communeKpis, reperesConnus, reservesSynthese } from '$lib/data/commune-kpi';
-	import { faqCommune, faqJsonLd } from '$lib/data/commune-faq';
-	import { repartitionDpe } from '$lib/data/commune-repartition-dpe';
-	import RepartitionDpe from '$lib/components/fiche/RepartitionDpe.svelte';
-	import type { IdPartie } from '$lib/data/questions';
+	import { navigating } from '$app/state';
+	import LienLimites from '#lib/components/fiche/LienLimites.svelte';
+	import Categorie from '#lib/components/fiche/Categorie.svelte';
+	import Sommaire, { type EntreeSommaire } from '#lib/components/adresse/rapport/Sommaire.svelte';
+	import { aideAuNiveau1, definitionsCommune, mapCommuneToGrid, themesCommune } from '#lib/data/commune-grid.ts';
+	import { categoriesPourExport } from '#lib/data/commune-export.ts';
+	import { CATEGORIES_COMMUNE, categoriesCommune, categorieDeAncre } from '#lib/data/commune-categories.ts';
+	import { communeKpis, reperesConnus, reservesSynthese } from '#lib/data/commune-kpi.ts';
+	import { faqCommune, faqJsonLd } from '#lib/data/commune-faq.ts';
+	import { repartitionDpe } from '#lib/data/commune-repartition-dpe.ts';
+	import RepartitionDpe from '#lib/components/fiche/RepartitionDpe.svelte';
+	import type { IdPartie } from '#lib/data/questions.ts';
 	import {
 		ANCRE_ARRONDISSEMENTS,
 		arrondissementsDe,
 		chapoArrondissementAvecHeritage,
 		libelleArrondissement,
 		libelleCourtArrondissement
-	} from '$lib/data/arrondissements';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { titreCommune } from '$lib/seo/titres';
-	import { deNom, descriptionCommune } from '$lib/seo/descriptions';
-	import { etatDeColonne } from '$lib/data/etats-colonnes';
-	import { LIBELLES_MOTIFS } from '$lib/data/etats-libelles';
-	import { millesimesFromCommune, sourcesCommuneParDataset } from '$lib/data/explications';
-	import { formatBareNumber } from '$lib/data/formatters';
-	import { blocsPublies } from '$lib/api/commune';
-	import KpiStrip from '$lib/components/fiche/KpiStrip.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import ChoixArrondissements from '$lib/components/compare/ChoixArrondissements.svelte';
-	import ExportDialog from '$lib/components/fiche/ExportDialog.svelte';
-	import EnTetePrint from '$lib/components/fiche/EnTetePrint.svelte';
-	import SourcesPrint from '$lib/components/fiche/SourcesPrint.svelte';
-	import { differerLesVolets } from '$lib/components/fiche/SourcePanel.svelte';
-	import DefinitionsCommune from '$lib/components/fiche/DefinitionsCommune.svelte';
-	import { recentFiches } from '$lib/stores/recent-fiches.svelte';
-	import { comparisonSelection, confirmationAjout, type ConfirmationAjout } from '$lib/stores/comparison-selection.svelte';
-	import { SITE_URL, OG_IMAGE_URL } from '$lib/config';
-	import { carteCommune, OG_HAUTEUR, OG_LARGEUR, urlImageOg } from '$lib/seo/og-carte';
-	import { nomDepartementDuFil } from '$lib/data/departement-presentation';
-	import { liensVoisines } from '$lib/data/communes-voisines';
-	import { jsonLdScript } from '$lib/seo/json-ld';
-	import { developperParCle } from '$lib/utils/sigles';
+	} from '#lib/data/arrondissements.ts';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { titreCommune } from '#lib/seo/titres.ts';
+	import { deNom, descriptionCommune } from '#lib/seo/descriptions.ts';
+	import { etatDeColonne } from '#lib/data/etats-colonnes.ts';
+	import { LIBELLES_MOTIFS } from '#lib/data/etats-libelles.ts';
+	import { millesimesFromCommune, sourcesCommuneParDataset } from '#lib/data/explications.ts';
+	import { formatBareNumber } from '#lib/data/formatters.ts';
+	import { blocsPublies } from '#lib/api/commune.ts';
+	import KpiStrip from '#lib/components/fiche/KpiStrip.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import ChoixArrondissements from '#lib/components/compare/ChoixArrondissements.svelte';
+	import ExportDialog from '#lib/components/fiche/ExportDialog.svelte';
+	import EnTetePrint from '#lib/components/fiche/EnTetePrint.svelte';
+	import SourcesPrint from '#lib/components/fiche/SourcesPrint.svelte';
+	import { differerLesVolets } from '#lib/components/fiche/SourcePanel.svelte';
+	import DefinitionsCommune from '#lib/components/fiche/DefinitionsCommune.svelte';
+	import { recentFiches } from '#lib/stores/recent-fiches.svelte.ts';
+	import { comparisonSelection, confirmationAjout, type ConfirmationAjout } from '#lib/stores/comparison-selection.svelte.ts';
+	import { SITE_URL, OG_IMAGE_URL } from '#lib/config.ts';
+	import { carteCommune, OG_HAUTEUR, OG_LARGEUR, urlImageOg } from '#lib/seo/og-carte.ts';
+	import { nomDepartementDuFil } from '#lib/data/departement-presentation.ts';
+	import { liensVoisines } from '#lib/data/communes-voisines.ts';
+	import { jsonLdScript } from '#lib/seo/json-ld.ts';
+	import { developperParCle } from '#lib/utils/sigles.ts';
 	import type { PageData } from './$types';
-	import FilAriane from '$lib/components/ds/FilAriane.svelte';
-	import ListeLiens from '$lib/components/ds/ListeLiens.svelte';
-	import ListeValeurs, { type ValeurDeListe } from '$lib/components/ds/ListeValeurs.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import RepereEchelle from '$lib/components/ds/RepereEchelle.svelte';
-	import type { LigneTheme } from '$lib/data/commune-grid';
+	import FilAriane from '#lib/components/ds/FilAriane.svelte';
+	import ListeLiens from '#lib/components/ds/ListeLiens.svelte';
+	import ListeValeurs, { type ValeurDeListe } from '#lib/components/ds/ListeValeurs.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import RepereEchelle from '#lib/components/ds/RepereEchelle.svelte';
+	import type { LigneTheme } from '#lib/data/commune-grid.ts';
 
 	let { data }: { data: PageData } = $props();
 
@@ -179,8 +179,8 @@
 
 	// Client navigation to another commune: the previous figures are never shown as the new ones.
 	const chargement = $derived(
-		$navigating?.to?.route.id === '/(marketing)/commune/[code]' &&
-			$navigating.to.params?.code?.toUpperCase() !== data.code
+		navigating?.to?.route.id === '/(marketing)/commune/[code]' &&
+			navigating.to.params?.code?.toUpperCase() !== data.code
 	);
 
 	// Typed failure of the outage state (WR-01): a rate limit or a refused access is worded by the

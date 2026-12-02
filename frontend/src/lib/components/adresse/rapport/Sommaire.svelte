@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	/** One entry of the summary, built by the page: a real anchor of the fiche, in the order of the page. */
-	import type { IdPartie } from '$lib/data/questions';
+	import type { IdPartie } from '#lib/data/questions.ts';
 
 	export interface EntreeSommaire {
 		ancre: string;
@@ -21,7 +21,7 @@
 	// top of the window, a place the reader cannot see being nowhere. Every row of the fiche is an entry, so the
 	// list outgrows the window: it keeps the current entry in the middle of its own height while the page goes down.
 	import { onMount } from 'svelte';
-	import IconeCategorie from '$lib/components/ds/IconeCategorie.svelte';
+	import IconeCategorie from '#lib/components/ds/IconeCategorie.svelte';
 
 	interface Props {
 		entrees: readonly EntreeSommaire[];

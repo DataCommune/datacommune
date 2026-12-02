@@ -2,9 +2,9 @@
 // read with the page's own reading (`lireDepartement`). What is drawn is `carteDepartement`; the
 // outcomes and caches are those of `servirOg`.
 import { isHttpError } from '@sveltejs/kit';
-import { lireDepartement } from '$lib/data/departement';
-import { servirOg, type LectureOg } from '$lib/server/og/service';
-import { carteDepartement } from '$lib/seo/og-carte';
+import { lireDepartement } from '#lib/data/departement.ts';
+import { servirOg, type LectureOg } from '#lib/server/og/service.ts';
+import { carteDepartement } from '#lib/seo/og-carte.ts';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;

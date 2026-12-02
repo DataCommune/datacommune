@@ -15,12 +15,12 @@
 	// its header, never inside the column header (124 px at 375 px): each number stays on one line
 	// and « Désigner ce DPE » within a screen of « Désigner un DPE ». Without `cible` it stays here.
 	import { tick, untrack } from 'svelte';
-	import { getDocumentsDpe, type DocumentDpeCarte } from '$lib/api/adresses';
-	import { MESSAGE_PANNE_DOCUMENTS, estClasse, libelleBadge, moisAnnee } from '$lib/data/adresse-fiche';
-	import { titreDocument } from '$lib/data/document-dpe';
-	import { PHRASES_MOTIFS_NON_PUBLIES } from '$lib/data/etats-libelles';
-	import type { DesignationColonne } from '$lib/data/commune-comparison';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
+	import { getDocumentsDpe, type DocumentDpeCarte } from '#lib/api/adresses.ts';
+	import { MESSAGE_PANNE_DOCUMENTS, estClasse, libelleBadge, moisAnnee } from '#lib/data/adresse-fiche.ts';
+	import { titreDocument } from '#lib/data/document-dpe.ts';
+	import { PHRASES_MOTIFS_NON_PUBLIES } from '#lib/data/etats-libelles.ts';
+	import type { DesignationColonne } from '#lib/data/commune-comparison.ts';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
 
 	interface Props {
 		banId: string;

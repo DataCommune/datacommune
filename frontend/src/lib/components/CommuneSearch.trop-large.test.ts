@@ -4,14 +4,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, within } from '@testing-library/svelte';
 
-vi.mock('$lib/api/communes', () => ({ searchCommunes: vi.fn() }));
-vi.mock('$lib/api/adresses', () => ({ searchAdresses: vi.fn() }));
+vi.mock('#lib/api/communes.ts', () => ({ searchCommunes: vi.fn() }));
+vi.mock('#lib/api/adresses.ts', () => ({ searchAdresses: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-import { searchCommunes, type CommuneSearchResult } from '$lib/api/communes';
-import { searchAdresses, type RechercheAdresses } from '$lib/api/adresses';
-import { ApiError } from '$lib/api/client';
-import { RECHERCHE_TROP_LARGE } from '$lib/data/recherche-lieux';
+import { searchCommunes, type CommuneSearchResult } from '#lib/api/communes.ts';
+import { searchAdresses, type RechercheAdresses } from '#lib/api/adresses.ts';
+import { ApiError } from '#lib/api/client.ts';
+import { RECHERCHE_TROP_LARGE } from '#lib/data/recherche-lieux.ts';
 import CommuneSearch from './CommuneSearch.svelte';
 
 const mockSearch = searchCommunes as unknown as ReturnType<typeof vi.fn>;

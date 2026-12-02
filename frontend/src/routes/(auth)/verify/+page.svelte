@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { api } from '$lib/api/client';
+  import { api } from '#lib/api/client.ts';
   import { onMount } from 'svelte';
-  import IconValide from '$lib/components/ds/icons/IconValide.svelte';
-  import IconRefuse from '$lib/components/ds/icons/IconRefuse.svelte';
+  import IconValide from '#lib/components/ds/icons/IconValide.svelte';
+  import IconRefuse from '#lib/components/ds/icons/IconRefuse.svelte';
 
   let status = $state<'loading' | 'success' | 'error'>('loading');
   let errorDetail = $state('Ce lien de vérification est invalide ou a expiré.');

@@ -151,6 +151,11 @@ DATASET_TABLES: dict[str, dict[str, Any]] = {
         "published": "bdnb_batiment_parcelle",
         "tables": {"bdnb_batiment_parcelle": UNIT_PUBLISHED},
     },
+    # One row per code of the file, resolved (04.11-13): a derived table.
+    "cog_passage": {
+        "published": "cog_passage_communes",
+        "tables": {"cog_passage_communes": UNIT_PUBLISHED},
+    },
     "foncier_pm": {
         "published": "foncier_pm",
         "tables": {"foncier_pm": UNIT_PUBLISHED},

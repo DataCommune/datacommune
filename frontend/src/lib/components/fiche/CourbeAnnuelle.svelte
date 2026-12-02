@@ -3,7 +3,7 @@
 	// that has a served median, joined to the next one when the two years follow each other. A year without
 	// a median leaves a hole, nothing is interpolated. The scale is the curve's own (its lowest and highest
 	// median), so it shows a direction, never a size: the figures are read in the panel.
-	import { descriptionCourbe, type PointTendance } from '$lib/data/commune-tendance';
+	import { descriptionCourbe, type PointTendance } from '#lib/data/commune-tendance.ts';
 
 	let { points }: { points: readonly PointTendance[] } = $props();
 

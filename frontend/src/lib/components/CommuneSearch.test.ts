@@ -3,29 +3,29 @@ import { render, fireEvent, within } from '@testing-library/svelte';
 
 // The component's only data source is this instance's API (D-42): the search function is
 // replaced by a double, and navigation is observed through `goto`.
-vi.mock('$lib/api/communes', () => ({ searchCommunes: vi.fn() }));
-vi.mock('$lib/api/adresses', () => ({ searchAdresses: vi.fn() }));
+vi.mock('#lib/api/communes.ts', () => ({ searchCommunes: vi.fn() }));
+vi.mock('#lib/api/adresses.ts', () => ({ searchAdresses: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 import {
 	searchCommunes,
 	type CommuneSearchResult,
 	type CommunesSearchResponse
-} from '$lib/api/communes';
+} from '#lib/api/communes.ts';
 import {
 	type CorrespondanceNumeroRecherche,
 	searchAdresses,
 	type RechercheAdresses,
 	type ResultatRechercheAdresse
-} from '$lib/api/adresses';
-import type { DatasetHosting } from '$lib/api/admin';
-import { ApiError } from '$lib/api/client';
-import { TITRE_LIMITE, messageLimite } from '$lib/data/panne';
+} from '#lib/api/adresses.ts';
+import type { DatasetHosting } from '#lib/api/admin.ts';
+import { ApiError } from '#lib/api/client.ts';
+import { TITRE_LIMITE, messageLimite } from '#lib/data/panne.ts';
 import {
 	ANNONCE_CODE_POSTAL_HORS_COUVERTURE,
 	LIEN_COUVERTURE,
 	TITRE_CODE_POSTAL_HORS_COUVERTURE
-} from '$lib/data/recherche-code-postal';
+} from '#lib/data/recherche-code-postal.ts';
 import { goto } from '$app/navigation';
 import CommuneSearch from './CommuneSearch.svelte';
 

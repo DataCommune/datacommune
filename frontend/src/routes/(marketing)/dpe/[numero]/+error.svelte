@@ -11,8 +11,8 @@
 	// plain text (the tabular digits of the number are gone), the wording stays today's. `developper` is off:
 	// the line under the title already says « Document DPE ».
 	import { invalidateAll } from '$app/navigation';
-	import { page } from '$app/stores'; // Project convention: stores, never the state module.
-	import PageErreur from '$lib/components/ds/PageErreur.svelte';
+	import { page } from '$app/state';
+	import PageErreur from '#lib/components/ds/PageErreur.svelte';
 	import {
 		ERREUR_DPE_INCONNU,
 		MESSAGE_PANNE_DOCUMENT,
@@ -22,15 +22,15 @@
 		phraseInconnu,
 		phraseMalForme,
 		titreDocument
-	} from '$lib/data/document-dpe';
+	} from '#lib/data/document-dpe.ts';
 
-	const numero = $derived($page.params?.numero ?? '');
+	const numero = $derived(page.params?.numero ?? '');
 	const etat = $derived(
-		$page.status === 404 ? ($page.error?.message === ERREUR_DPE_INCONNU ? 'inconnu' : 'mal_forme') : 'panne'
+		page.status === 404 ? (page.error?.message === ERREUR_DPE_INCONNU ? 'inconnu' : 'mal_forme') : 'panne'
 	);
 	// The input is never a title: a malformed number is named by its state (row 14).
 	const titre = $derived(etat === 'mal_forme' ? TITRE_NUMERO_NON_VALIDE : titreDocument(numero));
-	const inconnu = $derived(etat === 'inconnu' ? phraseInconnu($page.error?.departements ?? []) : null);
+	const inconnu = $derived(etat === 'inconnu' ? phraseInconnu(page.error?.departements ?? []) : null);
 	const message = $derived(
 		etat === 'panne' ? MESSAGE_PANNE_DOCUMENT : etat === 'inconnu' ? (inconnu?.texte ?? '') : phraseMalForme(numero)
 	);

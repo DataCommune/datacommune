@@ -18,38 +18,38 @@
 	// street and outage are thrown by the layout loader and rendered by `+error.svelte`.
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto, invalidate, invalidateAll } from '$app/navigation';
-	import { navigating, page } from '$app/stores'; // Project convention: stores, never the state module.
-	import DpeDocumentList from '$lib/components/adresse/DpeDocumentList.svelte';
-	import ComparablesForm from '$lib/components/adresse/ComparablesForm.svelte';
-	import Pagination from '$lib/components/adresse/Pagination.svelte';
-	import VenteList from '$lib/components/adresse/VenteList.svelte';
-	import CarteAdresse from '$lib/components/adresse/rapport/CarteAdresse.svelte';
-	import BilanRisques from '$lib/components/adresse/question/BilanRisques.svelte';
-	import EnBref from '$lib/components/adresse/question/EnBref.svelte';
-	import LigneCritere from '$lib/components/adresse/question/LigneCritere.svelte';
-	import PartieQuestion from '$lib/components/adresse/question/PartieQuestion.svelte';
-	import LireUneFiche from '$lib/components/ds/LireUneFiche.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import Sommaire, { type EntreeSommaire } from '$lib/components/adresse/rapport/Sommaire.svelte';
-	import IconFermer from '$lib/components/ds/icons/IconFermer.svelte';
-	import ExportDialog from '$lib/components/fiche/ExportDialog.svelte';
-	import EnTetePrint from '$lib/components/fiche/EnTetePrint.svelte';
-	import LienLimites from '$lib/components/fiche/LienLimites.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import type { EntreeVolet } from '$lib/data/commune-kpi';
-	import { phraseIdentiteIndeterminee } from '$lib/data/adresse-fiche';
-	import { LIEN_RECHARGER_FICHE, alerteDe, dateFr, lireResume, mentionLectures, phraseEnBref, sourcesDuRapport } from '$lib/data/adresse-rapport';
-	import { QUESTIONS, cibleDeAncre, placerThemes, type ArgsCritere, type IdPartie } from '$lib/data/questions';
-	import { developperParCle } from '$lib/utils/sigles';
-	import { typographieFr } from '$lib/utils/typographie';
-	import { voieLisible } from '$lib/utils/voie-lisible';
-	import { baseFichierExport, lignesExportRapport } from '$lib/data/adresse-export';
-	import { dateConsultationFr } from '$lib/utils/date-consultation';
-	import { LIBELLES_MOTIFS, LIBELLE_HORS_COUVERTURE } from '$lib/data/etats-libelles';
-	import { PAS_ZERO, libelleDepartement, libelleVoie, titreAdresseA } from '$lib/data/recherche-lieux';
+	import { navigating, page } from '$app/state';
+	import DpeDocumentList from '#lib/components/adresse/DpeDocumentList.svelte';
+	import ComparablesForm from '#lib/components/adresse/ComparablesForm.svelte';
+	import Pagination from '#lib/components/adresse/Pagination.svelte';
+	import VenteList from '#lib/components/adresse/VenteList.svelte';
+	import CarteAdresse from '#lib/components/adresse/rapport/CarteAdresse.svelte';
+	import BilanRisques from '#lib/components/adresse/question/BilanRisques.svelte';
+	import EnBref from '#lib/components/adresse/question/EnBref.svelte';
+	import LigneCritere from '#lib/components/adresse/question/LigneCritere.svelte';
+	import PartieQuestion from '#lib/components/adresse/question/PartieQuestion.svelte';
+	import LireUneFiche from '#lib/components/ds/LireUneFiche.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import Sommaire, { type EntreeSommaire } from '#lib/components/adresse/rapport/Sommaire.svelte';
+	import IconFermer from '#lib/components/ds/icons/IconFermer.svelte';
+	import ExportDialog from '#lib/components/fiche/ExportDialog.svelte';
+	import EnTetePrint from '#lib/components/fiche/EnTetePrint.svelte';
+	import LienLimites from '#lib/components/fiche/LienLimites.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import type { EntreeVolet } from '#lib/data/commune-kpi.ts';
+	import { phraseIdentiteIndeterminee } from '#lib/data/adresse-fiche.ts';
+	import { LIEN_RECHARGER_FICHE, alerteDe, dateFr, lireResume, mentionLectures, phraseEnBref, sourcesDuRapport } from '#lib/data/adresse-rapport.ts';
+	import { QUESTIONS, cibleDeAncre, placerThemes, type ArgsCritere, type IdPartie } from '#lib/data/questions.ts';
+	import { developperParCle } from '#lib/utils/sigles.ts';
+	import { typographieFr } from '#lib/utils/typographie.ts';
+	import { voieLisible } from '#lib/utils/voie-lisible.ts';
+	import { baseFichierExport, lignesExportRapport } from '#lib/data/adresse-export.ts';
+	import { dateConsultationFr } from '#lib/utils/date-consultation.ts';
+	import { LIBELLES_MOTIFS, LIBELLE_HORS_COUVERTURE } from '#lib/data/etats-libelles.ts';
+	import { PAS_ZERO, libelleDepartement, libelleVoie, titreAdresseA } from '#lib/data/recherche-lieux.ts';
 	import {
 		CHARGEMENT_COMPARABLES,
 		MESSAGE_PANNE_VENTES,
@@ -77,7 +77,7 @@
 		voletComparables,
 		voletVentes,
 		voletVentesAdresse
-	} from '$lib/data/adresse-ventes';
+	} from '#lib/data/adresse-ventes.ts';
 	import {
 		DEPENDANCE_VENTES,
 		type IssueComparables,
@@ -85,13 +85,13 @@
 		type IssueRapportAdresse,
 		type IssueVentes,
 		type IssueVentesAdresse
-	} from '$lib/api/adresses';
-	import { lecturesEnCours } from '$lib/api/rapport';
+	} from '#lib/api/adresses.ts';
+	import { lecturesEnCours } from '#lib/api/rapport.ts';
 	import type { AdresseIdentiteData } from './+layout.server';
-	import { addressComparisonSelection } from '$lib/stores/comparison-selection.svelte';
-	import { lienSelectionNature } from '$lib/data/commune-comparison-selection';
-	import FilAriane from '$lib/components/ds/FilAriane.svelte';
-	import { OG_IMAGE_URL, SITE_URL } from '$lib/config';
+	import { addressComparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
+	import { lienSelectionNature } from '#lib/data/commune-comparison-selection.ts';
+	import FilAriane from '#lib/components/ds/FilAriane.svelte';
+	import { OG_IMAGE_URL, SITE_URL } from '#lib/config.ts';
 
 	// The identity and the report come from `+layout.server.ts`, the lists from `+page.server.ts`
 	// (FRONT WR-03); the lists are rendered for a served identity only.
@@ -274,7 +274,7 @@
 	// Client navigation to another address: the figures of this one are never shown as the next
 	// one's (same rule as the commune fiche). A page change of a list stays on this address.
 	const chargement = $derived(
-		$navigating?.to?.route.id === '/(marketing)/adresse/[id]' && $navigating.to.params?.id !== identite?.ban_id
+		navigating?.to?.route.id === '/(marketing)/adresse/[id]' && navigating.to.params?.id !== identite?.ban_id
 	);
 
 	let rechargement = $state(false);
@@ -291,7 +291,7 @@
 	// Parameters of the page kept by the links of each list (the other lists, the criteria); the
 	// `theme` and `vue` of the former reading by theme are dropped, and `panneau` opens the panel once.
 	const parametres = $derived.by(() => {
-		const lus = new URLSearchParams($page.url.searchParams);
+		const lus = new URLSearchParams(page.url.search);
 		for (const cle of ['theme', 'vue', 'panneau']) lus.delete(cle);
 		return lus;
 	});
@@ -304,18 +304,18 @@
 
 	// The criteria that hold a list open when the URL points into that list (a page of the list,
 	// its anchor), on the server render too; another address starts closed again.
-	const listeCiblee = (url: URL) => ({
+	const listeCiblee = (url: typeof page.url) => ({
 		dpe: url.searchParams.has('page') || url.hash === '#documents',
 		ventes: ['ventes_page', 'vd_page'].some((cle) => url.searchParams.has(cle)) || ['#ventes', '#ventes-adresse'].includes(url.hash)
 	});
-	let dpeOuvert = $state(untrack(() => listeCiblee($page.url).dpe));
-	let ventesOuvert = $state(untrack(() => listeCiblee($page.url).ventes));
+	let dpeOuvert = $state(untrack(() => listeCiblee(page.url).dpe));
+	let ventesOuvert = $state(untrack(() => listeCiblee(page.url).ventes));
 	// Under the threshold of two columns the categories are closed; each one is opened by what the URL points
 	// to, on the server render too. Several may stay open. Above the threshold they are cards, always open.
 	let deuxColonnes = $state(false);
 	const partiesFermees = () => Object.fromEntries(QUESTIONS.map((p) => [p.id, false])) as Record<IdPartie, boolean>;
-	const partiesCiblees = (url: URL) => ({ ...partiesFermees(), 'q-logement': listeCiblee(url).dpe, 'q-prix': listeCiblee(url).ventes });
-	let ouvertes = $state(untrack(() => partiesCiblees($page.url)));
+	const partiesCiblees = (url: typeof page.url) => ({ ...partiesFermees(), 'q-logement': listeCiblee(url).dpe, 'q-prix': listeCiblee(url).ventes });
+	let ouvertes = $state(untrack(() => partiesCiblees(page.url)));
 	// Opened on the server render before the hydration: kept, never closed by `bind:open` (R-06).
 	let sourcesOuvertes = $state(typeof document !== 'undefined' && Boolean(document.querySelector<HTMLDetailsElement>('#sources details.sources-repli')?.open));
 	const adresseLue = $derived(identite?.ban_id ?? null);
@@ -325,13 +325,13 @@
 	$effect(() => {
 		if (adresseLue === adressePrecedente) return;
 		adressePrecedente = adresseLue;
-		const cible = untrack(() => listeCiblee($page.url));
+		const cible = untrack(() => listeCiblee(page.url));
 		dpeOuvert = cible.dpe;
 		ventesOuvert = cible.ventes;
-		ouvertes = untrack(() => partiesCiblees($page.url));
+		ouvertes = untrack(() => partiesCiblees(page.url));
 	});
 	$effect(() => {
-		const cible = listeCiblee($page.url);
+		const cible = listeCiblee(page.url);
 		if (cible.dpe) {
 			dpeOuvert = true;
 			ouvertes['q-logement'] = true;
@@ -431,7 +431,7 @@
 		ventesEnCours = true;
 		annonceVentes = '';
 		try {
-			await goto(href, { noScroll: true, keepFocus: true });
+			await goto(href, { reset: false });
 		} finally {
 			ventesEnCours = false;
 		}
@@ -489,7 +489,7 @@
 		ventesAdresseEnCours = true;
 		annonceVentesAdresse = '';
 		try {
-			await goto(href, { noScroll: true, keepFocus: true });
+			await goto(href, { reset: false });
 		} finally {
 			ventesAdresseEnCours = false;
 		}
@@ -550,8 +550,8 @@
 	// Client navigation to new criteria of this address: « Chargement des ventes ressemblantes… »,
 	// the form stays usable; a page change of another list is not a loading of this one.
 	const chargementComparables = $derived.by(() => {
-		const vers = $navigating?.to?.url;
-		if (!vers || $navigating?.to?.params?.id !== identite?.ban_id || !vers.searchParams.get('type')) return false;
+		const vers = navigating?.to?.url;
+		if (!vers || navigating?.to?.params?.id !== identite?.ban_id || !vers.searchParams.get('type')) return false;
 		return CLES_CRITERES.some((cle) => (vers.searchParams.get(cle) ?? '') !== (parametres.get(cle) ?? ''));
 	});
 
@@ -566,7 +566,7 @@
 		comparablesEnCours = true;
 		annonceComparables = '';
 		try {
-			await goto(href, { noScroll: true, keepFocus: true });
+			await goto(href, { reset: false });
 		} finally {
 			comparablesEnCours = false;
 		}
@@ -581,7 +581,7 @@
 	let dialogue = $state<HTMLDialogElement>();
 	let declencheurPanneau: HTMLElement | null = null;
 	const panneauDemande = $derived(
-		$page.url.searchParams.get('panneau') === 'ventes' || parametres.has('vr_page') || CLES_CRITERES.some((cle) => parametres.has(cle))
+		page.url.searchParams.get('panneau') === 'ventes' || parametres.has('vr_page') || CLES_CRITERES.some((cle) => parametres.has(cle))
 	);
 	const lienPanneau = $derived(lienPage(parametres, { panneau: 'ventes' }, '#ventes-ressemblantes'));
 	// Asked by the URL when the page is rendered. The dialog carries no `open` in the markup: a
@@ -1594,12 +1594,17 @@
 		line-height: 1.2;
 	}
 
+	/* The title wraps, the close button never does: a word broken in two (« Ferme » / « r ») was served at
+	   phone width (Gemini M1, G1-09). */
 	.panneau-tete form {
+		flex-shrink: 0;
 		margin: 0;
 	}
 
 	.panneau-fermer {
 		gap: var(--s-demi);
+		white-space: nowrap;
+		overflow-wrap: normal;
 	}
 
 	.panneau-fermer :global(.panneau-fermer-icone) {

@@ -1,4 +1,4 @@
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 
 /**
  * Frozen representative fixture for Challans (85047), Vendée.

@@ -1,0 +1,151 @@
+{
+  "statut": "ok",
+  "donnees": {
+    "version": "5f2b8c1e9d4a7036b1e2c3d4f5a6b7c8",
+    "z": 10,
+    "x": 507,
+    "y": 359,
+    "collection": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "44001",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    -1.6,
+                    47.2
+                  ],
+                  [
+                    -1.55,
+                    47.2
+                  ],
+                  [
+                    -1.55,
+                    47.25
+                  ],
+                  [
+                    -1.6,
+                    47.25
+                  ],
+                  [
+                    -1.6,
+                    47.2
+                  ]
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "code": "44001",
+            "niveau": "commune",
+            "nom": "Commune A",
+            "point": [
+              -1.575,
+              47.225
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "44002",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    -1.55,
+                    47.2
+                  ],
+                  [
+                    -1.5,
+                    47.2
+                  ],
+                  [
+                    -1.5,
+                    47.25
+                  ],
+                  [
+                    -1.55,
+                    47.25
+                  ],
+                  [
+                    -1.55,
+                    47.2
+                  ]
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "code": "44002",
+            "niveau": "commune",
+            "nom": "Commune B",
+            "point": [
+              -1.525,
+              47.225
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "44",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    -1.6,
+                    47.2
+                  ],
+                  [
+                    -1.5,
+                    47.2
+                  ],
+                  [
+                    -1.5,
+                    47.3
+                  ],
+                  [
+                    -1.6,
+                    47.3
+                  ],
+                  [
+                    -1.6,
+                    47.2
+                  ]
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "code": "44",
+            "niveau": "departement",
+            "nom": "Département A",
+            "point": [
+              -1.55,
+              47.25
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "meta": {
+    "source": [
+      {
+        "nom": "Référentiel des communes, arrondissements et départements (tables geo_communes, geo_arrondissements et geo_departements)",
+        "licence": "Non déclarée dans le dépôt (source hors du catalogue)",
+        "url": "https://geo.api.gouv.fr",
+        "producteur": "geo.api.gouv.fr pour les communes et arrondissements ; dépôt gregoiredavid/france-geojson pour les départements de métropole"
+      }
+    ],
+    "resolution": null
+  }
+}

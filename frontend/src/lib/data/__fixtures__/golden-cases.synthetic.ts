@@ -1,5 +1,5 @@
-import type { CommuneSynthese } from '$lib/api/commune';
-import type { ResultatMultiResolution } from '$lib/api/resolve';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import type { ResultatMultiResolution } from '#lib/api/resolve.ts';
 
 /**
  * 100% SYNTHETIC golden-case corpus in API shape (Phase 43, Plan 43-08).

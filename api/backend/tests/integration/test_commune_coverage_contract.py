@@ -52,7 +52,6 @@ def corpus(isolated_pg_dsn):
         "vacance": """code_commune text, nom_departement text, nom_region text,
             taux_vacance numeric, nb_vacants_plus_2ans int, annee int,
             nb_logements_prives int, nb_logements_vacants int""",
-        "geo_arrondissements": "code text, departement_code text",
     }
     try:
         for name, columns in tables.items():

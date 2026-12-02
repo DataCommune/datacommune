@@ -756,3 +756,47 @@ def test_the_search_tool_knows_every_whitelisted_indicator():
     from app.recherche.criteres import INDICATEURS
 
     assert set(get_args(IndicateurRecherche)) == set(INDICATEURS)
+
+
+async def test_rechercher_communes_takes_a_radius_around_a_commune(recherche_double):
+    appels, reponse = recherche_double
+    reponse["resultat"] = _recherche_servie(
+        perimetre={
+            "communes": 3,
+            "departements": ["85"],
+            "departements_hors_couverture": [],
+            "rayon": {
+                "code_insee": "85191",
+                "nom": "La Roche-sur-Yon",
+                "departement": "85",
+                "km": 30,
+            },
+        }
+    )
+
+    resultat = await _appeler(
+        "rechercher_communes",
+        {
+            "criteres": [{"indicateur": "prix_maison", "op": "lt", "valeur": 2000}],
+            "rayon": {"code_insee": "85191", "km": 30},
+        },
+    )
+
+    assert resultat.isError is False, resultat.content
+    (recherche,) = appels
+    assert recherche.requete() == "f=prix_maison.lt.2000&rayon=85191.30&par_page=20"
+    assert resultat.structuredContent["perimetre"]["rayon"]["nom"] == (
+        "La Roche-sur-Yon"
+    )
+
+
+@pytest.mark.parametrize("km", [0, 51])
+async def test_a_radius_outside_its_bounds_is_refused_by_the_tool(recherche_double, km):
+    appels, _ = recherche_double
+
+    resultat = await _appeler(
+        "rechercher_communes", {"rayon": {"code_insee": "85191", "km": km}}
+    )
+
+    assert resultat.isError is True
+    assert appels == []

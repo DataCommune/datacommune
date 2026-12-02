@@ -3,16 +3,16 @@
 // the same read again) nor « Aucune … adresse » (nothing was read to the end). A real 503 keeps the
 // outage (témoin).
 import { render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { describe, expect, it, vi } from 'vitest';
-import type { CommuneSearchResult } from '$lib/api/communes';
-import { RECHERCHE_TROP_LARGE } from '$lib/data/recherche-lieux';
+import type { CommuneSearchResult } from '#lib/api/communes.ts';
+import { RECHERCHE_TROP_LARGE } from '#lib/data/recherche-lieux.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://fixture/communes?q=equeurdreville') })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://fixture/communes?q=equeurdreville') });
+	return etat;
+});
 
 import { load, type CommunesPageData } from './+page';
 import Page from './+page.svelte';

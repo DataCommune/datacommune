@@ -1,0 +1,183 @@
+{
+  "statut": "ok",
+  "donnees": {
+    "generation": "3c9a7e21-5b4d-5f60-8a1b-2c3d4e5f6a7b",
+    "periode": "5ans",
+    "bornes": {
+      "debut": "2021-01-01",
+      "fin": "2025-12-31",
+      "annee_debut": 2021,
+      "annee_fin": 2025
+    },
+    "seuil": 5,
+    "colonnes": [
+      "code",
+      "niveau",
+      "motif",
+      "etat",
+      "prix",
+      "n",
+      "etat_maison",
+      "prix_maison",
+      "n_maison",
+      "etat_appartement",
+      "prix_appartement",
+      "n_appartement",
+      "n_rattaches"
+    ],
+    "lignes": [
+      [
+        "44",
+        "departement",
+        null,
+        "valeur",
+        2840,
+        61234,
+        "valeur",
+        2650,
+        35210,
+        "valeur",
+        3120,
+        26024,
+        2
+      ],
+      [
+        "44001",
+        "commune",
+        null,
+        "valeur",
+        3250,
+        6,
+        "insuffisant",
+        null,
+        2,
+        "insuffisant",
+        null,
+        4,
+        2
+      ],
+      [
+        "44002",
+        "commune",
+        null,
+        "insuffisant",
+        null,
+        3,
+        "insuffisant",
+        null,
+        3,
+        "zero",
+        null,
+        0,
+        0
+      ],
+      [
+        "44004",
+        "commune",
+        null,
+        "zero",
+        null,
+        0,
+        "zero",
+        null,
+        0,
+        "zero",
+        null,
+        0,
+        0
+      ],
+      [
+        "57",
+        "departement",
+        "livre_foncier",
+        "hors_couverture",
+        null,
+        null,
+        "hors_couverture",
+        null,
+        null,
+        "hors_couverture",
+        null,
+        null,
+        null
+      ],
+      [
+        "57001",
+        "commune",
+        "livre_foncier",
+        "hors_couverture",
+        null,
+        null,
+        "hors_couverture",
+        null,
+        null,
+        "hors_couverture",
+        null,
+        null,
+        null
+      ],
+      [
+        "75056",
+        "commune_plm",
+        null,
+        "valeur",
+        9681,
+        29686,
+        "valeur",
+        11200,
+        412,
+        "valeur",
+        9650,
+        29274,
+        0
+      ],
+      [
+        "75101",
+        "arrondissement",
+        null,
+        "valeur",
+        12500,
+        512,
+        "insuffisant",
+        null,
+        1,
+        "valeur",
+        12480,
+        511,
+        0
+      ],
+      [
+        "97601",
+        "commune",
+        "mayotte",
+        "hors_couverture",
+        null,
+        null,
+        "hors_couverture",
+        null,
+        null,
+        "hors_couverture",
+        null,
+        null,
+        null
+      ]
+    ]
+  },
+  "meta": {
+    "source": [
+      {
+        "nom": "Demandes de valeurs foncières (DVF)",
+        "licence": "Licence Ouverte 2.0",
+        "url": "https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees",
+        "producteur": "DGFiP / Etalab"
+      },
+      {
+        "nom": "Code officiel géographique, évènements sur les communes",
+        "licence": "Licence Ouverte / Open Licence (Etalab)",
+        "url": "https://www.insee.fr/fr/information/8740222",
+        "producteur": "Insee"
+      }
+    ],
+    "resolution": null
+  }
+}

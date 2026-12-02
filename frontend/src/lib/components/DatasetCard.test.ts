@@ -8,8 +8,8 @@
 import { render, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DatasetCard from './DatasetCard.svelte';
-import type { DatasetPublic } from '$lib/api/datasets';
-import fixture from '$lib/data/__fixtures__/datasets-api.json';
+import type { DatasetPublic } from '#lib/api/datasets.ts';
+import fixture from '#lib/data/__fixtures__/datasets-api.json';
 
 const JEUX = fixture.donnees as DatasetPublic[];
 const jeu = (nom: string) => structuredClone(JEUX.find((item) => item.nom === nom)!);

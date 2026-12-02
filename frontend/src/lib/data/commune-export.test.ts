@@ -3,7 +3,7 @@
 // themes while the page shows three categories. It now follows the page: same rows, same cells, each under
 // the category the fiche reads it in. This amends D-35 (« the five themes stay those of the CSV export »).
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
 import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from './__fixtures__/commune-85191-20261012';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
 import { categoriesCommune } from './commune-categories';

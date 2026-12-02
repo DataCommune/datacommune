@@ -5,7 +5,7 @@ import type {
 	NombreOuAbsence,
 	ProvenanceIndicateur,
 	StatistiquesFenetreDvf
-} from '$lib/api/commune';
+} from '#lib/api/commune.ts';
 import { COMMUNE_85047_CHALLANS } from './commune-85';
 
 const value = (valeur: number): NombreOuAbsence => ({ etat: 'value', valeur });

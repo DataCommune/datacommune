@@ -10,8 +10,8 @@
 //     typed title as a 503; only a plain outage (5xx, network) gets the default retry of a minute.
 // Not indexed (the page is the indexed document), cacheable for an hour, readable from any origin.
 import { isHttpError, json } from '@sveltejs/kit';
-import { lireFicheCommune } from '$lib/data/fiche-commune';
-import { TITRE_LIMITE } from '$lib/data/panne';
+import { lireFicheCommune } from '#lib/data/fiche-commune.ts';
+import { TITRE_LIMITE } from '#lib/data/panne.ts';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;

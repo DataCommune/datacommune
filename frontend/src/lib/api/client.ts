@@ -1,6 +1,6 @@
-import { browser } from '$app/environment';
-import { ACCOUNTS_ENABLED, API_URL, getPublicApiHeaders } from '$lib/config';
-import { auth } from '$lib/stores/auth.svelte';
+import { browser } from '$app/env';
+import { ACCOUNTS_ENABLED, API_URL, getPublicApiHeaders } from '#lib/config.ts';
+import { auth } from '#lib/stores/auth.svelte.ts';
 
 const API_BASE = import.meta.env.VITE_API_URL || API_URL;
 

@@ -3,13 +3,13 @@
 	// <noscript>, so a reader without JavaScript finds in one click what the panels say, while the server
 	// HTML of the fiche no longer repeats it on every commune (Search Console of 2026-11-16). Not indexed:
 	// it says nothing a fiche does not.
-	import DefinitionsCommune from '$lib/components/fiche/DefinitionsCommune.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import { blocsPublies } from '$lib/api/commune';
-	import { definitionsCommune, mapCommuneToGrid, themesCommune } from '$lib/data/commune-grid';
-	import { communeKpis, reperesConnus } from '$lib/data/commune-kpi';
-	import { libelleArrondissement } from '$lib/data/arrondissements';
-	import { titrePage } from '$lib/seo/titres';
+	import DefinitionsCommune from '#lib/components/fiche/DefinitionsCommune.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import { blocsPublies } from '#lib/api/commune.ts';
+	import { definitionsCommune, mapCommuneToGrid, themesCommune } from '#lib/data/commune-grid.ts';
+	import { communeKpis, reperesConnus } from '#lib/data/commune-kpi.ts';
+	import { libelleArrondissement } from '#lib/data/arrondissements.ts';
+	import { titrePage } from '#lib/seo/titres.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

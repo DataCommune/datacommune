@@ -11,8 +11,8 @@
 	// Since the shared `PageErreur` (T5, 2026-11-10) the body is the one of the other boundaries; the wording
 	// stays today's: the line « Adresse » above the title, the breadcrumb from « Accueil » (T6, settled 2026-11-10).
 	import { invalidateAll } from '$app/navigation';
-	import { page } from '$app/stores'; // Project convention: stores, never the state module.
-	import PageErreur from '$lib/components/ds/PageErreur.svelte';
+	import { page } from '$app/state';
+	import PageErreur from '#lib/components/ds/PageErreur.svelte';
 	import {
 		MESSAGE_ADRESSE_INCONNUE,
 		MESSAGE_PANNE_ADRESSE,
@@ -21,14 +21,14 @@
 		TITRE_PANNE_ADRESSE,
 		TITRE_QUOTA_FICHES,
 		TITRE_VOIE
-	} from '$lib/data/recherche-lieux';
+	} from '#lib/data/recherche-lieux.ts';
 
 	const issue = $derived(
-		$page.status === 404
-			? $page.error?.message === TITRE_VOIE
+		page.status === 404
+			? page.error?.message === TITRE_VOIE
 				? 'voie'
 				: 'inconnue'
-			: $page.status === 429
+			: page.status === 429
 				? 'quota'
 				: 'panne'
 	);
@@ -45,7 +45,7 @@
 		issue === 'panne'
 			? MESSAGE_PANNE_ADRESSE
 			: issue === 'quota'
-				? ($page.error?.message ?? '')
+				? (page.error?.message ?? '')
 				: issue === 'voie'
 					? MESSAGE_VOIE
 					: MESSAGE_ADRESSE_INCONNUE

@@ -1,8 +1,8 @@
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import type { TendancePrix } from '$lib/api/commune';
-import { communeAvecTendance, TENDANCE_EVOLUTION, TENDANCE_INSUFFISANTE, TENDANCE_POINTS } from '$lib/data/__fixtures__/commune-tendance';
-import { communeKpis, reperesConnus } from '$lib/data/commune-kpi';
+import type { TendancePrix } from '#lib/api/commune.ts';
+import { communeAvecTendance, TENDANCE_EVOLUTION, TENDANCE_INSUFFISANTE, TENDANCE_POINTS } from '#lib/data/__fixtures__/commune-tendance.ts';
+import { communeKpis, reperesConnus } from '#lib/data/commune-kpi.ts';
 import Kpi from './Kpi.svelte';
 
 // The tile « Tendance du prix médian » in its three states (decision of Ianis of 2026-11-11): a served

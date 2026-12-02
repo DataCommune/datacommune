@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FicheAdressePublique, ValeurTheme } from '$lib/api/adresses';
+import type { FicheAdressePublique, ValeurTheme } from '#lib/api/adresses.ts';
 import { batimentsSurLaParcelle, distanceTransport, libelleChamp, texteChamp } from './adresse-lieu';
 import { ADRESSE_44109_zz04_00004_OBSERVED } from './__fixtures__/adresse-44109-zz04-00004-20261013';
 import { ADRESSE_85191_zz05_00011_OBSERVED } from './__fixtures__/adresse-85191-zz05-00011-20261012';

@@ -9,8 +9,8 @@
 //     worded with the same sentence by the page.
 // Pure module: no request, no storage. The page keeps the tab storage in step (URL first).
 
-import { BAN_ID_RE } from '$lib/api/adresses';
-import { NUMERO_DPE_RE } from '$lib/api/documents-dpe';
+import { BAN_ID_RE } from '#lib/api/adresses.ts';
+import { NUMERO_DPE_RE } from '#lib/api/documents-dpe.ts';
 
 /** Most communes the comparator shows side by side (D-49). */
 export const MAX_COMMUNES = 4;

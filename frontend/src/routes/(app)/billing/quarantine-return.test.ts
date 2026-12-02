@@ -1,17 +1,20 @@
 import { render } from '@testing-library/svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { writable } from 'svelte/store';
 import Billing from './+page.svelte';
 
 const fixture = vi.hoisted(() => ({
   getMe: vi.fn().mockRejectedValue(new Error('verification pending')),
   auth: { user: { plan: 'free' }, setUser: vi.fn() }
 }));
-vi.mock('$app/stores', () => ({ page: writable({ url: new URL('https://fixture/billing?session_id=untrusted-query') }) }));
-vi.mock('$lib/api/auth', () => ({ getMe: fixture.getMe }));
-vi.mock('$lib/stores/auth.svelte', () => ({ auth: fixture.auth }));
-vi.mock('$lib/api/billing', () => ({ PLANS: [], createCheckout: vi.fn(), getPortalUrl: vi.fn() }));
-vi.mock('$lib/api/client', () => ({ ApiError: class extends Error {} }));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://fixture/billing?session_id=untrusted-query') });
+	return etat;
+});
+vi.mock('#lib/api/auth.ts', () => ({ getMe: fixture.getMe }));
+vi.mock('#lib/stores/auth.svelte.ts', () => ({ auth: fixture.auth }));
+vi.mock('#lib/api/billing.ts', () => ({ PLANS: [], createCheckout: vi.fn(), getPortalUrl: vi.fn() }));
+vi.mock('#lib/api/client.ts', () => ({ ApiError: class extends Error {} }));
 
 afterEach(() => vi.useRealTimers());
 it('never treats a query string or a failed refresh as payment confirmation', async () => {

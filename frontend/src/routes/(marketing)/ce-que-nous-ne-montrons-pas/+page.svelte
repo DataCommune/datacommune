@@ -5,10 +5,10 @@
 	// 04.8-06 (UI-SPEC § 6.9, D-13): v4 form. Each limit is a definition line (`.def-l`, its lead in 600 on
 	// the left, what is not shown and its base on the right); the states and their `#etats` anchor are kept.
 	// Text unchanged word for word (`tests/e2e/fixtures/textes-information-reference.json`).
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import { ETATS, LIMITES } from '$lib/data/ce-que-nous-ne-montrons-pas';
-	import PageSimple from '$lib/components/ds/PageSimple.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import { ETATS, LIMITES } from '#lib/data/ce-que-nous-ne-montrons-pas.ts';
+	import PageSimple from '#lib/components/ds/PageSimple.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
 </script>
 
 <MetaPartage titre="Ce que nous ne montrons pas, et pourquoi — DataCommune" description="Les informations que DataCommune ne montre pas (acheteurs, vendeurs, prix d'une vente isolée récente, occupants) et la base de chaque limite." chemin="/ce-que-nous-ne-montrons-pas" />

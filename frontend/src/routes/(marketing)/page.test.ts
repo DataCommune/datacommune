@@ -2,17 +2,17 @@
 // are official figures with their date, field and source, and no counter of what the site hosts is
 // written (the catalogue is the only source of perimeter figures).
 import { fireEvent, render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SITE_URL } from '$lib/config';
-import { EXEMPLE_SAISIE, EXEMPLES_FICHES, REPERES_NATIONAUX, USAGES } from '$lib/data/accueil';
-import { EXEMPLES_ACCUEIL } from '$lib/data/recherche-lieux';
+import { SITE_URL } from '#lib/config.ts';
+import { EXEMPLE_SAISIE, EXEMPLES_FICHES, REPERES_NATIONAUX, USAGES } from '#lib/data/accueil.ts';
+import { EXEMPLES_ACCUEIL } from '#lib/data/recherche-lieux.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://fixture/') })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://fixture/') });
+	return etat;
+});
 
 import Page from './+page.svelte';
 

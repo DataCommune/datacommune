@@ -8,7 +8,7 @@
 // The chart exists only when the dated DPE block serves a value with at least one known class and
 // its counts add up to the served `classes_connues`: otherwise the sentence would contradict the
 // bars, and the theme rows keep the served state.
-import type { CommuneSynthese, EnergyClass, IndicateursDpe, ResultatDpeIndicateur } from '$lib/api/commune';
+import type { CommuneSynthese, EnergyClass, IndicateursDpe, ResultatDpeIndicateur } from '#lib/api/commune.ts';
 import { formatBareNumber } from './formatters';
 import { dateEnLettres } from './commune-indicators';
 

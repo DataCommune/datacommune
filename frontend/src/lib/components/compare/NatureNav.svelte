@@ -8,7 +8,7 @@
 	// T5 (direction A, proposed on 2026-11-10, to be reread by Ianis): an empty nature shows its name
 	// alone, its link kept (« (0) » three times was the first figure read on the empty comparator); a
 	// count is written as before, « Communes (3) ».
-	import type { NatureSelection } from '$lib/data/commune-comparison-selection';
+	import type { NatureSelection } from '#lib/data/commune-comparison-selection.ts';
 
 	interface Props {
 		active: NatureSelection;

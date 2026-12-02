@@ -4,14 +4,15 @@ import SiteHeader from './SiteHeader.svelte';
 
 const state = vi.hoisted(() => ({ accountsEnabled: true, pathname: '/' }));
 
-vi.mock('$app/stores', async () => {
-	const { readable } = await import('svelte/store');
-	return { page: { subscribe: (run: (value: { url: URL }) => void) => readable({ url: new URL(`http://localhost${state.pathname}`) }).subscribe(run) } };
-});
+vi.mock('$app/state', () => ({
+	get page() {
+		return { url: new URL(`http://localhost${state.pathname}`) };
+	}
+}));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => undefined), afterNavigate: vi.fn() }));
 // `ACCOUNTS_ENABLED` is a build-time constant; the mock reads it live so one module graph serves both states.
-vi.mock('$lib/config', async (importOriginal) => {
-	const mod = { ...(await importOriginal<typeof import('$lib/config')>()) };
+vi.mock('#lib/config.ts', async (importOriginal) => {
+	const mod = { ...(await importOriginal<typeof import('#lib/config.ts')>()) };
 	Object.defineProperty(mod, 'ACCOUNTS_ENABLED', { get: () => state.accountsEnabled, enumerable: true });
 	return mod;
 });

@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/svelte';
 import { ouvrirVolet, panneauDeTheme } from './__fixtures__/fiche-commune-rendue';
-import { downloadCsv } from '$lib/utils/csv-download';
+import { downloadCsv } from '#lib/utils/csv-download.ts';
 import { COMMUNE_THEMES, THEME_DU_CHAMP, mapCommuneToGrid, themesCommune, themesPourExport } from './commune-grid';
 import { mapCommuneToFiche, ficheDepth } from './commune-fiche';
 import { COMMUNE_85047_CHALLANS } from './__fixtures__/commune-85';
 import baseline from './__fixtures__/fiche-grid-baseline.json';
 import rentFixture from './__fixtures__/loyers-cor06-api.json';
 import { COMMUNE_INDICATORS_44 } from './__fixtures__/commune-comparison-indicators';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
 import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from './__fixtures__/commune-85191-20261012';
 import { getFieldContract } from './formatters';
 import { COMMUNE_META_SOURCE_NOMS, COMMUNE_META_SOURCE_ORDER } from './explications';
@@ -362,6 +362,20 @@ describe('Commune themes (D-46) — one theme per field, served states, no empty
 		const sansRisques = { ...COMMUNE_85047_CHALLANS, zone_abc: null, zone_abc_reclassement: null, nb_monuments: null, etats: {} } as CommuneSynthese;
 		expect(themesCommune(sansRisques).map(theme => theme.cle)).not.toContain('risques-urbanisme');
 		expect(() => panneauDeTheme(sansRisques, 'risques-urbanisme')).toThrow('Missing theme risques-urbanisme');
+	});
+
+	it('says a reclassification the zoning list does not publish is not published, never « non » (I-4)', () => {
+		// The list in force since 26 June 2026 has no reclassification column: the import publishes NULL
+		// and /v1/commune types it `not_available` under the served zone.
+		const motif = 'La source a une ligne pour la commune à ce millésime, sans cette valeur.';
+		const commune = {
+			...COMMUNE_85047_CHALLANS,
+			zone_abc_reclassement: null,
+			etats: { ...COMMUNE_85047_CHALLANS.etats, zone_abc_reclassement: { etat: 'not_available', motif } }
+		} as CommuneSynthese;
+		const ligne = themesCommune(commune).flatMap(theme => theme.lignes).find(l => l.fieldId === 'zonage_abc.reclassement');
+		expect(ligne?.libelle).toBe('Reclassement de zone ABC demandé');
+		expect(ligne?.etat).toMatchObject({ kind: 'absence', etat: 'not_available', aide: motif });
 	});
 
 	it('labels the rows with the served definitions: P10–P90, school map, one ABC zone', () => {

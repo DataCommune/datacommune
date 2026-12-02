@@ -26,27 +26,27 @@
 	// 4.9 lot 7 (C5): a directory of 699 pages is not walked one by one. First, last, the pages within two
 	// and a GET form for a number: every one works without JavaScript and keeps the filters.
 	import { invalidateAll } from '$app/navigation';
-	import { navigating, page } from '$app/stores';
-	import CommuneSearch from '$lib/components/CommuneSearch.svelte';
-	import ListeLiens from '$lib/components/ds/ListeLiens.svelte';
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import { titrePage } from '$lib/seo/titres';
-	import { rechercheSansCanal } from '$lib/mesure-audience';
-	import PageSimple from '$lib/components/ds/PageSimple.svelte';
-	import Panneau from '$lib/components/ds/Panneau.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import { DEPARTEMENTS } from '$lib/data/departements';
-	import { LIBELLE_HORS_COUVERTURE } from '$lib/data/etats-libelles';
+	import { navigating, page } from '$app/state';
+	import CommuneSearch from '#lib/components/CommuneSearch.svelte';
+	import ListeLiens from '#lib/components/ds/ListeLiens.svelte';
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import { titrePage } from '#lib/seo/titres.ts';
+	import { rechercheSansCanal } from '#lib/mesure-audience.ts';
+	import PageSimple from '#lib/components/ds/PageSimple.svelte';
+	import Panneau from '#lib/components/ds/Panneau.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { LIBELLE_HORS_COUVERTURE } from '#lib/data/etats-libelles.ts';
 	import {
 		CONSEIL_RECHERCHE_PAR_NOM,
 		LIEN_COUVERTURE,
 		TITRE_CODE_POSTAL_HORS_COUVERTURE,
 		phraseRechercheBornee,
 		conseilCodePostal
-	} from '$lib/data/recherche-code-postal';
-	import type { CommuneAnnuaireRow } from '$lib/api/communes';
-	import type { ResultatRechercheAdresse } from '$lib/api/adresses';
+	} from '#lib/data/recherche-code-postal.ts';
+	import type { CommuneAnnuaireRow } from '#lib/api/communes.ts';
+	import type { ResultatRechercheAdresse } from '#lib/api/adresses.ts';
 	import {
 		TRANCHES_POPULATION,
 		TRIS,
@@ -62,8 +62,8 @@
 		nomSousCommune,
 		type CellulePrix,
 		type FiltresAnnuaire
-	} from '$lib/data/annuaire-communes';
-	import { communeParente, grouperParCommune, mentionArrondissement } from '$lib/data/arrondissements';
+	} from '#lib/data/annuaire-communes.ts';
+	import { communeParente, grouperParCommune, mentionArrondissement } from '#lib/data/arrondissements.ts';
 	import AjoutComparaison from './AjoutComparaison.svelte';
 	import {
 		CORPS_AUCUN_RESULTAT,
@@ -81,8 +81,8 @@
 		messageCorrespondanceNumero,
 		titreAdressesHorsCouverture,
 		titreAucunResultat
-	} from '$lib/data/recherche-lieux';
-	import { LIBELLES_MOTIFS } from '$lib/data/etats-libelles';
+	} from '#lib/data/recherche-lieux.ts';
+	import { LIBELLES_MOTIFS } from '#lib/data/etats-libelles.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -279,12 +279,12 @@
 	}
 
 	// Client navigation towards this page: the results region is busy and shows skeletons.
-	const chargement = $derived($navigating?.to?.url.pathname === '/communes');
+	const chargement = $derived(navigating?.to?.url.pathname === '/communes');
 	const partage = $derived({
 		titre: titrePage(titre),
 		description: 'Rechercher une commune française par son nom ou son code postal, distinguer les homonymes et ouvrir sa fiche.',
 		// The channel of a spread link (`?src=`) is no part of the address of the page.
-		chemin: $page.url.pathname + rechercheSansCanal($page.url)
+		chemin: page.url.pathname + rechercheSansCanal(new URL(page.url.href))
 	});
 </script>
 

@@ -33,7 +33,7 @@
 // doit être dispersée dans le corps des fonctions, et toute modification ultérieure d'un de ces
 // mots exige un NOUVEL arbitrage D-19, jamais une retouche au fil d'un refactor.
 
-import type { DvfAttribution, DvfAttributionStatus, DvfMutation } from '$lib/api/resolve';
+import type { DvfAttribution, DvfAttributionStatus, DvfMutation } from '#lib/api/resolve.ts';
 
 // --- Copie arbitrée (D-19, dossier 57-COPIE-DVF.md, tranché le 2026-08-25) --------------------
 

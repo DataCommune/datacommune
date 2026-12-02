@@ -209,6 +209,18 @@ def test_run_etl_named_only_pipeline_runs_when_named(monkeypatch):
     ]
 
 
+def test_run_etl_takes_the_referential_on_any_scope_when_named(monkeypatch):
+    # 04.11-13: the passage of the INSEE codes hosts no catalogue key and is
+    # national; named, it runs on a scope hosting DVF in the 44 only.
+    import run_etl
+
+    assert "cog_passage" in run_etl.NAMED_ONLY
+    scope = _scope({"dvf"}, ("44",))
+    assert _run_etl(monkeypatch, scope, ["cog_passage"]) == ["cog_passage"]
+    # Never chosen by an import without names: it would rebuild the chain.
+    assert "cog_passage" not in _run_etl(monkeypatch, scope, [])
+
+
 @pytest.mark.parametrize(
     "args,scope,message",
     [

@@ -3,7 +3,7 @@
 	// ink, or in white at its two dark ends (AA). The colour tells the class apart, it passes no judgement: no other
 	// colour of the fiche says « good » or « bad » (UI-SPEC « Couleur »). v4 pastille (UI-SPEC v4
 	// § 11, D-30): the badge form of § 3.6, 14 px, and 16 px for the main class of a key figure.
-	import type { EnergyClass } from '$lib/api/commune';
+	import type { EnergyClass } from '#lib/api/commune.ts';
 
 	let { classe, principal = false }: { classe: EnergyClass; principal?: boolean } = $props();
 </script>

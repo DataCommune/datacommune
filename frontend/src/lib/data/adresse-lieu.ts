@@ -7,7 +7,7 @@
 // counts or recomputes a value (D-51). A field served without a wording here has no label and no
 // text (its key is never displayed).
 
-import type { ValeurTheme } from '$lib/api/adresses';
+import type { ValeurTheme } from '#lib/api/adresses.ts';
 import { formatBareNumber } from './formatters';
 
 const NB = ' ';

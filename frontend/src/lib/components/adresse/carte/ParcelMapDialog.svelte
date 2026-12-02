@@ -43,18 +43,12 @@
 	// the page store does not follow the state of a shallow entry the browser goes back from.
 	import { onMount, tick, untrack } from 'svelte';
 	import { pushState } from '$app/navigation';
-	import type {
-		CircleMarker,
-		Coords,
-		DoneCallback,
-		GridLayer,
-		GridLayerOptions,
-		LatLngBounds,
-		LatLngExpression,
-		Map as CarteLeaflet,
-		Polygon,
-		TileEvent
-	} from 'leaflet';
+	import type { LatLngBounds, LatLngExpression, Map as CarteLeaflet } from 'leaflet';
+	import CarteCadre from '#lib/components/carte/CarteCadre.svelte';
+	import { coucheParcelles } from '#lib/components/carte/couche-parcelles.ts';
+	import { coucheFond, creerVolets, optionsCarte, suivreZoomVise, tracerAvecLisere } from '#lib/components/carte/fabrique-carte.ts';
+	import { grilleDeTuiles } from '#lib/components/carte/grille-tuiles.ts';
+	import ZoomControls from '#lib/components/carte/ZoomControls.svelte';
 	import {
 		GABARIT_FOND,
 		ZOOM_MAX,
@@ -62,17 +56,19 @@
 		ZOOM_OUVERTURE,
 		lireContexte,
 		lireTuileParcelles,
+		lireVentesParcelle,
 		type ContexteCarte,
 		type GroupeVendu,
-		type ParcelleCarte
-	} from '$lib/api/carte-parcelles';
-	import IconFermer from '$lib/components/ds/icons/IconFermer.svelte';
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
-	import { MESSAGE_PANNE_COMPARABLES, PHRASE_VENTE_ISOLEE } from '$lib/data/adresse-ventes';
-	import { LIBELLES_ETATS, phraseEtat } from '$lib/data/etats-libelles';
-	import { messageLimite } from '$lib/data/panne';
+		type ParcelleCarte,
+		type TuileParcelles
+	} from '#lib/api/carte-parcelles.ts';
+	import IconFermer from '#lib/components/ds/icons/IconFermer.svelte';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
+	import { MESSAGE_PANNE_COMPARABLES, PHRASE_VENTE_ISOLEE } from '#lib/data/adresse-ventes.ts';
+	import { LIBELLES_ETATS, phraseEtat } from '#lib/data/etats-libelles.ts';
+	import { messageLimite } from '#lib/data/panne.ts';
 	import {
 		GABARITS,
 		LIBELLE_DETAIL_LIMITES,
@@ -84,7 +80,7 @@
 		ligneLimites,
 		nomCarte,
 		voletCarte
-	} from '$lib/data/parcel-map';
+	} from '#lib/data/parcel-map.ts';
 	import {
 		bornesDuCadre,
 		horsVueDuGroupe,
@@ -92,8 +88,8 @@
 		tuilesDuCadre,
 		ventesComptees,
 		type BornesVue
-	} from '$lib/utils/parcel-view';
-	import { developperSigles } from '$lib/utils/sigles';
+	} from '#lib/utils/parcel-view.ts';
+	import { developperSigles } from '#lib/utils/sigles.ts';
 	import { chargerLeaflet, type Leaflet } from './chargeur-carte';
 	import ParcelList from './ParcelList.svelte';
 	import ParcelPanel from './ParcelPanel.svelte';
@@ -108,7 +104,6 @@
 	let { banId, adresse, onclose }: Props = $props();
 
 	const titreId = $props.id();
-	const descriptionId = `${titreId}-description`;
 	let dialog = $state<HTMLDialogElement>();
 	let titreElement = $state<HTMLHeadingElement>();
 	let conteneur = $state<HTMLDivElement>();
@@ -124,7 +119,7 @@
 	let entreeHistorique = false;
 
 	// Leaflet objects and served objects are never proxied: they are compared by identity.
-	let carte = $state.raw<CarteLeaflet | null>(null);
+	let carte: CarteLeaflet | null = null;
 	let contexte = $state.raw<ContexteCarte | null>(null);
 	let selection = $state.raw<ParcelleCarte | null>(null);
 	/** The parcels drawn whose outline meets the view, in no order (the list orders them). */
@@ -155,15 +150,15 @@
 	let annonce = $state('');
 	/** The panel waits for the opening selection: no « choose a parcel » while the parcels are read. */
 	let panneauPret = $state(false);
+	/** The zoom the buttons follow: the one asked, then the one reached (`suivreZoomVise`). */
 	let zoom = $state(ZOOM_OUVERTURE);
-	/** Zoom asked by the buttons and not reached yet: Leaflet drops a zoom asked during its animation. */
-	let zoomVise: number | null = null;
 	/** The point of the address left the view: the return button shows (T-09). */
 	let adresseHorsVue = $state(false);
 	/** The visitor moved the map: from then on, the status line says the count of the view. */
 	let vueDeplacee = $state(false);
 	/** Commands bound to the mounted map; null until it exists. */
 	let commandes = $state.raw<{
+		zoomer: (pas: 1 | -1) => void;
 		revenir: () => void;
 		rechargerFond: () => void;
 		rechargerParcelles: () => void;
@@ -175,8 +170,6 @@
 	// The drawing of the point of the address on the picture of the fiche (`.carte-point`), as is.
 	const POINT =
 		'<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle class="halo" cx="24" cy="24" r="22" /><circle class="halo" cx="24" cy="24" r="14" /><circle class="coeur" cx="24" cy="24" r="6" /></svg>';
-	/** Diameter of a sold mark: 10 px, 6 px at the widest zoom where the parcels are the smallest. */
-	const rayonMarque = (z: number) => (z <= ZOOM_MIN ? 3 : 5);
 
 	const avecAjout = (registre: ReadonlySet<string>, cle: string) => (registre.has(cle) ? registre : new Set([...registre, cle]));
 	const sansCle = (registre: ReadonlySet<string>, cle: string) => {
@@ -242,6 +235,12 @@
 		return phraseEtat(pa.etat, pa.motif, pa.nombre_parcelles);
 	});
 	const ventesHorsCouverture = $derived(contexte?.ventes.etat === 'out_of_coverage');
+	/** The panel reads the sales of a parcel for this address (04.10-07); another address, another reader. */
+	const lireVentes = $derived.by(() => {
+		const cle = banId;
+		return (idParcelle: string, page: { page: number; vg: string | null }, options: { signal?: AbortSignal }) =>
+			lireVentesParcelle(cle, idParcelle, page, options);
+	});
 	/** The map is not there: the list and the panel stand for it, over the frame of the opening. */
 	const sansCarte = $derived(phase !== 'prete' && cadreOuverture !== null);
 	const entreesVolet = $derived.by(() => {
@@ -277,12 +276,13 @@
 
 	/** C8: one entry of history, same URL; the page state says it belongs to the map. */
 	function ajouterEntreeHistorique() {
-		try {
-			pushState('', { carteParcelles: true });
-			entreeHistorique = true;
-		} catch {
-			// No router (a component test): no entry, and the dialog closes as before C8.
-		}
+		// Asynchronous since SvelteKit 3: the entry exists once the promise settles.
+		pushState('', { carteParcelles: true }).then(
+			() => (entreeHistorique = true),
+			() => {
+				// No router (a component test): no entry, and the dialog closes as before C8.
+			}
+		);
 	}
 
 	/** The browser went back from the entry of the map: the map closes, the fiche stays. */
@@ -382,15 +382,6 @@
 		void lireTuilesDuCadre([...new Set([...parcellesEnEchec, ...ventesEnPanne])]);
 	}
 
-	/** One step per click, however fast the clicks: the buttons follow the zoom asked, not the one drawn. */
-	function zoomer(pas: 1 | -1) {
-		if (!carte) return;
-		const cible = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, (zoomVise ?? carte.getZoom()) + pas));
-		zoomVise = cible;
-		zoom = cible;
-		carte.setZoom(cible);
-	}
-
 	function monter(L: Leaflet, ctx: ContexteCarte, element: HTMLElement) {
 		// The registers of a frame read without the map give way to those of the map.
 		parcellesEnEchec = new Set();
@@ -399,70 +390,30 @@
 		lusSansCarte.clear();
 		const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 		const centre: LatLngExpression = [ctx.centre.lat, ctx.centre.lon];
-		const c = L.map(element, {
-			center: centre,
-			zoom: ZOOM_OUVERTURE,
-			minZoom: ZOOM_MIN,
-			maxZoom: ZOOM_MAX,
-			zoomSnap: 1,
-			zoomDelta: 1,
-			maxBounds: L.latLngBounds([ctx.emprise.sud, ctx.emprise.ouest], [ctx.emprise.nord, ctx.emprise.est]),
-			maxBoundsViscosity: 1,
-			zoomControl: false,
-			attributionControl: false,
-			dragging: true,
-			touchZoom: true,
-			doubleClickZoom: true,
-			scrollWheelZoom: true,
-			keyboard: true,
-			boxZoom: false,
-			bounceAtZoomLimits: false,
-			zoomAnimation: !reduit,
-			fadeAnimation: !reduit,
-			markerZoomAnimation: !reduit,
-			inertia: !reduit,
-			preferCanvas: false
-		});
+		const c = L.map(
+			element,
+			optionsCarte(reduit, {
+				center: centre,
+				zoom: ZOOM_OUVERTURE,
+				minZoom: ZOOM_MIN,
+				maxZoom: ZOOM_MAX,
+				maxBounds: L.latLngBounds([ctx.emprise.sud, ctx.emprise.ouest], [ctx.emprise.nord, ctx.emprise.est])
+			})
+		);
 
 		// Stacking, bottom to top: tiles (failed ones included), parcels, group sold together, sold marks,
-		// outlines of the address and of the selection, point of the address. The drawing is for the eye
-		// only: what it shows is said by the lines and the panel under it.
-		for (const [nom, rang] of [['parcelles', '410'], ['groupe', '412'], ['pastilles', '415'], ['surcouche', '420'], ['adresse', '440']] as const) {
-			const pane = c.createPane(nom);
-			pane.style.zIndex = rang;
-			pane.setAttribute('aria-hidden', 'true');
-		}
-		c.getPane('tilePane')?.setAttribute('aria-hidden', 'true');
-		const rendu = L.svg({ pane: 'parcelles' });
+		// outlines of the address and of the selection, point of the address.
+		creerVolets(c, [['parcelles', '410'], ['groupe', '412'], ['pastilles', '415'], ['surcouche', '420'], ['adresse', '440']]);
 		const renduGroupe = L.svg({ pane: 'groupe' });
-		const renduPastilles = L.svg({ pane: 'pastilles' });
 		const renduSurcouche = L.svg({ pane: 'surcouche' });
 		const surcouche = L.layerGroup().addTo(c);
 		const coucheGroupe = L.layerGroup().addTo(c);
-		const cleDe = (coords: Coords) => `${coords.z}/${coords.x}/${coords.y}`;
 
-		// Ground: same origin, no Retina doubling and one ring of kept tiles (traffic of the relay). A tile
-		// in outage keeps its box, marked; Leaflet already gives each tile an empty `alt`.
-		const fond = L.tileLayer(GABARIT_FOND, {
-			minZoom: ZOOM_MIN,
-			maxZoom: ZOOM_MAX,
-			detectRetina: false,
-			keepBuffer: 1,
-			className: 'carte-fond'
+		const fond = coucheFond(L, GABARIT_FOND, { minZoom: ZOOM_MIN, maxZoom: ZOOM_MAX }, (cle, enEchec) => {
+			fondsEnEchec = enEchec ? avecAjout(fondsEnEchec, cle) : sansCle(fondsEnEchec, cle);
 		});
-		fond.on('tileerror', (evenement: TileEvent) => {
-			evenement.tile.classList.add('tile-failed');
-			fondsEnEchec = avecAjout(fondsEnEchec, cleDe(evenement.coords));
-		});
-		fond.on('tileload', (evenement: TileEvent) => {
-			evenement.tile.classList.remove('tile-failed');
-			fondsEnEchec = sansCle(fondsEnEchec, cleDe(evenement.coords));
-		});
-		fond.on('tileunload', (evenement: TileEvent) => (fondsEnEchec = sansCle(fondsEnEchec, cleDe(evenement.coords))));
 		fond.addTo(c);
 
-		const sommets = (geometrie: ParcelleCarte['geometry']) =>
-			L.GeoJSON.coordsToLatLngs(geometrie.coordinates, geometrie.type === 'Polygon' ? 1 : 2) as LatLngExpression[][];
 		const bornesDeLaVue = (): BornesVue => {
 			const b = c.getBounds();
 			return { ouest: b.getWest(), sud: b.getSouth(), est: b.getEast(), nord: b.getNorth() };
@@ -475,12 +426,8 @@
 
 		function tracerSurcouche() {
 			surcouche.clearLayers();
-			const tracer = (p: ParcelleCarte, classes: string, lisere: string) => {
-				// A paper edging under the stroke keeps it readable on any ground.
-				for (const className of [`parcel-casing ${lisere}`, classes]) {
-					L.polygon(sommets(p.geometry), { renderer: renduSurcouche, pane: 'surcouche', interactive: false, className }).addTo(surcouche);
-				}
-			};
+			const tracer = (p: ParcelleCarte, classes: string, lisere: string) =>
+				tracerAvecLisere(L, surcouche, p.geometry, { renderer: renduSurcouche, pane: 'surcouche', classes, lisere });
 			if (parcelleAdresse) tracer(parcelleAdresse, 'parcel-address', 'parcel-casing-address');
 			if (selection) {
 				const estAdresse = selection.id === parcelleAdresse?.id;
@@ -496,15 +443,23 @@
 			tracerSurcouche();
 		}
 
-		// A parcel across several tiles is drawn once and leaves with the last tile that carries it.
-		const dessinees = new Map<string, { parcelle: ParcelleCarte; trace: Polygon; tuiles: Set<string>; marque: CircleMarker | null }>();
+		// The parcels poured tile by tile, a parcel across two tiles drawn once; a click chooses it.
+		const parcelles = coucheParcelles(L, c, {
+			volet: 'parcelles',
+			voletMarques: 'pastilles',
+			choisir: (p) => choisir(p, true),
+			nouvelle: (p) => {
+				if (p.id !== idAdresse) return;
+				parcelleAdresse = p;
+				// C3: the parcel of the address is selected at the opening, unless the visitor chose first.
+				if (ouvertureResolue) tracerSurcouche();
+				else choisir(p, false);
+			}
+		});
 
 		/** The parcels drawn that meet the view now: what the list shows. */
 		function suivreLaVue() {
-			parcellesVue = parcellesDeLaVue(
-				[...dessinees.values()].map((entree) => entree.parcelle),
-				bornesDeLaVue()
-			);
+			parcellesVue = parcellesDeLaVue(parcelles.dessinees(), bornesDeLaVue());
 		}
 
 		/** What of the shown group the view leaves out, counted again at each end of a move. */
@@ -519,9 +474,7 @@
 			coucheGroupe.clearLayers();
 			let cadre: LatLngBounds | null = null;
 			for (const p of groupe?.parcelles ?? []) {
-				for (const className of ['parcel-casing parcel-casing-group', 'parcel-group']) {
-					const trace = L.polygon(sommets(p.geometry), { renderer: renduGroupe, pane: 'groupe', interactive: false, className });
-					trace.addTo(coucheGroupe);
+				for (const trace of tracerAvecLisere(L, coucheGroupe, p.geometry, { renderer: renduGroupe, pane: 'groupe', classes: 'parcel-group', lisere: 'parcel-casing-group' })) {
 					const bornes = trace.getBounds();
 					cadre = cadre ? cadre.extend(bornes) : L.latLngBounds(bornes.getSouthWest(), bornes.getNorthEast());
 				}
@@ -529,108 +482,38 @@
 			if (cadre) c.fitBounds(cadre, { maxZoom: ZOOM_OUVERTURE, animate: !reduit });
 			compterHorsVue();
 		}
-		const parTuile = new Map<string, string[]>();
-		/** Reads a tile again (T-41), without the done callback of Leaflet, already called. */
-		const relire = new Map<string, () => void>();
-
-		/** The sold mark of a parcel, at its served label point; only from a tile whose sales were read. */
-		function marquer(p: ParcelleCarte, entree: { marque: CircleMarker | null }) {
-			if (entree.marque || (p.properties.ventes ?? 0) < 1) return;
-			const [lon, lat] = p.properties.etiquette;
-			entree.marque = L.circleMarker([lat, lon], {
-				renderer: renduPastilles,
-				pane: 'pastilles',
-				interactive: false,
-				radius: rayonMarque(c.getZoom()),
-				className: 'parcel-sold-mark'
-			}).addTo(c);
-		}
-
-		function verser(cle: string, parcelles: ParcelleCarte[], ventesLues: boolean) {
-			parTuile.set(cle, parcelles.map((p) => p.id));
-			for (const p of parcelles) {
-				const connue = dessinees.get(p.id);
-				if (connue) {
-					connue.tuiles.add(cle);
-					if (ventesLues) marquer(p, connue);
-					continue;
-				}
-				const trace = L.polygon(sommets(p.geometry), { renderer: rendu, pane: 'parcelles', className: 'parcel' });
-				trace.on('click', (evenement) => {
-					L.DomEvent.stopPropagation(evenement);
-					choisir(p, true);
-				});
-				trace.addTo(c);
-				const entree = { parcelle: p, trace, tuiles: new Set([cle]), marque: null };
-				dessinees.set(p.id, entree);
-				if (ventesLues) marquer(p, entree);
-				if (p.id !== idAdresse) continue;
-				parcelleAdresse = p;
-				// C3: the parcel of the address is selected at the opening, unless the visitor chose first.
-				if (ouvertureResolue) tracerSurcouche();
-				else choisir(p, false);
+		// A tile that was not read is never an empty tile: it is marked, counted and said.
+		const grille = grilleDeTuiles<TuileParcelles>(
+			L,
+			{ minZoom: ZOOM_MIN, maxZoom: ZOOM_MAX, updateWhenIdle: true, className: 'couche-parcelles' },
+			{
+				lire: (coords, signal) => lireTuileParcelles(coords.z, coords.x, coords.y, { signal }),
+				signal: abandon.signal,
+				// Parcels read, sales not: the parcels are drawn without a mark, the outage is said, and the
+				// tile can be asked again (T-41).
+				entiere: (donnees) => donnees.ventes.etat !== 'temporary_error',
+				verser: (cle, donnees) => {
+					limite = undefined;
+					ventesEnPanne = donnees.ventes.etat === 'temporary_error' ? avecAjout(ventesEnPanne, cle) : sansCle(ventesEnPanne, cle);
+					parcelles.verser(cle, donnees.collection.features, donnees.ventes.etat === 'value');
+					suivreLaVue();
+				},
+				retirer: (cle) => {
+					parcellesEnEchec = sansCle(parcellesEnEchec, cle);
+					ventesEnPanne = sansCle(ventesEnPanne, cle);
+					parcelles.retirer(cle);
+				},
+				suivreEchec: (cle, enEchec) => (parcellesEnEchec = enEchec ? avecAjout(parcellesEnEchec, cle) : sansCle(parcellesEnEchec, cle)),
+				surLimite: (delai) => (limite = delai)
 			}
-			suivreLaVue();
-		}
-
-		function retirer(cle: string) {
-			parcellesEnEchec = sansCle(parcellesEnEchec, cle);
-			ventesEnPanne = sansCle(ventesEnPanne, cle);
-			relire.delete(cle);
-			for (const id of parTuile.get(cle) ?? []) {
-				const connue = dessinees.get(id);
-				if (!connue) continue;
-				connue.tuiles.delete(cle);
-				if (connue.tuiles.size > 0) continue;
-				connue.trace.remove();
-				connue.marque?.remove();
-				dessinees.delete(id);
-			}
-			parTuile.delete(cle);
-		}
-
-		const Grille: new (options: GridLayerOptions) => GridLayer = L.GridLayer.extend({
-			createTile(coords: Coords, fini: DoneCallback) {
-				const tuile = document.createElement('div');
-				const cle = cleDe(coords);
-				parTuile.set(cle, []);
-				const lire = (premiere: boolean) =>
-					void lireTuileParcelles(coords.z, coords.x, coords.y, { signal: abandon.signal }).then((issue) => {
-						// The tile left the view (or the dialog closed) before its answer: nothing to draw.
-						if (abandon.signal.aborted || !parTuile.has(cle)) return;
-						if (issue.kind === 'ok') {
-							limite = undefined;
-							tuile.classList.remove('tile-failed');
-							parcellesEnEchec = sansCle(parcellesEnEchec, cle);
-							// Parcels read, sales not: the parcels are drawn without a mark, and the outage is said.
-							const ventesEnErreur = issue.donnees.ventes.etat === 'temporary_error';
-							ventesEnPanne = ventesEnErreur ? avecAjout(ventesEnPanne, cle) : sansCle(ventesEnPanne, cle);
-							verser(cle, issue.donnees.collection.features, issue.donnees.ventes.etat === 'value');
-							if (premiere) fini(undefined, tuile);
-							return;
-						}
-						// A tile that was not read is never an empty tile: it is marked, counted and said.
-						if (issue.kind === 'limite') limite = issue.retryAfter;
-						else {
-							tuile.classList.add('tile-failed');
-							parcellesEnEchec = avecAjout(parcellesEnEchec, cle);
-						}
-						if (premiere) fini(new Error(issue.kind), tuile);
-					});
-				relire.set(cle, () => lire(false));
-				lire(true);
-				return tuile;
-			}
-		});
-		const grille = new Grille({ minZoom: ZOOM_MIN, maxZoom: ZOOM_MAX, updateWhenIdle: true, className: 'couche-parcelles' });
-		grille.on('loading', () => (tuilesEnCours = true));
-		grille.on('load', () => {
+		);
+		grille.couche.on('loading', () => (tuilesEnCours = true));
+		grille.couche.on('load', () => {
 			tuilesEnCours = false;
 			// Every tile of the view answered: without a parcel of the address to select, the panel says so.
 			panneauPret = true;
 		});
-		grille.on('tileunload', (evenement: TileEvent) => retirer(cleDe(evenement.coords)));
-		grille.addTo(c);
+		grille.couche.addTo(c);
 
 		L.marker(centre, {
 			pane: 'adresse',
@@ -645,21 +528,12 @@
 			annonce = '';
 			vueDeplacee = true;
 		});
-		// A gesture on the map itself (wheel, double click, pinch, keys) supersedes the zoom the buttons
-		// queued: without this, the end of the queue took the map back and undid a wheel that came between
-		// two steps (seen in Firefox and WebKit, matrix of 04.10-10).
-		for (const geste of ['wheel', 'dblclick', 'pointerdown', 'keydown']) {
-			element.addEventListener(geste, () => (zoomVise = null), { capture: true, passive: true });
-		}
-		c.on('zoomend', () => {
-			// A click during the animation was dropped by Leaflet: the zoom asked last is reached now.
-			if (zoomVise !== null && c.getZoom() !== zoomVise) {
-				c.setZoom(zoomVise);
-				return;
+		const zoomer = suivreZoomVise(c, element, {
+			surCible: (cible) => (zoom = cible),
+			surZoom: (atteint) => {
+				zoom = atteint;
+				parcelles.suivreZoom(atteint);
 			}
-			zoomVise = null;
-			zoom = c.getZoom();
-			for (const { marque } of dessinees.values()) marque?.setRadius(rayonMarque(zoom));
 		});
 		c.on('moveend', () => {
 			adresseHorsVue = !c.getBounds().contains(centre);
@@ -668,6 +542,7 @@
 		});
 
 		commandes = {
+			zoomer,
 			revenir: () => c.setView(centre, c.getZoom(), { animate: !reduit }),
 			rechargerFond: () => {
 				fondsEnEchec = new Set();
@@ -675,7 +550,7 @@
 			},
 			// Only the tiles in outage are asked again; their answer was not kept (`no-store`, 04.10-02).
 			rechargerParcelles: () => {
-				for (const cle of new Set([...parcellesEnEchec, ...ventesEnPanne])) relire.get(cle)?.();
+				for (const cle of new Set([...parcellesEnEchec, ...ventesEnPanne])) grille.relire(cle);
 			},
 			// The map moves first: its move drops the former announcement, the choice is then announced.
 			choisirDansLaListe: (p) => {
@@ -805,19 +680,9 @@
 			</button>
 		</div>
 		<div class="carte-corps" bind:this={corps}>
-			<div class="carte-cadre">
-				<!-- One tab stop, a named group; no text lives in the container of Leaflet. -->
-				<div class="carte-vue" role="group" aria-label={nomCarte(adresse)} aria-describedby={descriptionId} bind:this={conteneur}></div>
-				<p id={descriptionId} class="sr-only">{descriptionCarte()}</p>
+			<CarteCadre nom={nomCarte(adresse)} description={descriptionCarte()} bind:vue={conteneur}>
 				{#if phase === 'prete' && commandes}
-					<div class="carte-zoom">
-						<button type="button" class="carte-commande" aria-label={GABARITS['T-07']} disabled={zoom >= ZOOM_MAX} onclick={() => zoomer(1)}>
-							<span aria-hidden="true">+</span>
-						</button>
-						<button type="button" class="carte-commande" aria-label={GABARITS['T-08']} disabled={zoom <= ZOOM_MIN} onclick={() => zoomer(-1)}>
-							<span aria-hidden="true">−</span>
-						</button>
-					</div>
+					<ZoomControls {zoom} min={ZOOM_MIN} max={ZOOM_MAX} nomPlus={GABARITS['T-07']} nomMoins={GABARITS['T-08']} onzoom={commandes.zoomer} />
 					{#if adresseHorsVue}
 						<button type="button" class="carte-commande carte-retour" onclick={commandes.revenir}>{GABARITS['T-09']}</button>
 					{/if}
@@ -833,7 +698,7 @@
 						<button type="button" class="bouton-secondaire" onclick={() => contexte && chargerModule(contexte)}>{GABARITS['T-39']}</button>
 					</div>
 				{/if}
-			</div>
+			</CarteCadre>
 			<p class="carte-etat" aria-live="polite">{ligneEtat}</p>
 			{#if ((phase === 'prete' && commandes) || sansCarte) && (fondsEnEchec.size > 0 || parcellesEnEchec.size > 0 || ventesEnPanne.size > 0)}
 				<div class="carte-bloc carte-relances">
@@ -887,7 +752,7 @@
 			{/if}
 			{#if panneauPret}
 				<div class="carte-bloc" bind:this={blocPanneau}>
-					<ParcelPanel {banId} parcelle={selection} estAdresse={selection !== null && selection.id === idAdresse} {contexte} ongroupe={surGroupe} {horsVue} {sansCarte} />
+					<ParcelPanel {lireVentes} parcelle={selection} estAdresse={selection !== null && selection.id === idAdresse} {contexte} ongroupe={surGroupe} {horsVue} {sansCarte} />
 				</div>
 			{/if}
 			{#if contexte && (phase === 'prete' || sansCarte)}
@@ -985,19 +850,9 @@
 	}
 
 	/* Never more than half the height of the window: under the map there is always a place to put a
-	   finger and scroll. `isolation` keeps the panes of Leaflet (z-index up to 1000) under the head. */
-	.carte-cadre {
-		position: relative;
-		isolation: isolate;
+	   finger and scroll. The frame itself (`CarteCadre`) keeps the panes of Leaflet under the head. */
+	.carte-dialogue :global(.carte-cadre) {
 		height: min(50dvh, 420px);
-		background: var(--color-soft);
-	}
-
-	/* Its own stacking context: the controls, its siblings, stay above every pane of Leaflet. */
-	.carte-vue {
-		position: relative;
-		z-index: 0;
-		height: 100%;
 	}
 
 	.carte-avis {
@@ -1018,46 +873,8 @@
 		margin: 0;
 	}
 
-	/* Controls over the map, skin of the site (§ 2.3): nothing of the skin of Leaflet. */
-	.carte-zoom {
-		position: absolute;
-		top: var(--s2);
-		right: var(--s2);
-		z-index: 1;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s2);
-	}
-
-	.carte-commande {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		box-sizing: border-box;
-		min-width: 44px;
-		height: 44px;
-		padding: 0;
-		border: 1px solid var(--color-line-strong);
-		border-radius: var(--radius-control);
-		background: var(--color-paper);
-		color: var(--color-accent);
-		font-size: 20px;
-		font-weight: 600;
-		line-height: 1;
-		cursor: pointer;
-	}
-
-	.carte-commande:hover:not(:disabled) {
-		background: var(--color-accent-doux);
-	}
-
-	.carte-commande:disabled {
-		background: var(--color-soft);
-		color: var(--color-muted);
-		cursor: default;
-	}
-
-	.carte-retour {
+	/* The return button narrows the skin of the commands over the map (`CarteCadre`): one class above it. */
+	.carte-corps .carte-commande.carte-retour {
 		position: absolute;
 		bottom: var(--s2);
 		left: var(--s2);
@@ -1140,125 +957,43 @@
 		overflow-wrap: anywhere;
 	}
 
-	/* Leaflet: its skin is not rendered. The container takes the ground and the type of the site, and
-	   its focus ring is drawn inside the frame. */
-	.carte-cadre :global(.leaflet-container) {
-		background: var(--color-soft);
-		font-family: inherit;
-		font-size: inherit;
-		line-height: inherit;
-		outline-offset: -3px;
-	}
-
-	/* Ground desaturated like the picture of the fiche (C10): colour only says what we add. */
-	.carte-cadre :global(.carte-fond .leaflet-tile:not(.tile-failed)) {
-		filter: grayscale(1) contrast(0.92);
-	}
-
-	/* A tile in outage keeps its box: a dashed edge on the outage ground, never a mute grey area. */
-	.carte-cadre :global(.tile-failed) {
-		background: var(--color-panne-fond);
-		outline: 1px dashed var(--color-danger);
-		outline-offset: -1px;
-	}
-
-	/* Layers: classes on the SVG paths of Leaflet, coloured by tokens. A style declaration wins over the
-	   presentation attributes Leaflet writes on each path. */
-	.carte-cadre :global(.parcel) {
-		fill: var(--color-paper);
-		fill-opacity: 0;
-		stroke: var(--color-neutre);
-		stroke-opacity: 1;
-		stroke-width: 1px;
-		cursor: pointer;
-	}
-
-	@media (hover: hover) and (pointer: fine) {
-		.carte-cadre :global(.parcel:hover) {
-			stroke: var(--color-ink);
-			stroke-width: 2px;
-		}
-	}
-
-	.carte-cadre :global(.parcel-sold-mark) {
-		fill: var(--color-prix-encre);
-		fill-opacity: 1;
-		stroke: var(--color-paper);
-		stroke-opacity: 1;
-		stroke-width: 2px;
-		pointer-events: none;
-	}
-
-	.carte-cadre :global(.parcel-casing) {
-		fill: none;
-		stroke: var(--color-paper);
-		stroke-opacity: 1;
-	}
-
-	.carte-cadre :global(.parcel-casing-address) {
+	/* Over the common layers of the frame (`CarteCadre`), the outlines of the address and its point. The
+	   address alone keeps no fill; selected, it takes the fill of the selection and keeps its thick
+	   accent stroke. */
+	.carte-dialogue :global(.parcel-casing-address) {
 		stroke-width: 7px;
 	}
 
-	.carte-cadre :global(.parcel-casing-selected) {
-		stroke-width: 6px;
-	}
-
-	.carte-cadre :global(.parcel-casing-group) {
-		stroke-width: 6px;
-		pointer-events: none;
-	}
-
-	/* Sold together: a dashed outline and a pale fill of the Price category, never the colour alone; a
-	   touch goes through to the parcel under it. */
-	.carte-cadre :global(.parcel-group) {
-		fill: var(--color-prix-fond);
-		fill-opacity: 0.7;
-		stroke: var(--color-prix-encre);
-		stroke-opacity: 1;
-		stroke-width: 3px;
-		stroke-dasharray: 8 6;
-		pointer-events: none;
-	}
-
-	.carte-cadre :global(.parcel-address) {
+	.carte-dialogue :global(.parcel-address:not(.parcel-selected)) {
 		fill: none;
 		stroke: var(--color-accent);
 		stroke-opacity: 1;
 		stroke-width: 4px;
 	}
 
-	.carte-cadre :global(.parcel-selected) {
-		fill: var(--color-accent-doux);
-		fill-opacity: 0.75;
-		stroke: var(--color-ink);
-		stroke-opacity: 1;
-		stroke-width: 3px;
-	}
-
-	/* The parcel of the address, selected: its thick accent stroke and the fill of the selection. */
-	.carte-cadre :global(.parcel-selected.parcel-address) {
+	.carte-dialogue :global(.parcel-selected.parcel-address) {
 		stroke: var(--color-accent);
 		stroke-width: 4px;
 	}
 
-	.carte-cadre :global(.point-adresse) {
+	.carte-dialogue :global(.point-adresse) {
 		pointer-events: none;
 	}
 
-	.carte-cadre :global(.point-adresse svg) {
+	.carte-dialogue :global(.point-adresse svg) {
 		display: block;
 		width: 48px;
 		height: 48px;
 		overflow: visible;
 	}
 
-	.carte-cadre :global(.point-adresse .halo) {
+	.carte-dialogue :global(.point-adresse .halo) {
 		fill: none;
 		stroke: var(--color-accent);
 		stroke-width: 2px;
 	}
 
-	.carte-cadre :global(.point-adresse .coeur) {
+	.carte-dialogue :global(.point-adresse .coeur) {
 		fill: var(--color-accent);
 		stroke: var(--color-paper);
 		stroke-width: 3px;
@@ -1277,7 +1012,7 @@
 			padding: var(--s4) var(--s5);
 		}
 
-		.carte-cadre {
+		.carte-dialogue :global(.carte-cadre) {
 			height: min(50dvh, 520px);
 			margin: var(--s5) var(--s5) 0;
 			overflow: hidden;

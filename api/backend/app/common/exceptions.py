@@ -13,6 +13,7 @@ from app.common import error_redaction
 from app.common.schemas import ProblemDetail
 from app.config import settings
 from app.middleware import route_template
+from app.quota_refusal import QuotaRefusal, log_quota_refusal, unclassified_refusal
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,8 @@ class ErreurApiError(Exception):
     proxy 503) that survive the RFC 9457 rendering — used by proxy_error_boundary.
     ``type_code``: the constant ``code`` extension member of a typed problem
     (``ProblemeAdresse``), for a check that raises before the route body.
+    ``quota``: what a 429 refused, written by the handler as the one
+    ``quota_refused`` event of the response (app/quota_refusal.py).
     """
 
     def __init__(
@@ -45,17 +48,21 @@ class ErreurApiError(Exception):
         detail: str | None = None,
         headers: dict[str, str] | None = None,
         type_code: str | None = None,
+        quota: QuotaRefusal | None = None,
     ) -> None:
         self.code = code
         self.message = message
         self.detail = detail
         self.headers = headers
         self.type_code = type_code
+        self.quota = quota
         super().__init__(message)
 
 
 async def _handle_exception_api(request: Request, exc: ErreurApiError) -> JSONResponse:
     """Handle ErreurApiError with RFC 9457 ProblemDetail format."""
+    if exc.code == 429:
+        log_quota_refusal(request, exc.quota or unclassified_refusal(exc.headers))
     body = ProblemDetail(
         title=exc.message,
         status=exc.code,

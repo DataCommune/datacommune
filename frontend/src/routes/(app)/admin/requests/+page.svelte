@@ -5,8 +5,8 @@
 		buildExportCsvUrl,
 		type RequestFilters,
 		type AdminRequestsList
-	} from '$lib/api/admin-requests';
-	import AdminRequestsTable from '$lib/components/admin/AdminRequestsTable.svelte';
+	} from '#lib/api/admin-requests.ts';
+	import AdminRequestsTable from '#lib/components/admin/AdminRequestsTable.svelte';
 
 	// Filter state — use strings for bound inputs, convert on submit
 	let filterUserId = $state('');

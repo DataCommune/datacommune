@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { EtlRunRow } from '$lib/api/admin-etl';
+	import type { EtlRunRow } from '#lib/api/admin-etl.ts';
 
 	interface Props {
 		rows: EtlRunRow[];

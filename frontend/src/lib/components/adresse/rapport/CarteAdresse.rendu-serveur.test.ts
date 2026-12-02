@@ -8,7 +8,7 @@ import { render } from 'svelte/server';
 // The test setup resolves `svelte` to its browser build; a server render needs the server build.
 // @ts-expect-error the server entry of svelte has no declaration file of its own
 vi.mock('svelte', () => import('../../../../../node_modules/svelte/src/index-server.js'));
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 // The dialog of the map imports the router of the client (C8, 04.10-09); under this setup its browser
 // build would read `window` at load. The server never calls it: the dialog is mounted on a click.
 vi.mock('$app/navigation', () => ({ pushState: vi.fn() }));

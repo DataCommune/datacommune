@@ -3,8 +3,8 @@
 // The sources are those of the API source catalogue; the complete list, as served with the period of
 // each dataset, is the « Données & méthode » page, never restated here. `/llms.txt` is plain text
 // for programs: it keeps ordinary spaces, unlike the French typography of the pages.
-import { EXEMPLES_FICHES } from '$lib/data/accueil';
-import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '$lib/data/ce-que-nous-ne-montrons-pas';
+import { EXEMPLES_FICHES } from '#lib/data/accueil.ts';
+import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '#lib/data/ce-que-nous-ne-montrons-pas.ts';
 
 // The examples of the patterns are those of the home page: its first example, compared with its second.
 const [EXEMPLE, AUTRE_EXEMPLE] = EXEMPLES_FICHES;

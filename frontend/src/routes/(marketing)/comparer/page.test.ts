@@ -1,24 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import type { ReponseApiComparaison } from '$lib/api/commune';
-import type { CommuneSearchResult } from '$lib/api/communes';
-import { composeComparaison } from '$lib/data/commune-comparison';
-import { lireSelection, messageCodeHorsCouverture } from '$lib/data/commune-comparison-selection';
+import type { ReponseApiComparaison } from '#lib/api/commune.ts';
+import type { CommuneSearchResult } from '#lib/api/communes.ts';
+import { composeComparaison } from '#lib/data/commune-comparison.ts';
+import { lireSelection, messageCodeHorsCouverture } from '#lib/data/commune-comparison-selection.ts';
 import {
 	MESSAGE_ACCES_REFUSE,
 	messageLimite,
 	TITRE_ACCES_REFUSE,
 	TITRE_DEMANDE_REFUSEE,
 	TITRE_LIMITE
-} from '$lib/data/panne';
-import comparaisons from '$lib/data/__fixtures__/commune-comparaison.json';
-import adressesServies from '$lib/data/__fixtures__/adresse-comparaison.json';
-import { composeComparaisonAdresses, composeComparaisonDocuments } from '$lib/data/commune-comparison';
-import { projeterComparaisonAdresses } from '$lib/api/adresses';
-import { projeterComparaisonDocuments } from '$lib/api/documents-dpe';
-import documentsServis from '$lib/data/__fixtures__/dpe-comparaison.json';
-import { lireSelectionNature } from '$lib/data/commune-comparison-selection';
+} from '#lib/data/panne.ts';
+import comparaisons from '#lib/data/__fixtures__/commune-comparaison.json';
+import adressesServies from '#lib/data/__fixtures__/adresse-comparaison.json';
+import { composeComparaisonAdresses, composeComparaisonDocuments } from '#lib/data/commune-comparison.ts';
+import { projeterComparaisonAdresses } from '#lib/api/adresses.ts';
+import { projeterComparaisonDocuments } from '#lib/api/documents-dpe.ts';
+import documentsServis from '#lib/data/__fixtures__/dpe-comparaison.json';
+import { lireSelectionNature } from '#lib/data/commune-comparison-selection.ts';
 
 // `/comparer` (D-48, D-49): the load reads the link — ONE call to /v1/communes/comparaison for 2 to 4
 // communes, the referential for one, nothing for none — and the page acts only by writing a new
@@ -26,28 +26,29 @@ import { lireSelectionNature } from '$lib/data/commune-comparison-selection';
 // nothing partial is shown, and a reload has one call in flight at most.
 
 const runtime = vi.hoisted(() => ({ goto: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn(), search: vi.fn(), apres: vi.fn() }));
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 vi.mock('$app/navigation', () => ({
 	goto: (...args: unknown[]) => runtime.goto(...args),
 	afterNavigate: (callback: (navigation: unknown) => void) => runtime.apres(callback),
 	invalidateAll: (...args: unknown[]) => runtime.invalidateAll(...args),
-	replaceState: (...args: unknown[]) => runtime.replaceState(...args)
+	// A promise, like SvelteKit 3's replaceState.
+	replaceState: async (...args: unknown[]) => runtime.replaceState(...args)
 }));
-vi.mock('$lib/api/communes', async (original) => ({
-	...(await original<typeof import('$lib/api/communes')>()),
+vi.mock('#lib/api/communes.ts', async (original) => ({
+	...(await original<typeof import('#lib/api/communes.ts')>()),
 	searchCommunes: (...args: unknown[]) => runtime.search(...args)
 }));
 
 import { load, type ComparerData } from './+page';
 import Page from './+page.svelte';
-import { COLONNES_APERCU, EXEMPLES_COMMUNES, LIGNES_APERCU, PROMESSE_COMMUNES, TITRE_APERCU, TITRE_EXEMPLES } from '$lib/data/comparateur-textes';
+import { COLONNES_APERCU, EXEMPLES_COMMUNES, LIGNES_APERCU, PROMESSE_COMMUNES, TITRE_APERCU, TITRE_EXEMPLES } from '#lib/data/comparateur-textes.ts';
 import pageSource from './+page.svelte?raw';
 import {
 	addressComparisonSelection,
 	comparisonSelection,
 	derniereNature,
 	documentComparisonSelection
-} from '$lib/stores/comparison-selection.svelte';
+} from '#lib/stores/comparison-selection.svelte.ts';
 
 const REPONSES = comparaisons as unknown as Record<string, ReponseApiComparaison>;
 
@@ -420,7 +421,7 @@ describe('/comparer page — selection kept in the link and the tab storage', ()
 		comparisonSelection.replace(['44991']);
 		const vue = ouvrir('/comparer?communes=44991');
 		await fireEvent.click(vue.getByRole('button', { name: 'Retirer Ancienne' }));
-		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith('/comparer', { noScroll: true, keepFocus: true }));
+		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith('/comparer', { reset: false }));
 		expect(comparisonSelection.codes).toEqual([]);
 		await apresNavigation('/comparer');
 		expect(runtime.goto).toHaveBeenCalledTimes(1);
@@ -659,7 +660,7 @@ describe('/comparer page — column actions', () => {
 		const vue = ouvrir('/comparer?communes=44991,44992,85991');
 		await fireEvent.click(vue.getByRole('button', { name: 'Retirer Courante' }));
 		await vi.waitFor(() => expect(annonce(vue)).toBe('Courante retirée de la comparaison.'));
-		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=44991,85991', { noScroll: true, keepFocus: true });
+		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=44991,85991', { reset: false });
 		expect(document.activeElement).toBe(vue.container.querySelector('th[data-code="85991"]'));
 		expect(vue.queryByRole('button', { name: 'Retirer Courante' })).toBeNull();
 	});
@@ -689,7 +690,7 @@ describe('/comparer page — column actions', () => {
 		const vue = ouvrir('/comparer?communes=44991,44992,85991');
 		await fireEvent.click(vue.getByRole('button', { name: 'Placer Couverture inconnue en premier' }));
 		await vi.waitFor(() => expect(document.activeElement).toBe(vue.container.querySelector('th[data-code="85991"]')));
-		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=85991,44991,44992', { noScroll: true, keepFocus: true });
+		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=85991,44991,44992', { reset: false });
 		expect([...vue.container.querySelectorAll('thead th[data-code]')].map((th) => th.getAttribute('data-code'))).toEqual(['85991', '44991', '44992']);
 	});
 
@@ -714,7 +715,7 @@ describe('/comparer page — add, filter, share', () => {
 		await fireEvent.keyDown(champ, { key: 'ArrowDown' });
 		await fireEvent.keyDown(champ, { key: 'Enter' });
 		await vi.advanceTimersByTimeAsync(0);
-		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=44991,44992,85991', { noScroll: true, keepFocus: true });
+		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=44991,44992,85991', { reset: false });
 		await vi.waitFor(() => expect(annonce(vue)).toBe('Couverture inconnue ajoutée à la comparaison (3/4).'));
 		expect(vue.container.querySelectorAll('thead th[data-code]')).toHaveLength(3);
 	});
@@ -736,7 +737,7 @@ describe('/comparer page — add, filter, share', () => {
 		await fireEvent.keyDown(champ, { key: 'ArrowDown' });
 		await fireEvent.keyDown(champ, { key: 'Enter' });
 		await vi.advanceTimersByTimeAsync(0);
-		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=44991,44992,85991,44001', { noScroll: true, keepFocus: true });
+		expect(runtime.goto).toHaveBeenCalledWith('/comparer?communes=44991,44992,85991,44001', { reset: false });
 		await vi.waitFor(() => expect(document.activeElement?.id).toBe('comparer-plein'));
 		expect(pli.open).toBe(true);
 		expect(pli.contains(document.activeElement)).toBe(true);
@@ -1033,7 +1034,7 @@ describe('/comparer page — addresses', () => {
 		await fireEvent.click(vue.getByRole('button', { name: 'Retirer 12 Rue des Lilas, 85000 La Roche-sur-Yon' }));
 		// An address removed takes its designation away, the other one keeps its own.
 		await vi.waitFor(() =>
-			expect(runtime.goto).toHaveBeenCalledWith(`/comparer?adresses=${B}&designes=${B}:2385E0123456A&diff=1`, { noScroll: true, keepFocus: true })
+			expect(runtime.goto).toHaveBeenCalledWith(`/comparer?adresses=${B}&designes=${B}:2385E0123456A&diff=1`, { reset: false })
 		);
 		expect({ ...sessionStorage }).toEqual({ ...avant, 'dc:comparaison:adresses': JSON.stringify([B]) });
 		expect(JSON.stringify({ ...localStorage })).not.toContain('2385E0123456A');
@@ -1079,7 +1080,7 @@ describe('/comparer page — addresses', () => {
 		const vue = render(Page, { data: donneesAdresses(`/comparer?adresses=${A},${B}`) });
 		runtime.goto.mockResolvedValue(undefined);
 		await fireEvent.click(vue.getByRole('button', { name: 'Retirer 1 Rue du Lieu, 85000 La Roche-sur-Yon' }));
-		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith(`/comparer?adresses=${A}`, { noScroll: true, keepFocus: true }));
+		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith(`/comparer?adresses=${A}`, { reset: false }));
 		expect(addressComparisonSelection.codes).toEqual([A]);
 	});
 });
@@ -1211,7 +1212,7 @@ describe('/comparer page — DPE documents', () => {
 		expect(vue.getByText('Ajoutez un deuxième document DPE pour lire les écarts.')).toBeTruthy();
 		await fireEvent.input(vue.getByRole('textbox', { name: 'Numéro du DPE' }), { target: { value: ` ${ANCIEN} ` } });
 		await fireEvent.click(vue.getByRole('button', { name: 'Ajouter un DPE' }));
-		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith(`/comparer?dpe=${ACTUEL},${ANCIEN}`, { noScroll: true, keepFocus: true }));
+		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith(`/comparer?dpe=${ACTUEL},${ANCIEN}`, { reset: false }));
 		expect(documentComparisonSelection.codes).toEqual([ACTUEL, ANCIEN]);
 		expect(comparisonSelection.codes).toEqual([]);
 		await vi.waitFor(() => expect(annonce(vue)).toBe(`DPE n° ${ANCIEN} ajouté à la comparaison (2/4).`));
@@ -1293,7 +1294,7 @@ describe('/comparer page — DPE documents', () => {
 		documentComparisonSelection.replace([ACTUEL]);
 		const vue = ouvrirDocuments(`/comparer?dpe=${ACTUEL}`);
 		await fireEvent.click(vue.getByRole('button', { name: `Retirer DPE n° ${ACTUEL}` }));
-		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith('/comparer?dpe=', { noScroll: true, keepFocus: true }));
+		await vi.waitFor(() => expect(runtime.goto).toHaveBeenCalledWith('/comparer?dpe=', { reset: false }));
 		expect(documentComparisonSelection.codes).toEqual([]);
 		await vi.waitFor(() => expect(annonce(vue)).toBe(`DPE n° ${ACTUEL} retiré de la comparaison.`));
 	});

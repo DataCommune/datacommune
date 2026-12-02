@@ -921,6 +921,13 @@ class TriRecherche(_Entree):
     sens: Literal["asc", "desc"]
 
 
+class RayonRecherche(_Entree):
+    code_insee: _CODE_INSEE = Field(
+        description="Commune au centre du rayon (code rendu par chercher_commune)."
+    )
+    km: int = Field(ge=1, le=50, description="Distance, de 1 à 50 km.")
+
+
 class EntreeRechercherCommunes(_Entree):
     criteres: list[CritereRecherche] = Field(
         default_factory=list,
@@ -936,6 +943,14 @@ class EntreeRechercherCommunes(_Entree):
         default_factory=list,
         max_length=3,
         description="Codes INSEE de région (53 Bretagne, 11 Île-de-France…).",
+    )
+    rayon: RayonRecherche | None = Field(
+        default=None,
+        description=(
+            "Communes à moins de « km » de la commune nommée, elle comprise "
+            "(distance géodésique entre leurs points intérieurs) ; combiné aux "
+            "départements et régions par intersection."
+        ),
     )
     tri: TriRecherche | None = Field(
         default=None,
@@ -1001,10 +1016,18 @@ class ExcluesRecherche(BaseModel):
     )
 
 
+class RayonRetenu(BaseModel):
+    code_insee: str
+    nom: str
+    departement: str
+    km: int
+
+
 class PerimetreRecherche(BaseModel):
     communes: int = Field(description="Communes du périmètre avant tout critère.")
     departements: list[str]
     departements_hors_couverture: list[str]
+    rayon: RayonRetenu | None = None
 
 
 class SortieRechercherCommunes(_Sortie):
@@ -1049,6 +1072,8 @@ def _parametres_de_recherche(entree: EntreeRechercherCommunes) -> list[tuple[str
     params = [("f", _parametre_de_critere(c)) for c in entree.criteres]
     params += [("dep", d) for d in entree.departements]
     params += [("region", r) for r in entree.regions]
+    if entree.rayon is not None:
+        params.append(("rayon", f"{entree.rayon.code_insee}.{entree.rayon.km}"))
     if entree.tri is not None:
         params.append(("tri", f"{entree.tri.indicateur}.{entree.tri.sens}"))
     params += [("page", str(entree.page)), ("par_page", str(entree.par_page))]
@@ -1355,12 +1380,14 @@ OUTILS: dict[str, Outil] = {
             "taxe foncière, de TEOM ou de taxe d'habitation des résidences "
             "secondaires, logements vacants, fibre, part de DPE F ou G, zone ABC, "
             "classe DPE médiane, année de construction médiane ; périmètre par "
-            "départements ou régions. Les valeurs sont celles de lire_commune. Une "
+            "départements, régions ou rayon de 1 à 50 km autour d'une commune "
+            "(code INSEE rendu par chercher_commune). Les valeurs sont celles de "
+            "lire_commune. Une "
             "commune sans valeur pour un critère n'est jamais listée ni lue comme "
             "zéro : « exclues » la compte, par critère, avec son état et son "
             "motif. L'outil ne lit pas de phrase : traduire la demande en "
-            "critères et dire ce qui ne s'y traduit pas (distance, littoral, "
-            "calme, prix total d'un bien…). Arrondissements de Paris, Lyon, "
+            "critères et dire ce qui ne s'y traduit pas (temps de trajet, "
+            "littoral, calme, prix total d'un bien…). Arrondissements de Paris, Lyon, "
             "Marseille non listés." + _COMMUN,
             EntreeRechercherCommunes,
             SortieRechercherCommunes,

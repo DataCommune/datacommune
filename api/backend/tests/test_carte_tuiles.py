@@ -18,6 +18,7 @@ departements itself is proven on PostGIS
 import asyncio
 import gzip
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -911,6 +912,23 @@ async def test_a_spent_upstream_budget_is_a_429_and_kept_tiles_are_still_served(
     assert len(tuiles.ECHECS) == 0
     assert "carte:fond:amont" in _buckets
     assert "carte:amont" not in _buckets
+
+
+async def test_a_spent_upstream_budget_logs_one_map_upstream_refusal(
+    client, amont, monkeypatch, caplog
+):
+    monkeypatch.setattr(settings, "carte_fond_rate_limit_amont", 1)
+    caplog.set_level(logging.WARNING, logger="app.quota_refusal")
+
+    assert (await client.get(_url(x=X))).status_code == 200
+    assert (await client.get(_url(x=X + 1))).status_code == 429
+
+    [refus] = [r.structured_fields for r in caplog.records if r.msg == "quota_refused"]
+    assert (refus["limit_type"], refus["limit"], refus["route"]) == (
+        "map_upstream",
+        1,
+        GABARIT,
+    )
 
 
 async def test_the_upstream_budget_is_global_across_visitors(

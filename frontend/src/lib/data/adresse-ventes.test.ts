@@ -4,7 +4,7 @@
 // nothing here filters, sorts or counts sales.
 import { describe, expect, it } from 'vitest';
 
-import { getVentesAdresse, type CarteVente, type CriteresAppliques, type DocumentDpeCarte, type DocumentsDpeAdresse, type VentesAdresse, type VentesRessemblantes } from '$lib/api/adresses';
+import { getVentesAdresse, type CarteVente, type CriteresAppliques, type DocumentDpeCarte, type DocumentsDpeAdresse, type VentesAdresse, type VentesRessemblantes } from '#lib/api/adresses.ts';
 import {
 	BADGE_VEFA,
 	DEFAUTS,

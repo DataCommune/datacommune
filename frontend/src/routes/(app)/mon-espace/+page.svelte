@@ -8,11 +8,11 @@
 	// viewed (T3.4, hidden when empty) then compact secondary shortcuts. The signed-in email is
 	// shown under the title.
 	// Auth guard is inherited from (app)/+layout.svelte — NOT duplicated here.
-	import { auth } from '$lib/stores/auth.svelte';
-	import CommuneSearch from '$lib/components/CommuneSearch.svelte';
-	import { recentFiches, type RecentFiche } from '$lib/stores/recent-fiches.svelte';
-	import IconImmeuble from '$lib/components/ds/icons/IconImmeuble.svelte';
-	import IconMaison from '$lib/components/ds/icons/IconMaison.svelte';
+	import { auth } from '#lib/stores/auth.svelte.ts';
+	import CommuneSearch from '#lib/components/CommuneSearch.svelte';
+	import { recentFiches, type RecentFiche } from '#lib/stores/recent-fiches.svelte.ts';
+	import IconImmeuble from '#lib/components/ds/icons/IconImmeuble.svelte';
+	import IconMaison from '#lib/components/ds/icons/IconMaison.svelte';
 
 	// « Reprendre » links back to the exact fiche recorded by each page (T3.4/T3.3). A legacy `bien`
 	// entry keeps its `/bien/{token}` link: the route redirects it to the address or the search.

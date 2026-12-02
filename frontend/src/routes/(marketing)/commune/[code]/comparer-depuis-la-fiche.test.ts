@@ -3,20 +3,20 @@
 // selection and opens the comparator; a full selection refuses the commune, and the fiche says so
 // instead of opening a comparison the commune is absent from.
 import { fireEvent, render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const runtime = vi.hoisted(() => ({ goto: vi.fn() }));
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 vi.mock('$app/navigation', () => ({ goto: (...args: unknown[]) => runtime.goto(...args), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://site.invalid/commune/85047'), state: {} })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/commune/85047'), state: {} });
+	return etat;
+});
 
-import { COMMUNE_85047_CHALLANS } from '$lib/data/__fixtures__/commune-85';
-import type { CommuneSynthese } from '$lib/api/commune';
-import { comparisonSelection } from '$lib/stores/comparison-selection.svelte';
+import { COMMUNE_85047_CHALLANS } from '#lib/data/__fixtures__/commune-85.ts';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import { comparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
 import type { FicheCommuneData } from './+page';
 import Page from './+page.svelte';
 

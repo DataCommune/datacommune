@@ -13,17 +13,17 @@
 // A code the referential does not know is a 404 (« INSEE inconnu »), and a malformed code is a 404
 // before any request: an unknown code and a commune out of coverage are two different pages.
 import { error } from '@sveltejs/kit';
-import { ApiError } from '$lib/api/client';
-import { getCommuneSynthese } from '$lib/api/commune';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import type { DatasetHosting } from '$lib/api/admin';
-import { getCommuneReferentiel } from '$lib/api/communes';
-import { COMMUNES_PLM, communeParente, type CommuneParente } from '$lib/data/arrondissements';
-import { LIBELLES_MOTIFS } from '$lib/data/etats-libelles';
-import { detailPanne, type DetailPanne } from '$lib/data/panne';
-import type { OutOfCoverageReason } from '$lib/types/fiche';
-import { dateConsultationFr } from '$lib/utils/date-consultation';
-import { markOutage, type SetHeaders } from '$lib/utils/etat-page';
+import { ApiError } from '#lib/api/client.ts';
+import { getCommuneSynthese } from '#lib/api/commune.ts';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import type { DatasetHosting } from '#lib/api/admin.ts';
+import { getCommuneReferentiel } from '#lib/api/communes.ts';
+import { COMMUNES_PLM, communeParente, type CommuneParente } from '#lib/data/arrondissements.ts';
+import { LIBELLES_MOTIFS } from '#lib/data/etats-libelles.ts';
+import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
+import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
+import { dateConsultationFr } from '#lib/utils/date-consultation.ts';
+import { markOutage, type SetHeaders } from '#lib/utils/etat-page.ts';
 
 
 /** INSEE code shape: five digits, or 2A/2B + three digits for Corsica. */

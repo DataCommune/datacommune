@@ -2,12 +2,12 @@
 // navigation and by « Recharger la fiche ». The reading itself is `lireFicheCommune`, shared with the
 // open JSON export of the fiche (04.7-14); the neighbours are read beside it, for the links of the
 // page only (SEO audit 2026-11-14).
-import { lireFicheCommune, type FicheCommuneData } from '$lib/data/fiche-commune';
-import { lireVoisines } from '$lib/data/communes-voisines';
-import type { CommunesVoisines } from '$lib/api/communes';
+import { lireFicheCommune, type FicheCommuneData } from '#lib/data/fiche-commune.ts';
+import { lireVoisines } from '#lib/data/communes-voisines.ts';
+import type { CommunesVoisines } from '#lib/api/communes.ts';
 import type { PageLoad } from './$types';
 
-export type { FicheCommuneData, IdentiteCommune } from '$lib/data/fiche-commune';
+export type { FicheCommuneData, IdentiteCommune } from '#lib/data/fiche-commune.ts';
 
 /** The fiche and, apart from it, its neighbours: null when their read failed, absent in a test double. */
 export type FicheCommunePage = FicheCommuneData & { voisines?: CommunesVoisines['voisines'] | null };

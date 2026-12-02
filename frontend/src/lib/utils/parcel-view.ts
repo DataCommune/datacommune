@@ -5,7 +5,7 @@
 // of the address. The distance serves this order only and is never shown; it is measured on the ground
 // (a degree of longitude shrinks with the latitude) and rounded to the centimetre, so that two parcels
 // at the same distance on either side are told apart by their reference, not by float noise.
-import type { GroupeVendu, ParcelleCarte } from '$lib/api/carte-parcelles';
+import type { GroupeVendu, ParcelleCarte } from '#lib/api/carte-parcelles.ts';
 
 export interface BornesVue {
 	ouest: number;

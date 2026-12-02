@@ -6,7 +6,7 @@
 	//   - `essentiel`: padded, the title without a band.
 	// The content keeps its own margins under the band (zero-specificity defaults: a child styles itself).
 	import type { Snippet } from 'svelte';
-	import type { IdPartie } from '$lib/data/questions';
+	import type { IdPartie } from '#lib/data/questions.ts';
 
 	interface Props {
 		titre: string;

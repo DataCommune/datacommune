@@ -1,17 +1,17 @@
-import type { Handle, HandleFetch, HandleServerError } from '@sveltejs/kit';
-import { dev } from '$app/environment';
-import { env } from '$env/dynamic/private';
-import { API_URL } from '$lib/config';
-import { ipVisiteur, versApiInterne } from '$lib/server/api-route-fetch';
-import { redirectionPermanente } from '$lib/server/redirections';
+import type { Handle, HandleFetch, HandleServerError } from '@sveltejs/kit/hooks';
+import { dev } from '$app/env';
+import { API_INTERNAL_URL } from '$app/env/private';
+import { API_URL } from '#lib/config.ts';
+import { ipVisiteur, versApiInterne } from '#lib/server/api-route-fetch.ts';
+import { redirectionPermanente } from '#lib/server/redirections.ts';
 import {
 	DEFAULT_RETRY_AFTER_SECONDS,
 	MAX_RETRY_AFTER_SECONDS,
 	OUTAGE_RETRY_HEADER,
 	PAGE_STATE_HEADER,
 	PAGE_STATE_OUTAGE
-} from '$lib/utils/etat-page';
-import { SECURITY_HEADERS } from '$lib/utils/security-headers.js';
+} from '#lib/utils/etat-page.ts';
+import { SECURITY_HEADERS } from '#lib/utils/security-headers.js';
 
 const NOINDEX_PATH = /^\/bien(?:\/|$)/;
 export const NOINDEX_VALUE = 'noindex, nofollow';
@@ -24,7 +24,7 @@ function retryAfterSeconds(served: string | null): number {
 
 // A page whose data source failed is rendered whole, then answered 503 with `Retry-After` (04.7-10,
 // decision 11): a robot retries instead of indexing an « unavailable » page served as a 200. The
-// load posts the internal header (`markOutage`, `$lib/utils/etat-page`); the header is always
+// load posts the internal header (`markOutage`, `#lib/utils/etat-page.ts`); the header is always
 // removed, whatever its value, so it never reaches a client. Only a successful answer is changed: a
 // redirect or an error keeps its own status. Exported so that the department page, which posts the
 // same marker, is covered by this one mechanism.
@@ -81,8 +81,10 @@ export const securityHeaders: Handle = async ({ event, resolve }) => {
 export const handle: Handle = securityHeaders;
 
 // Server-side errors go to the process log - the only place they were ever read
-// from anyway.
-export const handleError: HandleServerError = ({ error, event }) => {
+// from anyway. SvelteKit 3 also passes the errors the app throws on purpose (`error(…)`, kind
+// 'app': an unknown address, an outage page); they are answers, not faults, and stay out of it.
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	if (kind === 'app') return;
 	console.error('Server-side error on', event.url.pathname, error);
 };
 
@@ -126,4 +128,4 @@ export function internalApiFetch(internalUrl: string | undefined): HandleFetch {
 const devRelay = relayDevApi(dev ? process.env.DEV_API_PROXY_TARGET : undefined);
 
 export const handleFetch: HandleFetch = (input) =>
-	env.API_INTERNAL_URL ? internalApiFetch(env.API_INTERNAL_URL)(input) : devRelay(input);
+	API_INTERNAL_URL ? internalApiFetch(API_INTERNAL_URL)(input) : devRelay(input);

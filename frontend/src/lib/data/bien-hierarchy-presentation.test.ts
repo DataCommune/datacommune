@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FicheGridCell, FicheGridRow } from '$lib/types/fiche-grid';
+import type { FicheGridCell, FicheGridRow } from '#lib/types/fiche-grid.ts';
 import type { BienHierarchyModel } from './bien-hierarchy';
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 import { mapBienCommuneContext } from './bien-commune-context';
 import { mapBienHierarchy } from './bien-hierarchy';
 import { presentBienHierarchy, withoutRepeatedHierarchyContext } from './bien-hierarchy-presentation';

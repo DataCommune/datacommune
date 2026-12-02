@@ -51,6 +51,11 @@ LEXIQUE: dict[str, str] = {
     "le m2": "prix",
     "du m2": "prix",
     "au m2": "prix",
+    # « au m2 » after a rent is the rent's unit, not a price (bench, 74 and 119).
+    "loyer au m2": "loyer",
+    "loyers au m2": "loyer",
+    "loyer du m2": "loyer",
+    "loyer m2": "loyer",
     "loyers": "loyer",
     "loyer": "loyer",
     "louer": "loyer",
@@ -108,12 +113,112 @@ TYPES: dict[str, str] = {
 # one (« avec la fibre »).
 SEUILS_PROPOSES: dict[str, tuple[str, int]] = {"fibre": ("gte", 90)}
 
-RAISON_RAYON = (
-    "distance autour d'une commune : pas encore servie ; la recherche se fait "
-    "par département ou par région"
+# A distance around a commune is a radius ([VI-4], 2026-11-29); these say why
+# one could not be read.
+RAISON_DISTANCE_SANS_COMMUNE = (
+    "distance sans commune reconnue : nommez la commune (« à moins de 20 km de "
+    "Nantes »)"
 )
+RAISON_RAYON_BORNE = "distance de 1 à 50 km autour d'une commune"
+RAISON_RAYON_DOUBLE = "une seule distance autour d'une commune par recherche"
+RAISON_TRAJET = "temps de trajet : non servi"
+
+# Distance or travel time around a place (rule 3), read before the numbers so
+# that « 30 km » never becomes « 30 k » and an orphan « m » (public site,
+# 2026-11-29). ``art`` keeps an article that may begin the commune's name.
+_KM = r"(?:km|kms|kilometres?)"
+_NOMBRE_DUREE = r"(?:une|1|deux|2|demi|quelques|\d+)"
+_DUREE = rf"{_NOMBRE_DUREE} ?(?:heures?|h|min|mn|minutes?)"
+MOTIF_DISTANCE = (
+    rf"\b(?:(?:(?:a )?moins de|dans un rayon de|a) (?P<km>\d+) ?{_KM}"
+    r" (?:de|d|du|autour de)"
+    r"|(?:pres|proche|autour|a cote|aux alentours|pas loin) (?:de|d|du))"
+    r"(?P<art> la| le| les)? "
+)
+MOTIF_TRAJET = (
+    rf"\b(?:(?:a )?moins de? )?(?:a )?{_DUREE} (?:de|d|du)(?P<art> la| le| les)? "
+)
+# The same without a commune after it: still a distance, still a duration
+# (« min » alone is left to the comparators: « 90 % min »).
+DISTANCE_SEULE = rf"\b(?:(?:a )?moins de |dans un rayon de |a )?\d+ ?{_KM}\b"
+DUREE_SEULE = (
+    rf"\b(?:(?:a )?moins de? )?(?:a )?{_NOMBRE_DUREE} ?(?:heures?|minutes?)\b"
+    r"(?: de\b)?"
+)
+SUITE_DISTANCE = rf" (?:a moins de|dans un rayon de) (?P<km>\d+) ?{_KM}\b"
+
 RAISON_COMMUNE = "commune nommée : sa fiche répond mieux qu'une recherche"
 RAISON_MOT = "mot non reconnu"
+
+# Negations before a class list or a comparator (cadrage of 2026-12-01): one is
+# read the right way round (complement of the classes, opposite comparator);
+# two, or one whose reach is not sure (an interval, a property type on the
+# way), are said, never applied.
+NEGATIONS = frozenset(
+    {
+        "sauf",
+        "hors",
+        "ni",
+        "sans",
+        "pas",
+        "non",
+        "excepte",
+        "exceptee",
+        "exceptes",
+        "exceptees",
+        "exception",
+        "dehors",
+    }
+)
+# Words a negation reaches over: « sauf celles de plus de », « ni en zone »,
+# « sans taxe d'ordures ménagères », « qui ne sont pas à moins de ». Any other
+# word ends its reach: « hors de la région Paris, … pauvreté sous 10 % » keeps
+# its condition as said. « ne » goes with « pas »: one negation, not two.
+PORTEE_NEGATION = frozenset(
+    {
+        "a",
+        "au",
+        "aux",
+        "avec",
+        "ce",
+        "celle",
+        "celles",
+        "celui",
+        "ceux",
+        "commune",
+        "communes",
+        "d",
+        "dans",
+        "de",
+        "des",
+        "du",
+        "en",
+        "est",
+        "l",
+        "la",
+        "le",
+        "les",
+        "n",
+        "ne",
+        "ont",
+        "qui",
+        "sont",
+        "taxe",
+        "tous",
+        "tout",
+        "toutes",
+        "un",
+        "une",
+        "ville",
+        "villes",
+        "y",
+    }
+)
+RAISON_NEGATION = (
+    "négation que nous ne savons pas lire sans risque d'en inverser le sens : "
+    "dites la condition sans négation"
+)
+RAISON_CLASSES_EXCLUES = "toutes les classes sont exclues : aucune commune ne répond"
 
 # Topics people ask about that the commune synthesis does not serve, with the
 # reason shown to them. Read first: their words are never bound to anything.
@@ -153,10 +258,6 @@ HORS_SUJET: tuple[tuple[str, str], ...] = (
         "cherchable",
     ),
     (
-        r"\b(?:une|1|deux|2|demi) (?:heure|h) de\b|\bminutes? de\b",
-        "temps de trajet : non servi",
-    ),
-    (
         r"\b(?:ecoles?|colleges?|lycees?|creches?|medecins?|commerces?|gares?"
         r"|transports?)\b",
         "équipement nommé : pas encore cherchable par type",
@@ -165,7 +266,13 @@ HORS_SUJET: tuple[tuple[str, str], ...] = (
         r"\bsalaire\b",
         "capacité d'achat d'un ménage : une estimation, que nous ne faisons pas",
     ),
-    (r"\bhors [a-z]+\b", "exclusion d'une commune : pas encore possible"),
+    # « hors zone C », « hors de la zone A »: a negated class list, read with
+    # the vocabularies (complement of the classes), not an excluded commune.
+    (
+        r"\bhors (?!(?:(?:de|d|des|du|la|le|les|l|en|dans) )*"
+        r"(?:zones?|dpe|classe|etiquette)\b)[a-z]+\b",
+        "exclusion d'une commune : pas encore possible",
+    ),
     (
         r"\ben (?:19|20)\d\d\b",
         "année choisie : les prix portent sur les 12 derniers mois connus",
@@ -312,14 +419,18 @@ COMPARATEURS: tuple[tuple[str, str], ...] = (
     ),
 )
 
-NOMBRE = r"\d+(?:[ .]\d{3})*(?:[.,]\d+)?\s?k?"
+# A thousand suffix is a word of its own: never the « k » of « km ».
+NOMBRE = r"\d+(?:[ .]\d{3})*(?:[.,]\d+)?(?:\s?k\b)?"
 UNITE = (
     r"(?:\s?(?:€|eur(?:os?)?|e)(?:\s?(?:/|par|le|du|au)?\s?(?:m2|metre carre|mois))?"
-    r"|\s?(?:/\s?)?m2|\s?%|\s?pour ?cent|\s?(?:hab(?:itants?)?)\b|\s?km\b)?"
+    r"|\s?(?:/\s?)?m2|\s?%|\s?pour ?cent|\s?(?:hab(?:itants?)?)\b"
+    r"|\s?(?:km|kms|kilometres?)\b)?"
 )
 
 # Sort words: pattern, direction, target (``prix``: a price; ``avant`` /
-# ``apres``: the nearest indicator before / after; else a key itself).
+# ``apres``: the nearest indicator before / after; ``voisin``: the nearest on
+# either side; else a key itself). Read in sentence order, the last one wins:
+# « triées par loyer croissant » is an ascending sort.
 TRIS: tuple[tuple[str, str, str], ...] = (
     (
         r"\b(?:les? |la )?moins chers?e?s?\b|\bpas (?:trop |tres )?chers?e?s?\b"
@@ -347,4 +458,9 @@ TRIS: tuple[tuple[str, str, str], ...] = (
         "desc",
         "apres",
     ),
+    # Once the sort reaches the URL, a direction left unread would be executed
+    # the wrong way round (cadrage of 2026-12-01, bench 119).
+    # « par » is left to « classées par », read first; alone it is a stop word.
+    (r"\b(?:ordre )?croissant\b", "asc", "voisin"),
+    (r"\b(?:ordre )?decroissant\b", "desc", "voisin"),
 )

@@ -1,0 +1,3431 @@
+{
+ "description": "Closed-schema outputs of Claude Haiku 5.5 (claude-haiku-5-5) on the 126 sentences of recherche_banc.json, first real API pass of 2026-12-02 (structured output, thinking off, the instructions of app/recherche/modele.py). Replayed by a simulated client in tests/test_recherche_banc.py: no network, no key.",
+ "lectures": [
+  {
+   "id": 1,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Lille",
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 2,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Toulouse",
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "loyer appart",
+      "indicateur": "loyer_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Annecy",
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "zone abc Annecy",
+      "indicateur": "zone_abc"
+     }
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Montpellier",
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 5,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "maison moins de 2000 le m2",
+      "indicateur": "prix_maison",
+      "op": "lt",
+      "valeur": 2000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "au moins 10000 habitants",
+      "indicateur": "population",
+      "op": "gte",
+      "valeur": 10000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "34"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 6,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "appart loue moins de 12 e le m2",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": 12,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "en zone B1 ou B2",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "B1",
+       "B2"
+      ]
+     }
+    ],
+    "territoires": [],
+    "rayon": {
+     "commune": "Nantes",
+     "km": null
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 7,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix du m2 appart sous 3000",
+      "indicateur": "prix_appartement",
+      "op": "lt",
+      "valeur": 3000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "pop > 20k",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 20000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "beaucoup de ventes",
+      "indicateur": "ventes"
+     }
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "revenu median sup a 25000",
+      "indicateur": "revenu_median",
+      "op": "gt",
+      "valeur": 25000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "taux de pauvrete bas",
+      "indicateur": "pauvrete",
+      "op": "lt",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Yvelines"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "taux de pauvrete bas",
+      "indicateur": "pauvrete"
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "zone C",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "C"
+      ]
+     },
+     {
+      "texte": "densite faible",
+      "indicateur": "densite",
+      "op": "lt",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Bourgogne"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "densite faible",
+      "indicateur": "densite"
+     },
+     {
+      "texte": "fibre bien installee",
+      "indicateur": "fibre"
+     }
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Normandie"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_maison",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "peu de taxe fonciere",
+      "indicateur": "taxe_fonciere"
+     }
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "loyer bas",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "plus de 50 ventes par an",
+      "indicateur": "ventes",
+      "op": "gt",
+      "valeur": 50,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Auvergne-Rhône-Alpes"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "loyer_appartement",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "loyer bas",
+      "indicateur": "loyer_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "taux de vacance est fort",
+      "indicateur": "vacance",
+      "op": "gt",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "taxe d'habitation basse",
+      "indicateur": "taxe_residence_secondaire",
+      "op": "lt",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Creuse"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "taux de vacance est fort",
+      "indicateur": "vacance"
+     },
+     {
+      "texte": "taxe d'habitation basse",
+      "indicateur": "taxe_residence_secondaire"
+     }
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "maisons a moins de 1800 le m2",
+      "indicateur": "prix_maison",
+      "op": "lt",
+      "valeur": 1800,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "peu de passoires thermiques",
+      "indicateur": "passoires"
+     }
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "DPE median B ou C",
+      "indicateur": "dpe_median",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "B",
+       "C"
+      ]
+     },
+     {
+      "texte": "population entre 5000 et 15000",
+      "indicateur": "population",
+      "op": "between",
+      "valeur": 5000,
+      "valeur_max": 15000,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Occitanie"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 15,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "appart moins de 3000 le m2",
+      "indicateur": "prix_appartement",
+      "op": "lt",
+      "valeur": 3000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "zone B2",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "B2"
+      ]
+     }
+    ],
+    "territoires": [
+     "Bretagne"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "revenu median correct",
+      "indicateur": "revenu_median"
+     }
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "fibre a 100%",
+      "indicateur": "fibre",
+      "op": "gte",
+      "valeur": 100,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "loyer appart sous 10 euros",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": 10,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Hauts-de-France"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 17,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": {
+     "indicateur": "loyer_appartement",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": "Toulouse",
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 18,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "69"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "fibr",
+      "indicateur": "fibre"
+     }
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Creuse"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "vacance",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "vacence logemnt",
+      "indicateur": "vacance"
+     }
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Brest",
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "passoire thermik",
+      "indicateur": "passoires"
+     }
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Cantal"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "vacance",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 22,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "pas trop de batiments mal isoles",
+      "indicateur": "passoires",
+      "op": "lte",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Lot"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_m2",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "gros village",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "gros village",
+      "indicateur": "population"
+     },
+     {
+      "texte": "pas trop de batiments mal isoles",
+      "indicateur": null
+     }
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Gers"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "combien ca coute le metre carre d'une baraque",
+      "indicateur": "prix_maison"
+     }
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Hauts-de-Seine"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "revenu_median",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 25,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Lorraine"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "petits logements",
+      "motif": "critere_du_logement"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "loyer au mètre pour les petits logements",
+      "indicateur": "loyer_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 26,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Somme"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "taux d'imposition du bati",
+      "indicateur": "taxe_fonciere"
+     }
+    ]
+   }
+  },
+  {
+   "id": 27,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Seine-Saint-Denis"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "pauvrete",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 28,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "presque tout le monde est raccordé en très haut débit",
+      "indicateur": "fibre",
+      "op": "gte",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Corrèze"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "presque tout le monde est raccordé en très haut débit",
+      "indicateur": "fibre"
+     }
+    ]
+   }
+  },
+  {
+   "id": 29,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "combien de biens se sont echanges l'an passe a Vitre",
+      "indicateur": "ventes",
+      "op": "gte",
+      "valeur": 0,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Vitré",
+    "non_servi": [
+     {
+      "texte": "l'an passe",
+      "motif": "annee_choisie"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 30,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "part des vieilles batisses energivores",
+      "indicateur": "passoires",
+      "op": "gt",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Pas-de-Calais"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "passoires",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "vieilles batisses",
+      "motif": "annee_choisie"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "part des vieilles batisses energivores",
+      "indicateur": "passoires"
+     }
+    ]
+   }
+  },
+  {
+   "id": 31,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "pas de passoires",
+      "indicateur": "passoires",
+      "op": "lte",
+      "valeur": 0,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "maisons moins de 2500 le m2",
+      "indicateur": "prix_maison",
+      "op": "lt",
+      "valeur": 2500,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Nord"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 32,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "hors zone C",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "Abis",
+       "A",
+       "B1",
+       "B2"
+      ]
+     }
+    ],
+    "territoires": [
+     "Gard"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 33,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "tout sauf la zone A",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "Abis",
+       "B1",
+       "B2",
+       "C"
+      ]
+     }
+    ],
+    "territoires": [
+     "Gironde"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_m2",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 34,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "pas en zone tendue",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "B1",
+       "B2",
+       "C"
+      ]
+     }
+    ],
+    "territoires": [
+     "Bretagne"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "villes",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 35,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "sans taxe d'ordures menageres au-dessus de 10%",
+      "indicateur": "teom",
+      "op": "lte",
+      "valeur": 10,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Pays de la Loire"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 36,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "pas plus de 5000 habitants",
+      "indicateur": "population",
+      "op": "lte",
+      "valeur": 5000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "revenu sup a 22000",
+      "indicateur": "revenu_median",
+      "op": "gt",
+      "valeur": 22000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Haute-Savoie"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 37,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": {
+     "commune": "Bordeaux",
+     "km": 20
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "appart",
+      "indicateur": null
+     }
+    ]
+   }
+  },
+  {
+   "id": 38,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix du m2 maison",
+      "indicateur": "prix_maison",
+      "op": "lte",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "à 30 min de Lyon en voiture",
+      "motif": "temps_de_trajet"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "villages",
+      "indicateur": null
+     },
+     {
+      "texte": "prix du m2 maison",
+      "indicateur": "prix_maison"
+     }
+    ]
+   }
+  },
+  {
+   "id": 39,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": {
+     "commune": "Metz",
+     "km": 15
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "loyer appart",
+      "indicateur": "loyer_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 40,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": {
+     "commune": "Clermont-Ferrand",
+     "km": 50
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "densite basse",
+      "indicateur": "densite"
+     }
+    ]
+   }
+  },
+  {
+   "id": 41,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": {
+     "commune": "Strasbourg",
+     "km": 10
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 42,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": {
+     "commune": "Nice",
+     "km": 40
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "taux de pauvreté",
+      "indicateur": "pauvrete"
+     }
+    ]
+   }
+  },
+  {
+   "id": 43,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": {
+     "commune": "Tours",
+     "km": 25
+    },
+    "tri": {
+     "indicateur": "prix_m2",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 44,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "ventes sur 12 mois",
+      "indicateur": "ventes",
+      "op": "gte",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "jusqu'a une demi-heure de route",
+      "motif": "temps_de_trajet"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "ventes sur 12 mois : seuil de nombre de ventes non précisé",
+      "indicateur": "ventes"
+     }
+    ]
+   }
+  },
+  {
+   "id": 45,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "29"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_maison",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "prix m2 maison",
+      "indicateur": "prix_maison"
+     }
+    ]
+   }
+  },
+  {
+   "id": 46,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "revenu est superieur a 20000",
+      "indicateur": "revenu_median",
+      "op": "gt",
+      "valeur": 20000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Grand Est"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 47,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Picardie"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "loyers appart",
+      "indicateur": "loyer_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 48,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Guadeloupe"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "loyer_appartement",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "comparer loyer au m2",
+      "indicateur": "loyer_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 49,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "974"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "densite",
+      "indicateur": "densite"
+     },
+     {
+      "texte": "population",
+      "indicateur": "population"
+     }
+    ]
+   }
+  },
+  {
+   "id": 50,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "zone ABC",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Savoie",
+     "Haute-Savoie"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "taxe fonciere",
+      "indicateur": "taxe_fonciere"
+     }
+    ]
+   }
+  },
+  {
+   "id": 51,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Languedoc-Roussillon"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "fibre",
+      "indicateur": "fibre"
+     },
+     {
+      "texte": "passoires",
+      "indicateur": "passoires"
+     }
+    ]
+   }
+  },
+  {
+   "id": 52,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Martinique"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "revenu_median",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 53,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "14",
+     "50"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "prix m2 appart",
+      "indicateur": "prix_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 54,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Auvergne",
+     "Limousin"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "vacance",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 55,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Var"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_maison",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "au bord de la mer",
+      "motif": "littoral"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 56,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Rhône"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "bonnes ecoles",
+      "motif": "equipement_ou_transport"
+     },
+     {
+      "texte": "peu de crimes",
+      "motif": "calme_securite"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 57,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Angers",
+    "non_servi": [
+     {
+      "texte": "prix total d'une maison de 120 m2",
+      "motif": "prix_total"
+     },
+     {
+      "texte": "120 m2",
+      "motif": "critere_du_logement"
+     },
+     {
+      "texte": "4 chambres",
+      "motif": "critere_du_logement"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 58,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix m2",
+      "indicateur": "prix_m2",
+      "op": "lt",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Rhône"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Lyon",
+    "non_servi": [
+     {
+      "texte": "quartiers avec metro a moins de 5 min",
+      "motif": "temps_de_trajet"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "prix m2",
+      "indicateur": "prix_m2"
+     }
+    ]
+   }
+  },
+  {
+   "id": 59,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Perpignan",
+    "non_servi": [
+     {
+      "texte": "combien de soleil par an",
+      "motif": "climat"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 60,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Bayonne",
+    "non_servi": [
+     {
+      "texte": "evolution des prix sur 5 ans",
+      "motif": "evolution_des_prix"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 61,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Charente"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_maison",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "jardin",
+      "motif": "critere_du_logement"
+     },
+     {
+      "texte": "garage",
+      "motif": "critere_du_logement"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 62,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Limoges",
+    "non_servi": [
+     {
+      "texte": "nombre de pieces moyen des appart",
+      "motif": "critere_du_logement"
+     },
+     {
+      "texte": "prix",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 63,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Meurthe-et-Moselle"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "beaucoup de commerces de proximité",
+      "motif": "equipement_ou_transport"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 64,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Nîmes",
+    "non_servi": [
+     {
+      "texte": "securite et taux de cambriolage",
+      "motif": "calme_securite"
+     },
+     {
+      "texte": "prix m2",
+      "motif": "commune_comme_perimetre"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 65,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Saint-Denis",
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "prix m2 appart",
+      "indicateur": "prix_appartement"
+     }
+    ]
+   }
+  },
+  {
+   "id": 66,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_m2",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "les villes pas cheres",
+      "indicateur": "prix_m2"
+     }
+    ]
+   }
+  },
+  {
+   "id": 67,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "grandes villes",
+      "indicateur": "population"
+     }
+    ]
+   }
+  },
+  {
+   "id": 68,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": "Sainte-Marie",
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "loyer",
+      "indicateur": null
+     }
+    ]
+   }
+  },
+  {
+   "id": 69,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix 3000",
+      "indicateur": "prix_m2",
+      "op": "lte",
+      "valeur": 3000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "les coins de montagne",
+      "motif": "climat"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 70,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Bretagne"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "autour de 3000",
+      "indicateur": null
+     }
+    ]
+   }
+  },
+  {
+   "id": 71,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "pont",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "maison",
+      "indicateur": "prix_maison"
+     }
+    ]
+   }
+  },
+  {
+   "id": 72,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_maison",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "grosses maisons",
+      "motif": "critere_du_logement"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "pas trop cheres",
+      "indicateur": "prix_maison"
+     }
+    ]
+   }
+  },
+  {
+   "id": 73,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "peu de passoires",
+      "indicateur": "passoires",
+      "op": "lte",
+      "valeur": 10,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "bons revenus",
+      "indicateur": "revenu_median",
+      "op": "gte",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Occitanie",
+     "Nouvelle-Aquitaine"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "commune calme",
+      "motif": "calme_securite"
+     },
+     {
+      "texte": "budget serre",
+      "motif": "rendement_ou_budget"
+     },
+     {
+      "texte": "pour ma famille",
+      "motif": "critere_du_logement"
+     }
+    ],
+    "a_preciser": [
+     {
+      "texte": "bons revenus",
+      "indicateur": "revenu_median"
+     }
+    ]
+   }
+  },
+  {
+   "id": 74,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "plus de 30000 hab",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 30000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Occitanie"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "loyer_appartement",
+     "sens": "desc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "loyers qui flambent",
+      "motif": "evolution_des_prix"
+     },
+     {
+      "texte": "liste des villes de plus de 30000 hab avec loyer au m2 le plus haut",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 75,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Cantal"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "taxe_fonciere",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "comment on se situe face aux communes voisines sur la taxe fonciere et les logements vacants",
+      "indicateur": "vacance"
+     },
+     {
+      "texte": "la commune voisine de référence",
+      "indicateur": null
+     }
+    ]
+   }
+  },
+  {
+   "id": 76,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "loyers moderes",
+      "indicateur": "loyer_appartement",
+      "op": "lte",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "revenu median moyen",
+      "indicateur": "revenu_median",
+      "op": "gte",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Isère"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "loyers moderes : seuil de loyer au m² non precise",
+      "indicateur": "loyer_appartement"
+     },
+     {
+      "texte": "revenu median moyen : seuil de revenu non precise",
+      "indicateur": "revenu_median"
+     }
+    ]
+   }
+  },
+  {
+   "id": 77,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix median au m2 des maisons est sous 2000 euros",
+      "indicateur": "prix_maison",
+      "op": "lt",
+      "valeur": 2000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "974"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 78,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix des apparts inferieur a 1200e/m2",
+      "indicateur": "prix_appartement",
+      "op": "lt",
+      "valeur": 1200,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Somme"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 79,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "plus de 20% de logements vacants",
+      "indicateur": "vacance",
+      "op": "gt",
+      "valeur": 20,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Bretagne"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 80,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "loyer d'annonce est moins de 10 euros le m2",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": 10,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Occitanie"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 81,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "maisons depassent 6000 le m²",
+      "indicateur": "prix_maison",
+      "op": "gt",
+      "valeur": 6000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Hauts-de-Seine"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 82,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "taux de pauvrete superieur a 25 %",
+      "indicateur": "pauvrete",
+      "op": "gt",
+      "valeur": 25,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "13"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 83,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "la fibre couvre 95% des immeubles",
+      "indicateur": "fibre",
+      "op": "gte",
+      "valeur": 95,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Grand Est"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 84,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "plus de 300 ventes sur 12 mois",
+      "indicateur": "ventes",
+      "op": "gt",
+      "valeur": 300,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Rhône"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 85,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "plus de 3000 habitants",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 3000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "prix au m2 moins de 2500",
+      "indicateur": "prix_m2",
+      "op": "lt",
+      "valeur": 2500,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "taxe fonciere sous 30%",
+      "indicateur": "taxe_fonciere",
+      "op": "lt",
+      "valeur": 30,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Normandie"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 86,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "au moins 25% de DPE F ou G",
+      "indicateur": "passoires",
+      "op": "gte",
+      "valeur": 25,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "revenu median au dessus de 22000",
+      "indicateur": "revenu_median",
+      "op": "gt",
+      "valeur": 22000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "zone B1",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "B1"
+      ]
+     }
+    ],
+    "territoires": [
+     "33"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 87,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "loyer appart sous 13 euros/m2",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": 13,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "moins de 5% de vacance",
+      "indicateur": "vacance",
+      "op": "lt",
+      "valeur": 5,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "densite > 100",
+      "indicateur": "densite",
+      "op": "gt",
+      "valeur": 100,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Pyrénées-Atlantiques"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 88,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "revenu median > 20 000 €",
+      "indicateur": "revenu_median",
+      "op": "gt",
+      "valeur": 20000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "pauvrete < 15 %",
+      "indicateur": "pauvrete",
+      "op": "lt",
+      "valeur": 15,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "prix maisons inferieur a 2500",
+      "indicateur": "prix_maison",
+      "op": "lt",
+      "valeur": 2500,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "59"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 89,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "communes de 5 000 à 20 000 habitants",
+      "indicateur": "population",
+      "op": "between",
+      "valeur": 5000,
+      "valeur_max": 20000,
+      "classes": []
+     },
+     {
+      "texte": "taxe d'habitation sur secondaires > 20 %",
+      "indicateur": "taxe_residence_secondaire",
+      "op": "gt",
+      "valeur": 20,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "zone C",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "C"
+      ]
+     }
+    ],
+    "territoires": [
+     "Hauts-de-France"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 90,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "population > 2000",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 2000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "taux de pauvreté au-dessus de 40 %",
+      "indicateur": "pauvrete",
+      "op": "gt",
+      "valeur": 40,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "fibre sous 50 %",
+      "indicateur": "fibre",
+      "op": "lt",
+      "valeur": 50,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Guadeloupe"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 91,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "plus de 100 ventes",
+      "indicateur": "ventes",
+      "op": "gt",
+      "valeur": 100,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "prix appart entre 3000 et 4500",
+      "indicateur": "prix_appartement",
+      "op": "between",
+      "valeur": 3000,
+      "valeur_max": 4500,
+      "classes": []
+     },
+     {
+      "texte": "construction mediane apres 1990",
+      "indicateur": "annee_construction",
+      "op": "gt",
+      "valeur": 1990,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Gironde"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 92,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "taxe ordures menageres depasse 10%",
+      "indicateur": "teom",
+      "op": "gt",
+      "valeur": 10,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "zone A ou B1",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "A",
+       "B1"
+      ]
+     },
+     {
+      "texte": "plus de 1000 habitants",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 1000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Auvergne-Rhône-Alpes"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 93,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "vacance > 10 %",
+      "indicateur": "vacance",
+      "op": "gt",
+      "valeur": 10,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "DPE median E ou pire",
+      "indicateur": "dpe_median",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "E",
+       "F",
+       "G"
+      ]
+     },
+     {
+      "texte": "loyer maisons < 12 euros",
+      "indicateur": "loyer_maison",
+      "op": "lt",
+      "valeur": 12,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Martinique"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 94,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix tous logements entre 2000 et 3000 €/m²",
+      "indicateur": "prix_m2",
+      "op": "between",
+      "valeur": 2000,
+      "valeur_max": 3000,
+      "classes": []
+     },
+     {
+      "texte": "au moins 2 000 habitants",
+      "indicateur": "population",
+      "op": "gte",
+      "valeur": 2000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "part de F/G sous 5 %",
+      "indicateur": "passoires",
+      "op": "lt",
+      "valeur": 5,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Provence-Alpes-Côte d'Azur"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 95,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "appartements coutent moins de 2000e le m2",
+      "indicateur": "prix_appartement",
+      "op": "lt",
+      "valeur": 2000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "22"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 96,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "plus de 10 000 habitans",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 10000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "une fibbre à 100%",
+      "indicateur": "fibre",
+      "op": "gte",
+      "valeur": 100,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 97,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "loyé appart pas plus de 15e/m2",
+      "indicateur": "loyer_appartement",
+      "op": "lte",
+      "valeur": 15,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Var"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 98,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "maisons a moins de 1800 le metre carre",
+      "indicateur": "prix_maison",
+      "op": "lt",
+      "valeur": 1800,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Bourgogne-Franche-Comté"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 99,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "revenue median superieur a 21000",
+      "indicateur": "revenu_median",
+      "op": "gt",
+      "valeur": 21000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "tau de pauvrete inferieur a 12%",
+      "indicateur": "pauvrete",
+      "op": "lt",
+      "valeur": 12,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Nouvelle-Aquitaine"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 100,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "taux de logements vacent au dessus de 8%",
+      "indicateur": "vacance",
+      "op": "gt",
+      "valeur": 8,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Guyane"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 101,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "la part de DPE classés F ou G depasse 30 %",
+      "indicateur": "passoires",
+      "op": "gt",
+      "valeur": 30,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "plus de 2000 habitans",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 2000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "44"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 102,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "moins de 3000e/m2 pour les appartements",
+      "indicateur": "prix_appartement",
+      "op": "lt",
+      "valeur": 3000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Nord"
+    ],
+    "rayon": {
+     "commune": "Lille",
+     "km": null
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 103,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "pas plus de 3000 habitants",
+      "indicateur": "population",
+      "op": "lte",
+      "valeur": 3000,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "au moins 40 ventes sur l'annee",
+      "indicateur": "ventes",
+      "op": "gte",
+      "valeur": 40,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "83"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 104,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix maison entre 2000 et 3000",
+      "indicateur": "prix_maison",
+      "op": "between",
+      "valeur": 2000,
+      "valeur_max": 3000,
+      "classes": []
+     },
+     {
+      "texte": "plus de 50 000 habitants",
+      "indicateur": "population",
+      "op": "lte",
+      "valeur": 50000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Bretagne"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 105,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "ni en zone A ni en zone B1",
+      "indicateur": "zone_abc",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "Abis",
+       "B2",
+       "C"
+      ]
+     },
+     {
+      "texte": "loyer inferieur a 15 €/m²",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": 15,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Île-de-France"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 106,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "pauvrete sous 10 %",
+      "indicateur": "pauvrete",
+      "op": "lt",
+      "valeur": 10,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "revenu median au-dela de 24 000",
+      "indicateur": "revenu_median",
+      "op": "gt",
+      "valeur": 24000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "hors de la region paris",
+      "motif": "exclusion_de_lieu"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 107,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "sans fibre a moins de 40 %",
+      "indicateur": "fibre",
+      "op": "lt",
+      "valeur": 40,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "avec plus de 5 000 habitants",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 5000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "47",
+     "24"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 108,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "la taxe fonciere n'atteint pas 20 %",
+      "indicateur": "taxe_fonciere",
+      "op": "lt",
+      "valeur": 20,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "la vacance reste au dessus de 6 %",
+      "indicateur": "vacance",
+      "op": "gt",
+      "valeur": 6,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Grand Est"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 109,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "prix maisons sous 3500 €/m²",
+      "indicateur": "prix_maison",
+      "op": "lt",
+      "valeur": 3500,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": {
+     "commune": "Nantes",
+     "km": 25
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 110,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "plus de 1500 habitants",
+      "indicateur": "population",
+      "op": "gt",
+      "valeur": 1500,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "DPE median classe C",
+      "indicateur": "dpe_median",
+      "op": "in",
+      "valeur": null,
+      "valeur_max": null,
+      "classes": [
+       "A",
+       "B1",
+       "B2",
+       "C"
+      ]
+     }
+    ],
+    "territoires": [],
+    "rayon": {
+     "commune": "Toulouse",
+     "km": 40
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 111,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "appartements valent moins de 4000 le m2",
+      "indicateur": "prix_appartement",
+      "op": "lt",
+      "valeur": 4000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": {
+     "commune": "Lyon",
+     "km": 30
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 112,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "taux de pauvreté inférieur à 8%",
+      "indicateur": "pauvrete",
+      "op": "lt",
+      "valeur": 8,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": {
+     "commune": "Bordeaux",
+     "km": 20
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 113,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "au moins 300 ventes sur 12 mois",
+      "indicateur": "ventes",
+      "op": "gte",
+      "valeur": 300,
+      "valeur_max": null,
+      "classes": []
+     },
+     {
+      "texte": "loyer appart sous 11 euros",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": 11,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": {
+     "commune": "Rennes",
+     "km": 50
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 114,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "la fibre dépasse 80 %",
+      "indicateur": "fibre",
+      "op": "gt",
+      "valeur": 80,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [],
+    "rayon": {
+     "commune": "Fort-de-France",
+     "km": 15
+    },
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 115,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "25"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_maison",
+     "sens": "asc"
+    },
+    "limite": 10,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 116,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "92"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "revenu_median",
+     "sens": "desc"
+    },
+    "limite": 20,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 117,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Occitanie"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "vacance",
+     "sens": "desc"
+    },
+    "limite": 15,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 118,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Corse"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "taxe_residence_secondaire",
+     "sens": "asc"
+    },
+    "limite": 5,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "les 5 villes les plus peuplées",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 119,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "91"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "loyer_appartement",
+     "sens": "asc"
+    },
+    "limite": 25,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 120,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Mayotte"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "pauvrete",
+     "sens": "desc"
+    },
+    "limite": 10,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 121,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "maison a 2000 ou moins",
+      "indicateur": "prix_maison",
+      "op": "lte",
+      "valeur": 2000,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "42"
+    ],
+    "rayon": null,
+    "tri": {
+     "indicateur": "prix_maison",
+     "sens": "asc"
+    },
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "pas trop cher",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 122,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Limousin"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "bien équipé en fibre",
+      "indicateur": "fibre"
+     },
+     {
+      "texte": "petite ville",
+      "indicateur": "population"
+     }
+    ]
+   }
+  },
+  {
+   "id": 123,
+   "sortie": {
+    "criteres": [],
+    "territoires": [],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "peu de vacance",
+      "indicateur": "vacance"
+     },
+     {
+      "texte": "pas trop de pauvreté",
+      "indicateur": "pauvrete"
+     }
+    ]
+   }
+  },
+  {
+   "id": 124,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Pays de la Loire"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "300 000 € max",
+      "motif": "prix_total"
+     }
+    ],
+    "a_preciser": []
+   }
+  },
+  {
+   "id": 125,
+   "sortie": {
+    "criteres": [],
+    "territoires": [
+     "Vosges"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [],
+    "a_preciser": [
+     {
+      "texte": "petites communes",
+      "indicateur": "population"
+     },
+     {
+      "texte": "bien desservies en fibre",
+      "indicateur": "fibre"
+     }
+    ]
+   }
+  },
+  {
+   "id": 126,
+   "sortie": {
+    "criteres": [
+     {
+      "texte": "trois cents euros le m2",
+      "indicateur": "loyer_appartement",
+      "op": "lt",
+      "valeur": 300,
+      "valeur_max": null,
+      "classes": []
+     }
+    ],
+    "territoires": [
+     "Allier"
+    ],
+    "rayon": null,
+    "tri": null,
+    "limite": null,
+    "commune_seule": null,
+    "non_servi": [
+     {
+      "texte": "coût de la vie bas",
+      "motif": "autre"
+     },
+     {
+      "texte": "ça sent la campagne",
+      "motif": "autre"
+     }
+    ],
+    "a_preciser": []
+   }
+  }
+ ]
+}

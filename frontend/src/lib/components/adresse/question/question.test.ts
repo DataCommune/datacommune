@@ -6,15 +6,15 @@
 import { createRawSnippet, tick } from 'svelte';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ChiffreCleRapport, GranulariteRapport, ResumeServi, ThemeRapport } from '$lib/api/rapport';
-import ChiffresCles from '$lib/components/adresse/rapport/ChiffresCles.svelte';
-import Sommaire from '$lib/components/adresse/rapport/Sommaire.svelte';
-import { placerThemes, type ArgsCritere } from '$lib/data/questions';
+import type { ChiffreCleRapport, GranulariteRapport, ResumeServi, ThemeRapport } from '#lib/api/rapport.ts';
+import ChiffresCles from '#lib/components/adresse/rapport/ChiffresCles.svelte';
+import Sommaire from '#lib/components/adresse/rapport/Sommaire.svelte';
+import { placerThemes, type ArgsCritere } from '#lib/data/questions.ts';
 import LigneCritere from './LigneCritere.svelte';
 import PartieQuestion from './PartieQuestion.svelte';
 import BilanRisques from './BilanRisques.svelte';
 import EnBref from './EnBref.svelte';
-import { lireResume } from '$lib/data/adresse-rapport';
+import { lireResume } from '#lib/data/adresse-rapport.ts';
 
 const NBSP = String.fromCharCode(0xa0);
 const NNBSP = String.fromCharCode(0x202f);

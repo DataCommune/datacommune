@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type {
 	DpeAttributionClient,
 	DpeInventoryPage
-} from '$lib/api/dpe-inventory';
-import type { ResultatMultiResolution } from '$lib/api/resolve';
-import type { FicheGrid } from '$lib/types/fiche-grid';
+} from '#lib/api/dpe-inventory.ts';
+import type { ResultatMultiResolution } from '#lib/api/resolve.ts';
+import type { FicheGrid } from '#lib/types/fiche-grid.ts';
 import { mapBienHierarchy } from './bien-hierarchy';
 
 const distribution = { A: 0, B: 2, C: 2, D: 0, E: 0, F: 0, G: 0, unknown: 3 };

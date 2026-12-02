@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AdminRequestEntry } from '$lib/api/admin-requests';
+	import type { AdminRequestEntry } from '#lib/api/admin-requests.ts';
 
 	interface Props {
 		rows: AdminRequestEntry[];

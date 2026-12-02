@@ -30,8 +30,17 @@ DEPARTMENTAL = {
     "rnb_liens",
     "bdnb_batiment_parcelle",
 }
+# Referentials of codes (04.11-13): one national file whatever the scope, no
+# key of the catalogue, never filtered (run_etl.REFERENTIAL_PIPELINES).
+REFERENTIALS = [
+    cls
+    for cls in run_etl.ALL_PIPELINES
+    if cls().dataset_name in run_etl.REFERENTIAL_PIPELINES
+]
 NATIONAL = [
-    cls for cls in run_etl.ALL_PIPELINES if cls().dataset_name not in DEPARTMENTAL
+    cls
+    for cls in run_etl.ALL_PIPELINES
+    if cls().dataset_name not in DEPARTMENTAL | run_etl.REFERENTIAL_PIPELINES
 ] + [EncadrementLoyersPipeline]
 
 
@@ -73,7 +82,23 @@ def _floor(pipeline):
 
 def test_fifteen_pipeline_classes_are_national():
     assert len(NATIONAL) == 15
-    assert len(run_etl.ALL_PIPELINES) - len(DEPARTMENTAL) == 14
+    assert len(REFERENTIALS) == len(run_etl.REFERENTIAL_PIPELINES) == 1
+    assert len(run_etl.ALL_PIPELINES) - len(DEPARTMENTAL) - len(REFERENTIALS) == 14
+
+
+@pytest.mark.parametrize("cls", REFERENTIALS, ids=_ids(REFERENTIALS))
+def test_a_referential_is_never_filtered_nor_scaled_to_the_scope(cls):
+    # Codes of communes of all France, read by national views: a filter on the
+    # hosted departements would drop the codes the map needs elsewhere.
+    pipeline = cls()
+    assert pipeline.scope_filter_sql is None
+    assert pipeline.scope_dataset_keys == ()
+    assert not pipeline.supports_department_scope
+    national = _floor(pipeline)
+    assert national > 1
+    pipeline.bind_scope(SCOPE_44_85)
+    assert not pipeline.is_department_scope_limited
+    assert _floor(pipeline) == national
 
 
 @pytest.mark.parametrize("cls", NATIONAL, ids=_ids(NATIONAL))

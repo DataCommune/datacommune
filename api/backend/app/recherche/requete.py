@@ -23,6 +23,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.exceptions import ErreurApiError
 from app.common.schemas import DatasetHosting
 from app.commune.absences import (
     COLUMN_ABSENCE_RULES,
@@ -55,6 +56,7 @@ from app.recherche.schemas import (
     IndicateurServi,
     Perimetre,
     Plage,
+    RayonServi,
     ResultatRecherche,
     TriServi,
     ValeurServie,
@@ -73,6 +75,14 @@ _FIXER_BUDGET = text("SELECT set_config('statement_timeout', :valeur, true)")
 _TERRITOIRE = (
     "CASE WHEN v.code_insee LIKE '97%' THEN left(v.code_insee, 3) "
     "ELSE left(v.code_insee, 2) END"
+)
+
+# The point of a commune: the label point of the national map, on the same
+# geometry; the expression of the GIST index of migration 119, so that the
+# radius is an index search, never a geometric computation over every contour.
+_POINT = "ST_PointOnSurface({}.geometry)::geography"
+_CENTRE_SQL = text(
+    "SELECT code, nom, departement_code FROM geo_communes WHERE code = :code"
 )
 
 _COMPARAISONS = {"lt": "<", "lte": "<=", "gt": ">", "gte": ">="}
@@ -150,6 +160,15 @@ def construire_sql(
         _condition(i, critere, params) for i, critere in enumerate(recherche.criteres)
     ]
     retenue = " AND ".join([f"NOT ({manque})", *conditions])
+    rayon = ""
+    if recherche.rayon is not None:
+        params["rayon_code"] = recherche.rayon.code_insee
+        params["rayon_m"] = recherche.rayon.km * 1000
+        centre = (
+            f"(SELECT {_POINT.format('c')} FROM geo_communes c "
+            "WHERE c.code = :rayon_code)"
+        )
+        rayon = f" AND ST_DWithin({_POINT.format('g')}, {centre}, :rayon_m)"
     tri = f"c{cles.index(recherche.tri.indicateur)}"
     sens = "ASC" if recherche.tri.sens == "asc" else "DESC"
     noms_groupes = [g.rsplit(" AS ", 1)[-1] for g in groupes]
@@ -166,6 +185,7 @@ def construire_sql(
             FROM v_commune_synthese v
             JOIN geo_communes g ON g.code = v.code_insee
             WHERE (SELECT ready FROM readiness) AND {_TERRITOIRE} = ANY(:territoires)
+                {rayon}
         ), classe AS (
             SELECT base.*, ({manque}) AS manque, ({retenue}) AS retenue FROM base
         )
@@ -429,8 +449,30 @@ def _tri_servi(recherche: Recherche) -> TriServi:
     )
 
 
+async def _rayon_servi(db: AsyncSession, recherche: Recherche) -> RayonServi | None:
+    """The commune of the radius, from the referential; a 422 when it has none."""
+    if recherche.rayon is None:
+        return None
+    ligne = (
+        await db.execute(_CENTRE_SQL, {"code": recherche.rayon.code_insee})
+    ).first()
+    if ligne is None:
+        raise ErreurApiError(
+            422,
+            "Critère de recherche invalide",
+            f"rayon : aucune commune {recherche.rayon.code_insee} dans le référentiel",
+        )
+    code, nom, departement = ligne
+    return RayonServi(
+        code_insee=code, nom=nom, departement=departement, km=recherche.rayon.km
+    )
+
+
 def _sans_lecture(
-    recherche: Recherche, hors: list[str], cles: tuple[str, ...]
+    recherche: Recherche,
+    hors: list[str],
+    cles: tuple[str, ...],
+    rayon: RayonServi | None,
 ) -> ResultatRecherche:
     """No served departement in the scope: nothing is read, nothing is invented."""
     return ResultatRecherche(
@@ -443,7 +485,7 @@ def _sans_lecture(
         par_page=recherche.par_page,
         has_next=False,
         perimetre=Perimetre(
-            communes=0, departements=[], departements_hors_couverture=hors
+            communes=0, departements=[], departements_hors_couverture=hors, rayon=rayon
         ),
         ecartees=0,
         exclues=Exclues(
@@ -471,9 +513,10 @@ async def rechercher(
     propagates: an outage is never an empty list (R-2).
     """
     cles = recherche.indicateurs()
+    rayon = await _rayon_servi(db, recherche)
     servis, hors = _perimetre(scope, recherche)
     if not servis:
-        return _sans_lecture(recherche, hors, cles)
+        return _sans_lecture(recherche, hors, cles, rayon)
     hebergements = _hebergements(scope, servis)
     heberges = {
         cle: [
@@ -527,6 +570,7 @@ async def rechercher(
             communes=comptes["perimetre"],
             departements=servis,
             departements_hors_couverture=hors,
+            rayon=rayon,
         ),
         ecartees=comptes["ecartees"],
         exclues=exclues,

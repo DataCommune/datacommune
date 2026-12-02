@@ -34,11 +34,15 @@ _SKIP_LOG_PREFIXES = ("/v1/health", "/admin", "/static", "/app")
 UNMATCHED_ROUTE = "<unmatched>"
 
 
-def route_template(request: Request) -> str:
-    """Template of the matched route; never the real path (decision n° 26)."""
-    route = request.scope.get("route")
+def template_of_route(route: object) -> str:
+    """Template of a route object; never a real path (decision n° 26)."""
     template = getattr(route, "path_format", None) or getattr(route, "path", None)
     return template if isinstance(template, str) else UNMATCHED_ROUTE
+
+
+def route_template(request: Request) -> str:
+    """Template of the matched route; never the real path (decision n° 26)."""
+    return template_of_route(request.scope.get("route"))
 
 
 def _get_client_ip(request: Request) -> str:

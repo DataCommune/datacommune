@@ -1,5 +1,5 @@
-import type { CommuneSynthese } from '$lib/api/commune';
-import type { FicheGrid, FicheGridColumn } from '$lib/types/fiche-grid';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import type { FicheGrid, FicheGridColumn } from '#lib/types/fiche-grid.ts';
 import { rowsToGrid } from './fiche-grid';
 import { mapCommuneIndicators } from './commune-indicators';
 import { enrichCommuneIndicatorPresentation } from './commune-indicator-presentation';

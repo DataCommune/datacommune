@@ -84,6 +84,15 @@ EXCLUDED_ROUTES: dict[str, str] = {
         "référentiel national geo_communes et geo_arrondissements (liens "
         "internes des fiches, audit SEO 2026-11-14), aucune table de source lue"
     ),
+    "/v1/carte/nationale/contours/{version}/{z}/{x}/{y}.json": (
+        "référentiel national geo_communes, geo_arrondissements et "
+        "geo_departements simplifié dans v_carte_contours (04.11-03), hors du "
+        "catalogue des sources ; aucune table de source lue, aucune méta de source"
+    ),
+    "/v1/carte/nationale/contours/{version}/metropole.json": (
+        "chemins de l'image tirés du même référentiel national (v_carte_contours, "
+        "04.11-03), hors du catalogue des sources ; aucune table de source lue"
+    ),
     "/v1/scoring/renov": "SurfaceIndisponible (503), aucune lecture de source",
     "/v1/scoring/renov-target": "SurfaceIndisponible (503), aucune lecture de source",
     "/v1/encadrement-loyers": (
@@ -225,6 +234,14 @@ def test_every_v1_route_serving_a_source_declares_its_keys(capsys):
     # 04.7-10: the departement page serves its three sources, each qualified
     # for the departement named by the path.
     assert found.declared["/v1/departements/{code}"] == {"dvf", "dpe", "demographie"}
+    # 04.11: the pointer and the files of the national map are out of the
+    # public schema until the /carte page (Ianis, 2026-11-29); documented or
+    # not, a route serving a source declares its keys.
+    for path in (
+        "/v1/carte/nationale/generation",
+        "/v1/carte/nationale/valeurs/{generation}/{periode}.json",
+    ):
+        assert found.declared[path] == {"dvf", "dpe", "demographie"}, path
     # Address search and identity (04-02): hosting per departement, the
     # identity also serves the parcel relation.
     assert found.declared["/v1/adresses/recherche"] == {"ban"}

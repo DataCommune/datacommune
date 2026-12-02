@@ -1,9 +1,9 @@
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese } from '$lib/api/commune';
-import { COMMUNE_85047_CHALLANS } from '$lib/data/__fixtures__/commune-85';
-import { communeKpis, type KpiCommune, type KpiLigne } from '$lib/data/commune-kpi';
-import type { KpiDocument } from '$lib/data/document-dpe';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import { COMMUNE_85047_CHALLANS } from '#lib/data/__fixtures__/commune-85.ts';
+import { communeKpis, type KpiCommune, type KpiLigne } from '#lib/data/commune-kpi.ts';
+import type { KpiDocument } from '#lib/data/document-dpe.ts';
 import Kpi from './Kpi.svelte';
 
 // A KPI card of the fiche on a phone (03-17 R-1, V28-V31, SEM-01): title, value or badge of the

@@ -11,7 +11,7 @@ import {
 	type DocumentsDpeAdresse,
 	type RechercheAdresses
 } from './adresses';
-import { TITRE_ACCES_REFUSE, TITRE_DEMANDE_REFUSEE, TITRE_LIMITE } from '$lib/data/panne';
+import { TITRE_ACCES_REFUSE, TITRE_DEMANDE_REFUSEE, TITRE_LIMITE } from '#lib/data/panne.ts';
 import { BAN_ID_ADRESSE_BRUTE, NOMS_VARIANTES, sansGroupe, variante } from '../../../tests/e2e/fixtures/dpe-adresse-brute';
 import {
 	BAN_ID_44109,

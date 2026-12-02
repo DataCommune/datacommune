@@ -18,8 +18,8 @@
 // that is not in the registry throws loud at call time (T-43-07), instead of silently rendering
 // an unverified value.
 
-import type { CommuneSynthese } from '$lib/api/commune';
-import type { KpiItem, KvRow, ThemeModel } from '$lib/types/fiche';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
+import type { KpiItem, KvRow, ThemeModel } from '#lib/types/fiche.ts';
 import { COPIE_DVF } from './dvf-attribution-view';
 import { formatBareNumber, formatField, formatNullableField } from './formatters';
 import { comparerAuReferentiel } from './referentiels';

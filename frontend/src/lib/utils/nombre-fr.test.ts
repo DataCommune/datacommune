@@ -1,7 +1,7 @@
 // French numbers and distances (04.8-03, D-36), moved out of `adresse-rapport.ts` which re-exports them.
 import { describe, expect, it } from 'vitest';
 import { distanceFr, nombreFr } from './nombre-fr';
-import { distanceFr as distanceReexportee, nombreFr as nombreReexporte } from '$lib/data/adresse-rapport';
+import { distanceFr as distanceReexportee, nombreFr as nombreReexporte } from '#lib/data/adresse-rapport.ts';
 
 const NBSP = '\u00a0';
 

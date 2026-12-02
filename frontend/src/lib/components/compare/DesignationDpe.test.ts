@@ -1,7 +1,7 @@
 import { fireEvent, render, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DocumentDpeCarte, DocumentsDpeAdresse, IssueDocumentsDpe } from '$lib/api/adresses';
+import type { DocumentDpeCarte, DocumentsDpeAdresse, IssueDocumentsDpe } from '#lib/api/adresses.ts';
 
 // Designation of a DPE on a compared address (UI-SPEC « Désignation d'un DPE sur une adresse
 // comparée », D-102, 04-11): the documents served for the address in a group of radio buttons,
@@ -9,8 +9,8 @@ import type { DocumentDpeCarte, DocumentsDpeAdresse, IssueDocumentsDpe } from '$
 // focus back on « Désigner un DPE » when the group closes.
 
 const lecture = vi.hoisted(() => ({ documents: vi.fn() }));
-vi.mock('$lib/api/adresses', async (original) => ({
-	...(await original<typeof import('$lib/api/adresses')>()),
+vi.mock('#lib/api/adresses.ts', async (original) => ({
+	...(await original<typeof import('#lib/api/adresses.ts')>()),
 	getDocumentsDpe: (...args: unknown[]) => lecture.documents(...args)
 }));
 

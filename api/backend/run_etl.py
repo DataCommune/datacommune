@@ -50,6 +50,7 @@ from app.etl_ban.pipeline import BanPipeline
 from app.etl_bdnb.pipeline import BdnbBatimentParcellePipeline
 from app.etl_bdtopo.pipeline import BdTopoPipeline
 from app.etl_cadastre.pipeline import CadastrePipeline
+from app.etl_cog.pipeline import CogPassagePipeline
 from app.etl_copropriete.pipeline import CoproprietePipeline
 from app.etl_demographie.pipeline import DemographiePipeline
 from app.etl_dpe.pipeline import DpePipeline
@@ -87,6 +88,7 @@ ALL_PIPELINES = [
     EquipementsPipeline,  # ~2.5M rows
     RnbLiensPipeline,  # ~2M rows (44+85)
     BdnbBatimentParcellePipeline,  # ~1.4M rows (44+85)
+    CogPassagePipeline,  # national referential of codes (04.11-13)
     # v1.0 — large datasets
     MajicPmPipeline,  # ~17M rows
     DvfPipeline,  # ~25M rows
@@ -100,8 +102,16 @@ ALL_PIPELINES = [
 PIPELINE_MAP = {cls().dataset_name: cls for cls in ALL_PIPELINES}
 
 # Run only when named (04.7-19 D10): on a national scope, a run without names
-# would otherwise start the national BDNB import without its decision.
-NAMED_ONLY = frozenset({"bdnb_batiment_parcelle"})
+# would otherwise start the national BDNB import without its decision. The
+# passage of the INSEE codes (04.11-13) is a yearly gesture: a run without
+# names would rebuild the whole commune chain for nothing.
+NAMED_ONLY = frozenset({"bdnb_batiment_parcelle", "cog_passage"})
+
+# Referentials of codes, not sources of data on places (04.11-13): no key of
+# the catalogue (``scope_dataset_keys`` is empty), nothing to host, one
+# national file imported whatever the scope. A closed list, guarded by
+# tests/test_source_coverage.py::test_every_pipeline_key_is_a_catalogue_entry.
+REFERENTIAL_PIPELINES = frozenset({"cog_passage"})
 
 
 def _log_disk_space(log: logging.Logger) -> None:
@@ -185,7 +195,10 @@ def _covers_scope(name: str, departements: tuple[str, ...]) -> bool:
     """True when a source of pipeline *name* publishes a hosted departement.
 
     Expected departements = scope ∩ source coverage (catalogue, D-22/D-23).
+    A referential is national: it covers any scope with a departement.
     """
+    if name in REFERENTIAL_PIPELINES:
+        return bool(departements)
     keys = PIPELINE_MAP[name]().scope_dataset_keys
     return bool(covered_departements(keys, departements))
 

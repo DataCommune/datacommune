@@ -2,7 +2,7 @@
 // and its alternative text, in the Open Graph and Twitter tags; without it, the generic image stands.
 import { render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { OG_IMAGE_URL } from '$lib/config';
+import { OG_IMAGE_URL } from '#lib/config.ts';
 import MetaPartage from './MetaPartage.svelte';
 
 const meta = (selecteur: string) => document.head.querySelector(selecteur)?.getAttribute('content') ?? null;

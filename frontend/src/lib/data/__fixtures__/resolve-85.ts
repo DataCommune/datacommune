@@ -1,4 +1,4 @@
-import type { ResultatMultiResolution } from '$lib/api/resolve';
+import type { ResultatMultiResolution } from '#lib/api/resolve.ts';
 import { COMMUNE_85047_CHALLANS } from './commune-85';
 
 /**

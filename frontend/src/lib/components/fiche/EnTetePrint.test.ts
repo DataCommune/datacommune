@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/svelte';
 import EnTetePrint from './EnTetePrint.svelte';
-import { SOURCE_INFO } from '$lib/api/admin';
+import { SOURCE_INFO } from '#lib/api/admin.ts';
 
 // D-11 / D-12 / D-14 — bloc d'en-tête print-only des deux fiches publiques.
 //

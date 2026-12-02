@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { mapCommuneToFiche } from './commune-fiche';
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 import { describe, it, expect } from 'vitest';
 import { REFERENTIELS, comparerAuReferentiel } from './referentiels';
 import { EXPLICATIONS } from './explications';

@@ -2,9 +2,9 @@
   // 04.8-06 (UI-SPEC § 6.9, D-13): v4 form, one simple panel per section; the text is compared word for
   // word to `tests/e2e/fixtures/textes-information-reference.json`. Owner decision of 2026-11-09: the
   // coverage is the whole country since the national switch of 2026-11-02 (reference amended with it).
-  import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-  import PageSimple from '$lib/components/ds/PageSimple.svelte';
-  import Panneau from '$lib/components/ds/Panneau.svelte';
+  import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+  import PageSimple from '#lib/components/ds/PageSimple.svelte';
+  import Panneau from '#lib/components/ds/Panneau.svelte';
 </script>
 
 <MetaPartage titre="Couverture et limites — DataCommune" description="Ce que DataCommune couvre aujourd'hui (France entière, 101 départements) et les limites connues de ses données." chemin="/couverture" />

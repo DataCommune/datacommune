@@ -3,7 +3,7 @@
 // A table with one entry left out fails here, not on the page.
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import LireUneFiche from '$lib/components/ds/LireUneFiche.svelte';
+import LireUneFiche from '#lib/components/ds/LireUneFiche.svelte';
 import { LIBELLE_STATUT } from './adresse-rapport';
 import { NIVEAUX } from './echelles';
 import { DEFINITIONS_ECHELLES, DEFINITIONS_ETATS, lignesEchelles, lignesEtats } from './lire-une-fiche';

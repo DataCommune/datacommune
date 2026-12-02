@@ -8,12 +8,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { projeterTheme, type ThemeRapport } from '$lib/api/rapport';
-import { aucunZeroFabrique, statutDe, verdictCoherent } from '$lib/data/adresse-rapport';
-import { lignesExportRapport } from '$lib/data/adresse-export';
-import { niveauDe } from '$lib/data/echelles';
-import { placerThemes } from '$lib/data/questions';
-import LigneCritere from '$lib/components/adresse/question/LigneCritere.svelte';
+import { projeterTheme, type ThemeRapport } from '#lib/api/rapport.ts';
+import { aucunZeroFabrique, statutDe, verdictCoherent } from '#lib/data/adresse-rapport.ts';
+import { lignesExportRapport } from '#lib/data/adresse-export.ts';
+import { niveauDe } from '#lib/data/echelles.ts';
+import { placerThemes } from '#lib/data/questions.ts';
+import LigneCritere from '#lib/components/adresse/question/LigneCritere.svelte';
 
 const RACINE = resolve(process.cwd(), '..');
 const DOSSIER_THEMES = join(RACINE, 'api/backend/app/rapport/themes');

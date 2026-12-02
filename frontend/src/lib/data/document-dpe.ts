@@ -8,8 +8,8 @@
 // (04-DECISIONS-TEXTES, « Textes et choix de 04-04 »). A key served later without a wording is
 // rendered by the neutral label of the glossary, marked provisional, never dropped.
 
-import type { AdresseDeclaree, ValeurLieu } from '$lib/api/adresses';
-import type { DocumentDpePublic, MethodeDocument, RepereEtiquette } from '$lib/api/documents-dpe';
+import type { AdresseDeclaree, ValeurLieu } from '#lib/api/adresses.ts';
+import type { DocumentDpePublic, MethodeDocument, RepereEtiquette } from '#lib/api/documents-dpe.ts';
 import { dateLongue, estClasse, libelleRattachement, libelleSurface, libelleType } from './adresse-fiche';
 import type { EntreeVolet, EtatKpi, KpiLigne, SourceKpi, ValeurServie } from './commune-kpi';
 import { DEPARTEMENTS } from './departements';

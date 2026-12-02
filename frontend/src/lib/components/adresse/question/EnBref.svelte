@@ -6,11 +6,11 @@
 	// (BilanRisques). Nothing is computed here: no count, no split between scales, no summary when none is
 	// served.
 	import type { Snippet } from 'svelte';
-	import type { ChiffreCleRapport, ThemeRapport } from '$lib/api/rapport';
-	import type { ResumeFiche } from '$lib/data/adresse-rapport';
-	import { signauxArrivee } from '$lib/data/questions';
-	import { typographieFr } from '$lib/utils/typographie';
-	import ChiffresCles from '$lib/components/adresse/rapport/ChiffresCles.svelte';
+	import type { ChiffreCleRapport, ThemeRapport } from '#lib/api/rapport.ts';
+	import type { ResumeFiche } from '#lib/data/adresse-rapport.ts';
+	import { signauxArrivee } from '#lib/data/questions.ts';
+	import { typographieFr } from '#lib/utils/typographie.ts';
+	import ChiffresCles from '#lib/components/adresse/rapport/ChiffresCles.svelte';
 
 	interface Props {
 		/** The served summary brought back to the rendered rows (`lireResume`); null when it is not served in full. */

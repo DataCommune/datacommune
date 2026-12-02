@@ -2,30 +2,30 @@
 // the state of their own block, the principal communes, the cross links, the sources, and the
 // structured data of an indexed page that serves a figure. An absence is never shown as a zero.
 import { render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SITE_URL } from '$lib/config';
+import { SITE_URL } from '#lib/config.ts';
 import {
 	DEPARTEMENT_22,
 	DEPARTEMENT_29,
 	DEPARTEMENT_44,
 	DEPARTEMENT_75,
 	DEPARTEMENTS_LISTE
-} from '$lib/data/__fixtures__/departement';
-import { cartesDepartement, cartesEssentiel, descriptionDataset, titreChiffres } from '$lib/data/departement-presentation';
-import { getExplication } from '$lib/data/explications';
-import { messageLimite, TITRE_LIMITE } from '$lib/data/panne';
+} from '#lib/data/__fixtures__/departement.ts';
+import { cartesDepartement, cartesEssentiel, descriptionDataset, titreChiffres } from '#lib/data/departement-presentation.ts';
+import { getExplication } from '#lib/data/explications.ts';
+import { messageLimite, TITRE_LIMITE } from '#lib/data/panne.ts';
 import type { DepartementPageData } from './+page';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn(), replaceState: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://site.invalid/departement/44'), state: {} })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://site.invalid/departement/44'), state: {} });
+	return etat;
+});
 
 import { load } from './+page';
 import Page from './+page.svelte';
-import { sansDeveloppement } from '$lib/utils/sigles';
+import { sansDeveloppement } from '#lib/utils/sigles.ts';
 
 const SOURCES = [
 	{ nom: 'DVF', producteur: 'DGFiP / Etalab', licence: 'Licence Ouverte 2.0', url: 'https://www.data.gouv.fr/dvf' },

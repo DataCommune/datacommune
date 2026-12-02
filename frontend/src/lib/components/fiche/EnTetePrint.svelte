@@ -28,7 +28,7 @@
 
 	// Canonical URLs of the two official services, byte-identical to `SOURCE_INFO.errial.url` and
 	// `SOURCE_INFO.georisques.url` (src/lib/api/admin.ts). Copied rather than imported: importing
-	// `$lib/api/admin` would pull the admin API client into the PUBLIC fiche bundle for two string
+	// `#lib/api/admin.ts` would pull the admin API client into the PUBLIC fiche bundle for two string
 	// constants. The equality with the catalogue is pinned by `EnTetePrint.test.ts`, so a drift is
 	// a red test, not a silent divergence.
 	const URL_ERRIAL = 'https://errial.georisques.gouv.fr';

@@ -10,8 +10,8 @@
 	// turns it off (`developper={false}`). The `<title>` and `meta robots` stay with the boundary, and so do
 	// the header and the footer of the root one, which renders outside the layouts.
 	import type { Snippet } from 'svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import { developperHorsCitations } from '$lib/utils/sigles';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import { developperHorsCitations } from '#lib/utils/sigles.ts';
 	import ListeLiens, { type LienDeListe } from './ListeLiens.svelte';
 	import PageSimple from './PageSimple.svelte';
 	import Panneau from './Panneau.svelte';

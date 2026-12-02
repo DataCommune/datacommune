@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { revokeAllKeys } from '$lib/api/admin-users';
-	import { ApiError } from '$lib/api/client';
-	import { focusTrap } from '$lib/actions/focusTrap';
+	import { revokeAllKeys } from '#lib/api/admin-users.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { focusTrap } from '#lib/actions/focusTrap.ts';
 
 	interface Props {
 		userId: number;

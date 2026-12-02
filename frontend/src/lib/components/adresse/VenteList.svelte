@@ -10,8 +10,8 @@
 	// on the same template: listed, never counted in any statistic. An optional snippet `pied` (04.10-07,
 	// the panel of the parcel map) ends each card, given the card and its rank; without it, nothing changes.
 	import type { Snippet } from 'svelte';
-	import type { CarteVente } from '$lib/api/adresses';
-	import { LIBELLES_ETATS } from '$lib/data/etats-libelles';
+	import type { CarteVente } from '#lib/api/adresses.ts';
+	import { LIBELLES_ETATS } from '#lib/data/etats-libelles.ts';
 	import {
 		BADGE_PRIX_NON_AFFICHE,
 		BADGE_VEFA,
@@ -20,7 +20,7 @@
 		lignePrix,
 		ligneSurface,
 		partiesComposition
-	} from '$lib/data/adresse-ventes';
+	} from '#lib/data/adresse-ventes.ts';
 
 	interface Props {
 		ventes: CarteVente[];

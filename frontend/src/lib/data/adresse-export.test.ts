@@ -2,7 +2,7 @@
 // part in the order of the page, what the closed row shows plus its meaning, figures, attachment and
 // sources; never a technical key nor an individual price.
 import { describe, expect, it } from 'vitest';
-import { projeterTheme, type ThemeRapport } from '$lib/api/rapport';
+import { projeterTheme, type ThemeRapport } from '#lib/api/rapport.ts';
 import { baseFichierExport, lignesExportRapport } from './adresse-export';
 import dpeReel from './__fixtures__/rapport-theme-dpe-plusieurs-batiments.json';
 

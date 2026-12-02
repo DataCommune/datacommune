@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve as joinPath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-import type { DvfAttribution, DvfMutation } from '$lib/api/resolve';
+import type { DvfAttribution, DvfMutation } from '#lib/api/resolve.ts';
 import {
 	COPIE_DVF,
 	attributionDvfInattendue,

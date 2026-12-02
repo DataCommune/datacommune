@@ -43,7 +43,7 @@ Un service public conçu, construit et exploité par une seule personne, en prod
 | plus de <!-- mesure:tests_python -->5 900<!-- /mesure --> | tests Python ; plus de <!-- mesure:fichiers_tests_site -->200<!-- /mesure --> fichiers de tests du site et <!-- mesure:fichiers_tests_navigateur -->78<!-- /mesure --> parcours dans un navigateur |
 | <!-- mesure:workflows -->7<!-- /mesure --> | workflows d'intégration continue publics, sur des machines hébergées par GitHub |
 | <!-- mesure:decisions -->33<!-- /mesure --> | décisions écrites avec leur motif, dans [docs/DECISIONS.md](docs/DECISIONS.md) |
-| plus de <!-- mesure:lignes_python -->270 000<!-- /mesure --> | lignes de Python, et plus de <!-- mesure:lignes_typescript -->100 000<!-- /mesure --> de TypeScript |
+| plus de <!-- mesure:lignes_python -->300 000<!-- /mesure --> | lignes de Python, et plus de <!-- mesure:lignes_typescript -->100 000<!-- /mesure --> de TypeScript |
 
 Chaque chiffre est produit par `python scripts/mesures-depot.py`. Le workflow `docs-garde.yml` échoue si un chiffre
 affiché dépasse sa mesure ou tombe sous 90 % de celle-ci : ils sont arrondis vers le bas, jamais gonflés.

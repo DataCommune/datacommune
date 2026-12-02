@@ -1,11 +1,11 @@
 <script lang="ts">
-	import CommuneSearch from '$lib/components/CommuneSearch.svelte';
-	import { getDpeDocument, getDpeInventory, type DpeConsultedDocument, type DpeInventoryPage } from '$lib/api/dpe-inventory';
-	import { resolveBienParAdresse } from '$lib/api/resolve';
+	import CommuneSearch from '#lib/components/CommuneSearch.svelte';
+	import { getDpeDocument, getDpeInventory, type DpeConsultedDocument, type DpeInventoryPage } from '#lib/api/dpe-inventory.ts';
+	import { resolveBienParAdresse } from '#lib/api/resolve.ts';
 	import DpeDocument from './DpeDocument.svelte';
-	import { createDpeMatchingClient, DpeMatchingRequestError, type DpeMatchResult, type DpeMatchTarget, type DpeSurfaceNature } from '$lib/api/dpe-matching';
-	import type { ResultatRechercheAdresse } from '$lib/api/adresses';
-	import { libelleCommune, libelleVoie } from '$lib/data/recherche-lieux';
+	import { createDpeMatchingClient, DpeMatchingRequestError, type DpeMatchResult, type DpeMatchTarget, type DpeSurfaceNature } from '#lib/api/dpe-matching.ts';
+	import type { ResultatRechercheAdresse } from '#lib/api/adresses.ts';
+	import { libelleCommune, libelleVoie } from '#lib/data/recherche-lieux.ts';
 
 	type Compare = ReturnType<typeof createDpeMatchingClient>['compare'];
 	interface Props { initialContextRef?:string|null; compare?:Compare; isAdmin?:boolean; isProduction?:boolean; onReturnInventory?:()=>void|Promise<void> }

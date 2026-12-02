@@ -26,20 +26,20 @@
 // numbers the instance does not know come back in `numeros_ecartes`. One number reads its document
 // (`/v1/dpe/{numero}`, no upstream source), never a comparison. A link carrying two natures shows
 // the first one (communes → addresses → dpe).
-import { ApiError } from '$lib/api/client';
-import { getCommuneComparaison } from '$lib/api/commune';
-import { getCommuneReferentiel } from '$lib/api/communes';
-import { getComparaisonAdresses, getFicheAdresse } from '$lib/api/adresses';
-import { getComparaisonDocuments, getDocumentDpe } from '$lib/api/documents-dpe';
-import { libelleCommune, libelleVoie, titreAdresseA } from '$lib/data/recherche-lieux';
-import { titreDocument } from '$lib/data/document-dpe';
+import { ApiError } from '#lib/api/client.ts';
+import { getCommuneComparaison } from '#lib/api/commune.ts';
+import { getCommuneReferentiel } from '#lib/api/communes.ts';
+import { getComparaisonAdresses, getFicheAdresse } from '#lib/api/adresses.ts';
+import { getComparaisonDocuments, getDocumentDpe } from '#lib/api/documents-dpe.ts';
+import { libelleCommune, libelleVoie, titreAdresseA } from '#lib/data/recherche-lieux.ts';
+import { titreDocument } from '#lib/data/document-dpe.ts';
 import {
 	composeComparaison,
 	composeComparaisonAdresses,
 	composeComparaisonDocuments,
 	type ComparaisonModel,
 	type NatureComparaison
-} from '$lib/data/commune-comparison';
+} from '#lib/data/commune-comparison.ts';
 import {
 	lireSelectionNature,
 	messageAdresseInconnue,
@@ -49,10 +49,10 @@ import {
 	messageDpeInconnu,
 	statutDe,
 	type SelectionComparaison
-} from '$lib/data/commune-comparison-selection';
-import { communeParente, refusCommuneEtArrondissement, type ConflitCommuneArrondissement } from '$lib/data/arrondissements';
-import { detailPanne, type DetailPanne } from '$lib/data/panne';
-import { markOutage, type SetHeaders } from '$lib/utils/etat-page';
+} from '#lib/data/commune-comparison-selection.ts';
+import { communeParente, refusCommuneEtArrondissement, type ConflitCommuneArrondissement } from '#lib/data/arrondissements.ts';
+import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
+import { markOutage, type SetHeaders } from '#lib/utils/etat-page.ts';
 import type { PageLoad } from './$types';
 
 export const prerender = false;

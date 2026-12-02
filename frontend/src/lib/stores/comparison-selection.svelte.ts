@@ -1,8 +1,8 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { untrack } from 'svelte';
-import { BAN_ID_RE } from '$lib/api/adresses';
-import { NUMERO_DPE_RE } from '$lib/api/documents-dpe';
-import type { NatureSelection } from '$lib/data/commune-comparison-selection';
+import { BAN_ID_RE } from '#lib/api/adresses.ts';
+import { NUMERO_DPE_RE } from '#lib/api/documents-dpe.ts';
+import type { NatureSelection } from '#lib/data/commune-comparison-selection.ts';
 
 // Communes set aside for the comparator (UI-SPEC « /comparer », D-49): 0 to 4 INSEE codes, in
 // order, kept in the storage of the tab (`sessionStorage`), browser only. The header counter and

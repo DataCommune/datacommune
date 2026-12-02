@@ -7,8 +7,8 @@
 		SOURCE_INFO,
 		type DatasetInfo,
 		type DataGouvMeta
-	} from '$lib/api/admin';
-	import { focusTrap } from '$lib/actions/focusTrap';
+	} from '#lib/api/admin.ts';
+	import { focusTrap } from '#lib/actions/focusTrap.ts';
 
 	// Auth guard is handled by /admin/+layout.svelte
 	let datasets = $state<DatasetInfo[]>([]);

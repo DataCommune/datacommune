@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import metriques from './polices/metriques.json';
 import { largeur, lisible, placerNom, placerSources, rendreCarte, svgDeCarte } from './rendu';
-import type { CarteOg } from '$lib/seo/og-carte';
+import type { CarteOg } from '#lib/seo/og-carte.ts';
 
 const CARTE: CarteOg = {
 	genre: 'commune',

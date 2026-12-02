@@ -6,17 +6,17 @@
 //   - the definitions are those of the contract fields (`explications.ts`), not a text of this page;
 //   - the units and the precision come from the registry (`formatters.ts`);
 //   - the structured data is emitted for an INDEXED page that serves at least one figure.
-import type { SourceAttribution } from '$lib/api/commune';
-import type { DepartementRow, DepartementSynthese, FicheDepartementRow } from '$lib/api/communes';
-import { libelleArrondissement } from '$lib/data/arrondissements';
-import { populationServie } from '$lib/data/annuaire-communes';
-import { dateEnLettres } from '$lib/data/commune-indicators';
-import type { EntreeVolet, EtatKpi, SourceKpi, ValeurServie } from '$lib/data/commune-kpi';
-import { LIBELLE_HORS_COUVERTURE, LIBELLE_NON_AFFICHABLE, LIBELLES_ETATS, LIBELLES_MOTIFS, libelleMotifAbsence } from '$lib/data/etats-libelles';
-import { getExplication, type CoveredFieldId } from '$lib/data/explications';
-import { LIBELLE_EN_CLAIR, enClairChamp } from '$lib/data/explications-simples';
-import { displayUnit, formatBareNumber } from '$lib/data/formatters';
-import { premiereQuiTient } from '$lib/seo/descriptions';
+import type { SourceAttribution } from '#lib/api/commune.ts';
+import type { DepartementRow, DepartementSynthese, FicheDepartementRow } from '#lib/api/communes.ts';
+import { libelleArrondissement } from '#lib/data/arrondissements.ts';
+import { populationServie } from '#lib/data/annuaire-communes.ts';
+import { dateEnLettres } from '#lib/data/commune-indicators.ts';
+import type { EntreeVolet, EtatKpi, SourceKpi, ValeurServie } from '#lib/data/commune-kpi.ts';
+import { LIBELLE_HORS_COUVERTURE, LIBELLE_NON_AFFICHABLE, LIBELLES_ETATS, LIBELLES_MOTIFS, libelleMotifAbsence } from '#lib/data/etats-libelles.ts';
+import { getExplication, type CoveredFieldId } from '#lib/data/explications.ts';
+import { LIBELLE_EN_CLAIR, enClairChamp } from '#lib/data/explications-simples.ts';
+import { displayUnit, formatBareNumber } from '#lib/data/formatters.ts';
+import { premiereQuiTient } from '#lib/seo/descriptions.ts';
 
 const NBSP = String.fromCharCode(0xa0);
 const entier = new Intl.NumberFormat('fr-FR');

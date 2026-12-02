@@ -10,6 +10,7 @@
 | `logging_config.py` | structlog config (JSON prod, colored dev) |
 | `middleware.py` | CORS + RequestLoggingMiddleware |
 | `rate_limit.py` | RateLimitMiddleware (sliding window par IP/cle API) |
+| `quota_refusal.py` | Evenement `quota_refused` de chaque 429, empreinte quotidienne du visiteur, commande de lecture |
 
 ## Routers API
 

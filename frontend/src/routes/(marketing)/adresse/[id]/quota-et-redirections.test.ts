@@ -1,9 +1,9 @@
 // Findings R-16, R-19 and R-21 of the review of 2026-11-10, on the loaders of the address fiche. The
-// weekly allowance is the real one here (`$lib/server/fiche-quota`, not mocked): each test uses its
+// weekly allowance is the real one here (`#lib/server/fiche-quota.ts`, not mocked): each test uses its
 // own session id, the counter being one per process.
 import type { Cookies } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { admettreFiche, QUOTA_COOKIE } from '$lib/server/fiche-quota';
+import { admettreFiche, QUOTA_COOKIE } from '#lib/server/fiche-quota.ts';
 import { load as loadIdentite } from './+layout.server';
 import { load as loadListes } from './+page.server';
 

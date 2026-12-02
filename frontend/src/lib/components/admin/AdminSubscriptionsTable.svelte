@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AdminSubscriptionRow } from '$lib/api/admin-subscriptions';
+	import type { AdminSubscriptionRow } from '#lib/api/admin-subscriptions.ts';
 
 	interface Props {
 		rows: AdminSubscriptionRow[];

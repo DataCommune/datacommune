@@ -36,21 +36,21 @@
 	// natures, the selection and every behaviour above are kept.
 	import { onMount, tick, untrack } from 'svelte';
 	import { afterNavigate, goto, invalidateAll, replaceState } from '$app/navigation';
-	import CommuneSearch from '$lib/components/CommuneSearch.svelte';
-	import CompareTable from '$lib/components/compare/CompareTable.svelte';
-	import FilAriane from '$lib/components/ds/FilAriane.svelte';
-	import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-	import ListeLiens, { type LienDeListe } from '$lib/components/ds/ListeLiens.svelte';
-	import NatureNav from '$lib/components/compare/NatureNav.svelte';
-	import Notice from '$lib/components/fiche/Notice.svelte';
-	import { libelleEtat, phraseEtat } from '$lib/data/etats-libelles';
-	import { developperHorsCitations } from '$lib/utils/sigles';
-	import { typographieFr } from '$lib/utils/typographie';
-	import type { CommuneSearchResult } from '$lib/api/communes';
-	import type { ResultatRechercheAdresse } from '$lib/api/adresses';
-	import { NUMERO_DPE_RE } from '$lib/api/documents-dpe';
-	import { phraseMalForme, titreDocument } from '$lib/data/document-dpe';
-	import { communeParente, libelleArrondissement } from '$lib/data/arrondissements';
+	import CommuneSearch from '#lib/components/CommuneSearch.svelte';
+	import CompareTable from '#lib/components/compare/CompareTable.svelte';
+	import FilAriane from '#lib/components/ds/FilAriane.svelte';
+	import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+	import ListeLiens, { type LienDeListe } from '#lib/components/ds/ListeLiens.svelte';
+	import NatureNav from '#lib/components/compare/NatureNav.svelte';
+	import Notice from '#lib/components/fiche/Notice.svelte';
+	import { libelleEtat, phraseEtat } from '#lib/data/etats-libelles.ts';
+	import { developperHorsCitations } from '#lib/utils/sigles.ts';
+	import { typographieFr } from '#lib/utils/typographie.ts';
+	import type { CommuneSearchResult } from '#lib/api/communes.ts';
+	import type { ResultatRechercheAdresse } from '#lib/api/adresses.ts';
+	import { NUMERO_DPE_RE } from '#lib/api/documents-dpe.ts';
+	import { phraseMalForme, titreDocument } from '#lib/data/document-dpe.ts';
+	import { communeParente, libelleArrondissement } from '#lib/data/arrondissements.ts';
 	import {
 		MAX_COMMUNES,
 		NATURES,
@@ -66,8 +66,8 @@
 		sansDesignation,
 		type Designation,
 		type NatureSelection
-	} from '$lib/data/commune-comparison-selection';
-	import { derniereNature, selectionDeNature } from '$lib/stores/comparison-selection.svelte';
+	} from '#lib/data/commune-comparison-selection.ts';
+	import { derniereNature, selectionDeNature } from '#lib/stores/comparison-selection.svelte.ts';
 	import {
 		COLONNES_APERCU,
 		EXEMPLES_COMMUNES,
@@ -75,7 +75,7 @@
 		PROMESSE_COMMUNES,
 		TITRE_APERCU,
 		TITRE_EXEMPLES
-	} from '$lib/data/comparateur-textes';
+	} from '#lib/data/comparateur-textes.ts';
 	import type { ComparerData } from './+page';
 
 	let { data }: { data: ComparerData } = $props();
@@ -363,11 +363,10 @@
 
 	/** Rewrites the address bar without a new load (shallow routing). */
 	function rafraichirAdresse(lien: string) {
-		try {
-			replaceState(lien, {});
-		} catch {
+		// Asynchronous since SvelteKit 3: a refusal is a rejected promise, not a throw.
+		replaceState(lien, {}).catch(() => {
 			// Router not ready yet: the link keeps its former form, the page state is unchanged.
-		}
+		});
 	}
 
 	function nomDe(code: string): string {
@@ -391,7 +390,7 @@
 		// An emptied selection keeps its nature: its own empty comparator (`/comparer` for communes).
 		const lien = suivants.length ? lienSelectionNature(nature, suivants, differences, designations) : lienNature(nature, []);
 		try {
-			await goto(lien, { noScroll: true, keepFocus: true });
+			await goto(lien, { reset: false });
 		} catch {
 			annonce = 'La sélection n’a pas pu être chargée. Réessayez.';
 			return;

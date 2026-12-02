@@ -5,15 +5,15 @@
 // Only served values are written, read through the same functions as the page (`communeKpis`,
 // `cartesDepartement`): an absent value is left out, never shown as a zero. A fiche without any
 // served figure has no card of its own (null): the page and the route fall back to the generic image.
-import { blocsPublies, type CommuneSynthese, type SourceAttribution } from '$lib/api/commune';
-import type { DepartementSynthese } from '$lib/api/communes';
-import { libelleArrondissement } from '$lib/data/arrondissements';
-import { communeKpis, type KpiCommune } from '$lib/data/commune-kpi';
-import { dateEnLettres } from '$lib/data/commune-indicators';
-import { cartesDepartement, type CarteDepartement } from '$lib/data/departement-presentation';
-import { DEPARTEMENTS } from '$lib/data/departements';
-import { etatDeColonne } from '$lib/data/etats-colonnes';
-import { formatBareNumber } from '$lib/data/formatters';
+import { blocsPublies, type CommuneSynthese, type SourceAttribution } from '#lib/api/commune.ts';
+import type { DepartementSynthese } from '#lib/api/communes.ts';
+import { libelleArrondissement } from '#lib/data/arrondissements.ts';
+import { communeKpis, type KpiCommune } from '#lib/data/commune-kpi.ts';
+import { dateEnLettres } from '#lib/data/commune-indicators.ts';
+import { cartesDepartement, type CarteDepartement } from '#lib/data/departement-presentation.ts';
+import { DEPARTEMENTS } from '#lib/data/departements.ts';
+import { etatDeColonne } from '#lib/data/etats-colonnes.ts';
+import { formatBareNumber } from '#lib/data/formatters.ts';
 
 export const OG_LARGEUR = 1200;
 export const OG_HAUTEUR = 630;

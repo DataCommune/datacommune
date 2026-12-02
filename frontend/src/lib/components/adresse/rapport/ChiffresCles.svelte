@@ -6,10 +6,10 @@
 	// coverage or an outage takes no tile: its word and sentence stand under the tiles, one line per state,
 	// never an empty box nor a suggested zero. The build year leaves the head (R9): its value stays on its row.
 	import type { Snippet } from 'svelte';
-	import type { ChiffreCleRapport, ThemeRapport } from '$lib/api/rapport';
-	import BadgeEtat from '$lib/components/ds/BadgeEtat.svelte';
-	import IconeCategorie from '$lib/components/ds/IconeCategorie.svelte';
-	import RepereEchelle from '$lib/components/ds/RepereEchelle.svelte';
+	import type { ChiffreCleRapport, ThemeRapport } from '#lib/api/rapport.ts';
+	import BadgeEtat from '#lib/components/ds/BadgeEtat.svelte';
+	import IconeCategorie from '#lib/components/ds/IconeCategorie.svelte';
+	import RepereEchelle from '#lib/components/ds/RepereEchelle.svelte';
 	import {
 		LIBELLE_STATUT,
 		aplatirDetails,
@@ -18,11 +18,11 @@
 		valeurChiffre,
 		type CleStatut,
 		type Statut
-	} from '$lib/data/adresse-rapport';
-	import { niveauDe } from '$lib/data/echelles';
-	import { partieDeTheme } from '$lib/data/questions';
-	import { PAS_ZERO } from '$lib/data/recherche-lieux';
-	import { typographieFr } from '$lib/utils/typographie';
+	} from '#lib/data/adresse-rapport.ts';
+	import { niveauDe } from '#lib/data/echelles.ts';
+	import { partieDeTheme } from '#lib/data/questions.ts';
+	import { PAS_ZERO } from '#lib/data/recherche-lieux.ts';
+	import { typographieFr } from '#lib/utils/typographie.ts';
 
 	interface Props {
 		chiffres: readonly ChiffreCleRapport[];

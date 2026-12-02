@@ -13,7 +13,7 @@
 	// under the scales, `children` under the two lists, inside the same panel; `titreId` lets a link of the
 	// page move the focus to its title.
 	import { onMount, type Snippet } from 'svelte';
-	import { lignesEchelles, lignesEtats } from '$lib/data/lire-une-fiche';
+	import { lignesEchelles, lignesEtats } from '#lib/data/lire-une-fiche.ts';
 	import BadgeEtat from './BadgeEtat.svelte';
 	import Panneau from './Panneau.svelte';
 	import RepereEchelle from './RepereEchelle.svelte';

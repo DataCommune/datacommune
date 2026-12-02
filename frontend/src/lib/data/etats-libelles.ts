@@ -14,7 +14,7 @@
 //     `bien-fiche.ts`): worded « Hors couverture » there, a cell would say the instance does not
 //     cover a place it does cover. They keep their wording until they move to `StateValue`.
 
-import type { FieldValue, OutOfCoverageReason } from '$lib/types/fiche';
+import type { FieldValue, OutOfCoverageReason } from '#lib/types/fiche.ts';
 
 /** Served absence state → label of the UI-SPEC glossary. A served value needs no label. */
 export const LIBELLES_ETATS: Record<string, string> = {

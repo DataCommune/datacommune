@@ -5,26 +5,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const etat = vi.hoisted(() => ({ actif: true, interne: 'http://api:8000' as string | undefined }));
-vi.mock('$lib/signalement/reglage', () => ({
+vi.mock('#lib/signalement/reglage.ts', () => ({
 	get SIGNALEMENT() {
 		return etat.actif;
 	}
 }));
-vi.mock('$env/dynamic/private', () => ({
-	env: {
-		get API_INTERNAL_URL() {
-			return etat.interne;
-		}
+vi.mock('$app/env/private', () => ({
+	get API_INTERNAL_URL() {
+		return etat.interne;
 	}
 }));
-vi.mock('$lib/config', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/config')>()),
+vi.mock('#lib/config.ts', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/config.ts')>()),
 	API_URL: 'https://api.datacommune.fr',
 	DEPLOYMENT_SHA: 'aaaa1111',
 	IS_PREPRODUCTION: false
 }));
 
-import type { ContexteSignalement } from '$lib/signalement/contexte';
+import type { ContexteSignalement } from '#lib/signalement/contexte.ts';
 import { actions, load, prerender } from './+page.server';
 
 const appelApi = vi.fn<typeof fetch>();

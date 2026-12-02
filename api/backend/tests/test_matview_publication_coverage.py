@@ -50,6 +50,11 @@ _NEVER_SWAPPED = {
     # arrondissement is placed through the fixed list plm, not
     # geo_arrondissements, which no view reads.
     "geo_communes",
+    # The departements and arrondissements of the same referential, read by
+    # v_carte_valeurs and v_carte_contours for the contours of the map
+    # (04.11-02, 04.11-03): replaced in place too.
+    "geo_departements",
+    "geo_arrondissements",
 }
 
 _RELATION = re.compile(
@@ -71,6 +76,8 @@ def _definitions() -> dict[str, str]:
     defs["v_commune_synthese"] = matview_ddl.CREATE_SQL
     defs[matview_ddl.DEPARTEMENT_VIEW] = matview_ddl.DEPARTEMENT_CREATE_SQL
     defs[matview_ddl.ANNUEL_VIEW] = matview_ddl.ANNUEL_CREATE_SQL
+    defs[matview_ddl.CARTE_VALEURS_VIEW] = matview_ddl.CARTE_VALEURS_CREATE_SQL
+    defs[matview_ddl.CARTE_CONTOURS_VIEW] = matview_ddl.CARTE_CONTOURS_CREATE_SQL
     defs["communes_lookup"] = communes_lookup_ddl.CREATE_SQL
     return defs
 

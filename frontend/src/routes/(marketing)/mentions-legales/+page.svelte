@@ -5,12 +5,12 @@
   // 04.8-06 (UI-SPEC § 6.9, D-13): v4 form, one simple panel per section; the text is unchanged word
   // for word (compared to `tests/e2e/fixtures/textes-information-reference.json`). The « key : value »
   // pairs of the text go in a `dl.tab`; the colon stays in the text, hidden from the eye only.
-  import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-  import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '$lib/data/ce-que-nous-ne-montrons-pas';
-  import { ATTRIBUTION, CODE_SOURCE_URL, SOURCES_PRINCIPALES } from '$lib/data/ouverture';
-  import PageSimple from '$lib/components/ds/PageSimple.svelte';
-  import ListeLiens from '$lib/components/ds/ListeLiens.svelte';
-  import Panneau from '$lib/components/ds/Panneau.svelte';
+  import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+  import { CHEMIN_CE_QUE_NOUS_NE_MONTRONS_PAS } from '#lib/data/ce-que-nous-ne-montrons-pas.ts';
+  import { ATTRIBUTION, CODE_SOURCE_URL, SOURCES_PRINCIPALES } from '#lib/data/ouverture.ts';
+  import PageSimple from '#lib/components/ds/PageSimple.svelte';
+  import ListeLiens from '#lib/components/ds/ListeLiens.svelte';
+  import Panneau from '#lib/components/ds/Panneau.svelte';
 </script>
 
 <MetaPartage titre="Mentions légales — DataCommune" description="Mentions légales du site DataCommune." chemin="/mentions-legales" />

@@ -5,14 +5,14 @@
   // 2026-11-11 (owner): the page opens on what answers without a key, the JSON export of a commune fiche,
   // as a command that works as written; the API with a key, which nobody can get on an instance without
   // accounts, comes last. Every example is read from the URL models (`ouverture.ts`), shared with /llms.txt.
-  import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-  import { ACCOUNTS_ENABLED, API_URL, OPENAPI_URL, SITE_URL } from '$lib/config';
-  import { auth } from '$lib/stores/auth.svelte';
-  import { EXTRAITS_EXPORT_COMMUNE } from '$lib/data/exemple-export-commune';
-  import { CODE_SOURCE_URL, modeleUrl } from '$lib/data/ouverture';
-  import PageSimple from '$lib/components/ds/PageSimple.svelte';
-  import ListeLiens from '$lib/components/ds/ListeLiens.svelte';
-  import Panneau from '$lib/components/ds/Panneau.svelte';
+  import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+  import { ACCOUNTS_ENABLED, API_URL, OPENAPI_URL, SITE_URL } from '#lib/config.ts';
+  import { auth } from '#lib/stores/auth.svelte.ts';
+  import { EXTRAITS_EXPORT_COMMUNE } from '#lib/data/exemple-export-commune.ts';
+  import { CODE_SOURCE_URL, modeleUrl } from '#lib/data/ouverture.ts';
+  import PageSimple from '#lib/components/ds/PageSimple.svelte';
+  import ListeLiens from '#lib/components/ds/ListeLiens.svelte';
+  import Panneau from '#lib/components/ds/Panneau.svelte';
 
   const API_REFERENCE_URL = `${API_URL}/docs`;
 

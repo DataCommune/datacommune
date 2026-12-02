@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { forgotPassword } from '$lib/api/auth';
+	import { forgotPassword } from '#lib/api/auth.ts';
 
 	let email = $state('');
 	let sent = $state(false);

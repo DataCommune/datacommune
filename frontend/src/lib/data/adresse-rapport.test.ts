@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projeterRapport, projeterTheme, type ResumeServi, type ThemeRapport } from '$lib/api/rapport';
+import { projeterRapport, projeterTheme, type ResumeServi, type ThemeRapport } from '#lib/api/rapport.ts';
 import {
 	accrocheDeLigne,
 	alerteDe,

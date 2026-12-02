@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { untrack } from 'svelte';
 
 // Recently viewed fiches — client-only history persisted in localStorage (D-UX-02, T3.3).

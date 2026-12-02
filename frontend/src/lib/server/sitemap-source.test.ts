@@ -4,8 +4,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEPARTEMENTS_LISTE, FICHES_44, FICHES_75 } from '$lib/data/__fixtures__/departement';
-import type { DepartementRow, FichesDepartement } from '$lib/api/communes';
+import { DEPARTEMENTS_LISTE, FICHES_44, FICHES_75 } from '#lib/data/__fixtures__/departement.ts';
+import type { DepartementRow, FichesDepartement } from '#lib/api/communes.ts';
 import { GET as GET_COMMUNES } from '../../routes/sitemaps/communes-[code].xml/+server';
 import { GET as GET_DEPARTEMENTS } from '../../routes/sitemaps/departements.xml/+server';
 import { GET as GET_PAGES } from '../../routes/sitemaps/pages.xml/+server';

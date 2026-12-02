@@ -3,7 +3,7 @@
 // non-indexed, cacheable document.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { TITRE_ACCES_REFUSE, TITRE_LIMITE, TITRE_QUOTA, messageLimite } from '$lib/data/panne';
+import { TITRE_ACCES_REFUSE, TITRE_LIMITE, TITRE_QUOTA, messageLimite } from '#lib/data/panne.ts';
 import { GET } from './+server';
 
 type Corps = Record<string, unknown>;

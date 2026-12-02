@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { getAdminOverview, type AdminOverview } from '$lib/api/admin-overview';
-	import OverviewCards from '$lib/components/admin/OverviewCards.svelte';
+	import { getAdminOverview, type AdminOverview } from '#lib/api/admin-overview.ts';
+	import OverviewCards from '#lib/components/admin/OverviewCards.svelte';
 
 	let data = $state<AdminOverview | null>(null);
 	let error = $state<string | null>(null);

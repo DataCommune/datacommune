@@ -815,11 +815,14 @@ def test_migration_112_roundtrip_and_no_drift(migrated_dsn):  # noqa: F811
     _migrate(migrated_dsn, command.downgrade, "111_plm_commune_dvf")
     with psycopg.connect(migrated_dsn, autocommit=True) as conn:
         assert not present(conn)
-        # Only the departement view went, and the yearly series migration 115
-        # added after it: the chain of 111 is untouched.
+        # Only the departement view went, and the yearly series and the map
+        # views migrations 115 and 117 added after it: the chain of 111 is
+        # untouched.
         assert commune_view_drift(conn) == [
             "v_departement_synthese",
             "v_commune_dvf_annuel",
+            "v_carte_valeurs",
+            "v_carte_contours",
         ]
 
     _migrate(migrated_dsn, command.upgrade, "head")

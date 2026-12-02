@@ -33,6 +33,7 @@ dependencies = [
     "pyarrow>=18.0",
     "rich>=14.3.3",
     "respx>=0.23.1",
+    "anthropic==2.16.0",
 ]
 
 [dependency-groups]

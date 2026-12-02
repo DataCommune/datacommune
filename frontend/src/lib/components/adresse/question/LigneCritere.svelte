@@ -7,12 +7,12 @@
 	// One form at every scale since the reading of 06/11: the scale word stays beside the value (CADRAGE R8),
 	// and the columns line up from one row to the next inside a category.
 	import { onMount, untrack, type Snippet } from 'svelte';
-	import type { ThemeRapport } from '$lib/api/rapport';
-	import DetailGenerique from '$lib/components/adresse/rapport/DetailGenerique.svelte';
-	import BadgeEtat from '$lib/components/ds/BadgeEtat.svelte';
-	import EchelleDpe, { type CaseDpe } from '$lib/components/ds/EchelleDpe.svelte';
-	import IconInfo from '$lib/components/ds/icons/IconInfo.svelte';
-	import RepereEchelle from '$lib/components/ds/RepereEchelle.svelte';
+	import type { ThemeRapport } from '#lib/api/rapport.ts';
+	import DetailGenerique from '#lib/components/adresse/rapport/DetailGenerique.svelte';
+	import BadgeEtat from '#lib/components/ds/BadgeEtat.svelte';
+	import EchelleDpe, { type CaseDpe } from '#lib/components/ds/EchelleDpe.svelte';
+	import IconInfo from '#lib/components/ds/icons/IconInfo.svelte';
+	import RepereEchelle from '#lib/components/ds/RepereEchelle.svelte';
 	import {
 		accrocheDeLigne,
 		alerteDe,
@@ -24,10 +24,10 @@
 		raisonDeLigne,
 		statutDe,
 		valeurChiffre
-	} from '$lib/data/adresse-rapport';
-	import { niveauDe, zoneDe } from '$lib/data/echelles';
-	import { enClairTheme } from '$lib/data/explications-simples';
-	import { typographieFr } from '$lib/utils/typographie';
+	} from '#lib/data/adresse-rapport.ts';
+	import { niveauDe, zoneDe } from '#lib/data/echelles.ts';
+	import { enClairTheme } from '#lib/data/explications-simples.ts';
+	import { typographieFr } from '#lib/utils/typographie.ts';
 
 	interface Props {
 		theme: ThemeRapport;
@@ -366,6 +366,14 @@
 		color: var(--color-accent);
 		list-style: none;
 		cursor: pointer;
+	}
+
+	/* The « i » stays a 32 px square, its target is 44 × 44 px like SourceButton (WCAG 2.5.5): the margin
+	   around it answers the pointer too (Gemini M1, G1-09). */
+	.det > summary::after {
+		content: '';
+		position: absolute;
+		inset: -6px;
 	}
 
 	.det > summary :global(.det-icone) {

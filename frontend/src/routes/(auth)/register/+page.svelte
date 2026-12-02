@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { register } from '$lib/api/auth';
-	import { ApiError } from '$lib/api/client';
+	import { register } from '#lib/api/auth.ts';
+	import { ApiError } from '#lib/api/client.ts';
 
 	let email = $state('');
 	let password = $state('');

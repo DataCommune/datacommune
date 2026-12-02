@@ -4,8 +4,8 @@
 // of the comparator): each row lands in exactly one group, by its served field; nothing is computed.
 // A group is the counterpart of a criterion of the address fiche and takes its anchor `critere-<id>`.
 
-import type { LigneTheme, NoteTheme, ThemeFiche, CleTheme } from '$lib/data/commune-grid';
-import { QUESTIONS, type IdPartie } from '$lib/data/questions';
+import type { LigneTheme, NoteTheme, ThemeFiche, CleTheme } from '#lib/data/commune-grid.ts';
+import { QUESTIONS, type IdPartie } from '#lib/data/questions.ts';
 
 const NBSP = String.fromCharCode(0xa0); // no-break space
 

@@ -3,9 +3,9 @@
 	// sentence that used to open « En bref », read from the served lists (`phraseEnBref`), and the served
 	// vigilances of the scale wider than the address. They left the arrival, where a commune fact said nothing
 	// about the address: nothing is lost and nothing is counted here.
-	import { phraseEnBref, type ResumeFiche } from '$lib/data/adresse-rapport';
-	import { perimetreSecteur } from '$lib/data/echelles';
-	import { typographieFr } from '$lib/utils/typographie';
+	import { phraseEnBref, type ResumeFiche } from '#lib/data/adresse-rapport.ts';
+	import { perimetreSecteur } from '#lib/data/echelles.ts';
+	import { typographieFr } from '#lib/utils/typographie.ts';
 
 	interface Props {
 		resume: ResumeFiche;

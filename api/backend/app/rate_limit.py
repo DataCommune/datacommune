@@ -5,7 +5,6 @@ No external dependency (no Redis) — suitable for single-instance deployments.
 Thread-safe via threading.Lock for concurrent access to shared state.
 """
 
-import logging
 import secrets
 import threading
 import time
@@ -20,8 +19,7 @@ from app.common.exceptions import ErreurApiError
 from app.config import settings
 from app.mcp.canal import est_appel_mcp
 from app.middleware import _get_client_ip
-
-logger = logging.getLogger(__name__)
+from app.quota_refusal import AUTH, INFRA_IP_MINUTE, QuotaRefusal, log_quota_refusal
 
 # Sliding window: track request timestamps per bucket
 _buckets: dict[str, list[float]] = defaultdict(list)
@@ -120,16 +118,15 @@ async def limite_authentification(request: Request) -> None:
     stricter per-route limits of the e-mail routes (AB-01) stay as they are.
     """
     client_ip = _get_client_ip(request)
-    allowed, _, reset = _check_rate(
-        f"{AUTH_BUCKET_PREFIX}{client_ip}", settings.rate_limit_auth_per_ip
-    )
+    limit = settings.rate_limit_auth_per_ip
+    allowed, _, reset = _check_rate(f"{AUTH_BUCKET_PREFIX}{client_ip}", limit)
     if not allowed:
-        logger.warning("auth_rate_limited", extra={"client_ip": client_ip})
         raise ErreurApiError(
             429,
             "Trop de demandes",
             "Reessayez dans quelques minutes.",
             headers={"Cache-Control": "no-store", "Retry-After": str(reset)},
+            quota=QuotaRefusal(AUTH, limit, _WINDOW_SECONDS, reset),
         )
 
 
@@ -188,9 +185,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         allowed, remaining, reset = _check_rate(bucket, limit)
 
         if not allowed:
-            logger.warning(
-                "rate_limited",
-                extra={"bucket": bucket, "client_ip": client_ip},
+            log_quota_refusal(
+                request,
+                QuotaRefusal(INFRA_IP_MINUTE, limit, _WINDOW_SECONDS, reset),
             )
             return JSONResponse(
                 status_code=429,

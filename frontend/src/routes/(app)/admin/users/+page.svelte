@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { listAdminUsers, type AdminUserRow } from '$lib/api/admin-users';
-	import AdminUsersTable from '$lib/components/admin/AdminUsersTable.svelte';
-	import BulkActionBar from '$lib/components/admin/BulkActionBar.svelte';
-	import BulkActionModal from '$lib/components/admin/BulkActionModal.svelte';
-	import UserDetailPanel from '$lib/components/admin/UserDetailPanel.svelte';
+	import { listAdminUsers, type AdminUserRow } from '#lib/api/admin-users.ts';
+	import AdminUsersTable from '#lib/components/admin/AdminUsersTable.svelte';
+	import BulkActionBar from '#lib/components/admin/BulkActionBar.svelte';
+	import BulkActionModal from '#lib/components/admin/BulkActionModal.svelte';
+	import UserDetailPanel from '#lib/components/admin/UserDetailPanel.svelte';
 
 	// A shared/hand-crafted URL is untrusted input (T-50-08). Both numeric params below feed a
 	// request path or a page index, so a non-integer must degrade to a safe default instead of
@@ -19,16 +19,16 @@
 	}
 
 	// URL-synced state (read from URL params)
-	let search = $state($page.url.searchParams.get('search') ?? '');
-	let planFilter = $state($page.url.searchParams.get('plan') ?? '');
-	let isAdminFilter = $state($page.url.searchParams.get('is_admin') ?? '');
-	let emailVerifiedFilter = $state($page.url.searchParams.get('email_verified') ?? '');
-	let currentPage = $state(parsePositiveInt($page.url.searchParams.get('page')) ?? 1);
-	let sort = $state($page.url.searchParams.get('sort') ?? 'created_at_desc');
+	let search = $state(page.url.searchParams.get('search') ?? '');
+	let planFilter = $state(page.url.searchParams.get('plan') ?? '');
+	let isAdminFilter = $state(page.url.searchParams.get('is_admin') ?? '');
+	let emailVerifiedFilter = $state(page.url.searchParams.get('email_verified') ?? '');
+	let currentPage = $state(parsePositiveInt(page.url.searchParams.get('page')) ?? 1);
+	let sort = $state(page.url.searchParams.get('sort') ?? 'created_at_desc');
 	let selectedUserId = $state<number | null>(
-		parsePositiveInt($page.url.searchParams.get('selected_user_id'))
+		parsePositiveInt(page.url.searchParams.get('selected_user_id'))
 	);
-	let lastUrlSearch = $state($page.url.search);
+	let lastUrlSearch = $state(page.url.search);
 
 	// Bulk selection state
 	let selectedIds = $state<Set<number>>(new Set());
@@ -57,14 +57,14 @@
 		// URLs stay comparable character for character (D-18).
 		if (selectedUserId !== null) sp.set('selected_user_id', String(selectedUserId));
 		const qs = sp.toString();
-		goto(`/admin/users${qs ? '?' + qs : ''}`, { replaceState: true, keepFocus: true });
+		goto(`/admin/users${qs ? '?' + qs : ''}`, { replaceState: true, reset: false });
 	}
 
 	$effect(() => {
-		const urlSearch = $page.url.search;
+		const urlSearch = page.url.search;
 		if (urlSearch === lastUrlSearch) return;
 		lastUrlSearch = urlSearch;
-		const params = $page.url.searchParams;
+		const params = page.url.searchParams;
 		search = params.get('search') ?? '';
 		planFilter = params.get('plan') ?? '';
 		isAdminFilter = params.get('is_admin') ?? '';

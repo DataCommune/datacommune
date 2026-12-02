@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { DatasetHosting } from './admin';
 import type { DatasetProvenance } from './resolve';
-import type { OutOfCoverageReason } from '$lib/types/fiche';
+import type { OutOfCoverageReason } from '#lib/types/fiche.ts';
 
 // Public read of `GET /v1/datasets` for « Données & méthode » (D-40). Every licence, restriction,
 // quarantine and coverage shown on that page comes from this response: the frontend holds no

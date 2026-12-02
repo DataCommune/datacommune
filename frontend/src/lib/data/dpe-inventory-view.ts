@@ -3,7 +3,7 @@ import type {
 	DpeInventoryDistribution,
 	DpeInventoryItem,
 	DpeInventoryPage
-} from '$lib/api/dpe-inventory';
+} from '#lib/api/dpe-inventory.ts';
 
 const FR_LOCALE = 'fr-FR';
 const DPE_CLASSES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;

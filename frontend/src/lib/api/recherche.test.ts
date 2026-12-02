@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ApiError } from './client';
-import { analyserPhrase, rechercherCommunes } from './recherche';
+import { analyserPhrase, lireIndicateurs, rechercherCommunes } from './recherche';
 import {
 	avecParametre,
 	criteresDepuisFacettes,
@@ -11,8 +11,8 @@ import {
 	refusDeRecherche,
 	sansParametre,
 	type LectureMemorisee
-} from '$lib/data/recherche-criteres';
-import { detailPanne } from '$lib/data/panne';
+} from '#lib/data/recherche-criteres.ts';
+import { detailPanne } from '#lib/data/panne.ts';
 
 // Plan 04.14-04, task 1: the client of the search and the pure helpers of the page. The real `api()`
 // client runs; only the fetch it is handed is a double, so the URL is observed exactly as sent.
@@ -150,5 +150,71 @@ describe('links of the chips, without the two-argument URLSearchParams methods',
 			'/recherche?f=prix_maison.lt.2500&f=population.gt.5000&dep=44&f=fibre.gte.90'
 		);
 		expect(avecParametre(sp, 'dep', '44')).toBe('/recherche?f=prix_maison.lt.2500&f=population.gt.5000&dep=44');
+	});
+});
+
+describe('radius around a commune (plan 04.14-03)', () => {
+	it('keeps the radius among the parameters of the search', () => {
+		const url = new URL('http://site.invalid/recherche?rayon=33063.30&q=x&dep=33');
+
+		expect(parametresRecherche(url).toString()).toBe('rayon=33063.30&dep=33');
+		expect(sansParametre(new URLSearchParams('rayon=33063.30&dep=33'), 'rayon', '33063.30')).toBe(
+			'/recherche?dep=33'
+		);
+	});
+
+	it('changes the distance of the radius from its facet, and removes it when emptied', () => {
+		const avant = 'f=prix_maison.lt.2000&rayon=33063.30';
+
+		expect(criteresDepuisFacettes(new URLSearchParams(`${avant}&c.rayon=10`))?.toString()).toBe(
+			'f=prix_maison.lt.2000&rayon=33063.10'
+		);
+		expect(criteresDepuisFacettes(new URLSearchParams(`${avant}&c.rayon=`))?.toString()).toBe(
+			'f=prix_maison.lt.2000'
+		);
+		// Not a whole number of 1 to 50 km: the radius stays as it was, the API never sees it.
+		expect(criteresDepuisFacettes(new URLSearchParams(`${avant}&c.rayon=80`))?.toString()).toBe(avant);
+		expect(criteresDepuisFacettes(new URLSearchParams(`${avant}&c.tri=`))?.toString()).toBe(avant);
+	});
+});
+
+describe('catalogue of the criteria (plan 04.14-11)', () => {
+	const catalogue = {
+		indicateurs: [
+			{
+				cle: 'prix_maison',
+				theme: "Prix d'achat",
+				libelle_court: 'Maisons',
+				nom: 'prix médian des maisons',
+				unite: '€/m²',
+				operateurs: ['lt', 'lte', 'gt', 'gte', 'between'],
+				classes: null,
+				plage: { min: 100, max: 20000 },
+				source: 'dvf',
+				source_nom: 'Demandes de valeurs foncières (DVF)',
+				source_producteur: 'DGFiP / Etalab',
+				repere: { mediane: 1838, communes_servies: 20000, communes: 34900 }
+			}
+		],
+		lecture_par_modele: false,
+		reperes_disponibles: true
+	};
+
+	it('reads the catalogue from its route, with no parameter', async () => {
+		const fetchImpl = fetchReturning(200, { statut: 'ok', donnees: catalogue });
+		const lu = await lireIndicateurs(fetchImpl);
+
+		expect(requested(fetchImpl).pathname).toBe('/v1/communes/recherche/indicateurs');
+		expect(requested(fetchImpl).search).toBe('');
+		expect(lu.indicateurs[0].repere?.mediane).toBe(1838);
+		expect(lu.lecture_par_modele).toBe(false);
+	});
+
+	it('types the outage of the catalogue like any other read', async () => {
+		const fetchImpl = fetchReturning(503, { detail: 'indisponible' }, { 'Retry-After': '30' });
+		const echec = await lireIndicateurs(fetchImpl).catch((err: unknown) => err);
+
+		expect(echec).toBeInstanceOf(ApiError);
+		expect((echec as ApiError).status).toBe(503);
 	});
 });

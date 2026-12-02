@@ -74,6 +74,23 @@ def test_median_under_the_threshold_is_insufficient_sample_with_its_count():
     assert f"seuil de publication de {SEUIL_ND_COMMUNE}" in state.motif
 
 
+@pytest.mark.parametrize(
+    ("count", "expected"),
+    [
+        (0, "0 mutation d'appartement retenue sur 12 mois"),
+        (1, "1 mutation d'appartement retenue sur 12 mois"),
+        (4, "4 mutations d'appartements retenues sur 12 mois"),
+    ],
+)
+def test_insufficient_sample_reason_agrees_with_its_count(count, expected):
+    # French takes the singular under two: « 1 mutations … retenues » was served
+    # (Gemini M1, G1-10).
+    row = _row(prix_m2_median_appartement=None, nb_mutations_12m_appartement=count)
+    state = column_states(row, _coverage())["prix_m2_median_appartement"]
+    assert state.etat == "insufficient_sample"
+    assert state.motif.startswith(expected)
+
+
 def test_median_without_any_count_is_not_reported():
     row = _row(prix_m2_median_appartement=None, nb_mutations_12m_appartement=None)
     state = column_states(row, _coverage())["prix_m2_median_appartement"]

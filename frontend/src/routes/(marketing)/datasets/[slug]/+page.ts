@@ -3,7 +3,7 @@
 // prerendered, so the answer is a real HTTP 308. The target is read in the static table of historical
 // slugs; an unknown slug is a 404 and is never reflected (T-03-11-01).
 import { error, redirect } from '@sveltejs/kit';
-import { cleDuSlug } from '$lib/data/dataset-slugs';
+import { cleDuSlug } from '#lib/data/dataset-slugs.ts';
 import type { PageLoad } from './$types';
 
 export const prerender = false;

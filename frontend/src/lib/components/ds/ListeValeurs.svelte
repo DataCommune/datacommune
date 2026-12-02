@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import type { EntreeVolet, EtatKpi, SourceKpi, ValeurServie } from '$lib/data/commune-kpi';
+	import type { EntreeVolet, EtatKpi, SourceKpi, ValeurServie } from '#lib/data/commune-kpi.ts';
 	import type { Pictogramme } from './RepereEchelle.svelte';
 
 	export interface ValeurDeListe {
@@ -49,9 +49,9 @@
 	// id of its value and, when it has one, the « i » that opens its panel, at the end of the value: definition,
 	// source and period are read there, the period being printed under the value on paper (review of 06/11).
 	// Renders the model: no figure is computed here.
-	import SourceButton from '$lib/components/fiche/SourceButton.svelte';
-	import SourcePanel from '$lib/components/fiche/SourcePanel.svelte';
-	import StateValue from '$lib/components/fiche/StateValue.svelte';
+	import SourceButton from '#lib/components/fiche/SourceButton.svelte';
+	import SourcePanel from '#lib/components/fiche/SourcePanel.svelte';
+	import StateValue from '#lib/components/fiche/StateValue.svelte';
 	import RepereEchelle from './RepereEchelle.svelte';
 
 	interface Props {

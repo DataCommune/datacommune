@@ -1,4 +1,4 @@
-import type { ThemeModel } from '$lib/types/fiche';
+import type { ThemeModel } from '#lib/types/fiche.ts';
 
 /** Keep values and qualified absences visible in the exported review. */
 export function bienThemeCsvRows(theme: ThemeModel): string[][] {

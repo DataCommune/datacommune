@@ -115,7 +115,10 @@ const FICHIERS = [
 	'src/lib/data/parcel-map.ts',
 	'src/lib/components/adresse/carte/ParcelMapDialog.svelte',
 	'src/lib/components/adresse/carte/ParcelPanel.svelte',
-	'src/lib/components/adresse/carte/ParcelList.svelte'
+	'src/lib/components/adresse/carte/ParcelList.svelte',
+	// 04.11-05: the map components common to the address fiche and the national map.
+	'src/lib/components/carte/ZoomControls.svelte',
+	'src/lib/components/carte/CarteCadre.svelte'
 ] as const;
 
 /** One visible piece of text and the line it starts on. */
@@ -370,6 +373,16 @@ describe('typographie française des écrans communes (03-17 T-1, X1)', () => {
 			.map((nom) => `${dossier}/${nom}`);
 		// Non-vacuity: the dialog and the panel of the tracer at least.
 		expect(composants.length).toBeGreaterThanOrEqual(2);
+		expect(composants.filter((chemin) => !(FICHIERS as readonly string[]).includes(chemin))).toEqual([]);
+	});
+
+	it('every component common to the maps is read by this guard (04.11-05)', () => {
+		const dossier = 'src/lib/components/carte';
+		const composants = readdirSync(dossier)
+			.filter((nom) => nom.endsWith('.svelte'))
+			.map((nom) => `${dossier}/${nom}`);
+		// Non-vacuity: the zoom buttons at least.
+		expect(composants.length).toBeGreaterThanOrEqual(1);
 		expect(composants.filter((chemin) => !(FICHIERS as readonly string[]).includes(chemin))).toEqual([]);
 	});
 

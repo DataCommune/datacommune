@@ -1,9 +1,9 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import type { CommuneSynthese, SourceAttribution } from '$lib/api/commune';
-import { communeKpis, type EntreeVolet, type ValeurServie } from '$lib/data/commune-kpi';
-import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '$lib/data/__fixtures__/commune-85191-20261012';
-import { lectureCommune } from '$lib/data/lecture';
+import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
+import { communeKpis, type EntreeVolet, type ValeurServie } from '#lib/data/commune-kpi.ts';
+import { COMMUNE_85191_OBSERVED, COMMUNE_85191_SOURCES } from '#lib/data/__fixtures__/commune-85191-20261012.ts';
+import { lectureCommune } from '#lib/data/lecture.ts';
 import SourcePanel from './SourcePanel.svelte';
 
 // Entries as the model builds them (commune-kpi.ts): UI-SPEC order, an entry the API does not

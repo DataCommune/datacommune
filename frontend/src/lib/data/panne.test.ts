@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError } from '$lib/api/client';
+import { ApiError } from '#lib/api/client.ts';
 import {
 	MESSAGE_ACCES_REFUSE,
+	MESSAGE_LIMITE_QUOTIDIENNE,
 	MESSAGE_QUOTA_CLE_PARTAGEE,
 	MESSAGE_QUOTA_OFFRE,
 	TITRE_ACCES_REFUSE,
@@ -62,6 +63,16 @@ describe('detailPanne — 429 after its cause (03-17 G1)', () => {
 		expect(detail.message).not.toContain('votre offre');
 	});
 
+	// Gemini M1 (G1-01, 2026-12-02): the daily ceiling of a visitor was worded as a countdown in seconds
+	// (« dans 28 secondes », then « 47 secondes »): its Retry-After follows the requests of the day before.
+	it('the daily ceiling of a visitor (« Limite quotidienne atteinte »): says it is daily, no countdown', () => {
+		const detail = detailPanne(refus429('Limite quotidienne atteinte', { retryAfter: 47, anonyme: true }));
+		expect(detail).toEqual({ statut: 429, titre: TITRE_LIMITE, message: MESSAGE_LIMITE_QUOTIDIENNE });
+		expect(detail.message).toContain('quotidienne');
+		expect(detail.message).not.toMatch(/dans \d/);
+		expect(detailPanne(refus429('Limite quotidienne atteinte', { retryAfter: null })).message).toBe(MESSAGE_LIMITE_QUOTIDIENNE);
+	});
+
 	it('another 429 (account route ceiling, no title): a request limit', () => {
 		expect(detailPanne(refus429('Trop de demandes', {})).message).toBe(messageLimite(null));
 		expect(detailPanne(new ApiError(429, 'texte serveur')).message).toBe(messageLimite(null));
@@ -118,20 +129,20 @@ describe('detailPanne', () => {
 describe('detailPanne — site public sans comptes', () => {
 	it('words a 401/403 without any reconnection', async () => {
 		vi.resetModules();
-		vi.doMock('$lib/config', async (importOriginal) => ({
-			...(await importOriginal<typeof import('$lib/config')>()),
+		vi.doMock('#lib/config.ts', async (importOriginal) => ({
+			...(await importOriginal<typeof import('#lib/config.ts')>()),
 			ACCOUNTS_ENABLED: false
 		}));
 		try {
 			const { detailPanne: detail, MESSAGE_ACCES_REFUSE: message } = await import('./panne');
-			const { ApiError: ErreurApi } = await import('$lib/api/client');
+			const { ApiError: ErreurApi } = await import('#lib/api/client.ts');
 			expect(message).toBe("L'accès aux données a été refusé. Rechargez la page dans quelques minutes.");
 			for (const status of [401, 403]) {
 				expect(detail(new ErreurApi(status, 'texte serveur')).message).toBe(message);
 			}
 			expect(message).not.toMatch(/connect/i);
 		} finally {
-			vi.doUnmock('$lib/config');
+			vi.doUnmock('#lib/config.ts');
 			vi.resetModules();
 		}
 	});

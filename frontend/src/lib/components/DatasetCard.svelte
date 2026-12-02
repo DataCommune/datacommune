@@ -9,7 +9,7 @@
 	// Review of 2026-11-11: the row says the freshness in plain text (« Importé le 31 oct. 2026 », « Lu en
 	// direct ») and keeps a badge for the exceptions only — not qualified, out of coverage, not imported
 	// yet — so that they stand out of the list.
-	import { etatDuJeu, type DatasetPublic } from '$lib/api/datasets';
+	import { etatDuJeu, type DatasetPublic } from '#lib/api/datasets.ts';
 	import DatasetDetail, { badgeDuJeu } from './DatasetDetail.svelte';
 
 	interface Props {
@@ -51,7 +51,7 @@
 
 <article id={jeu.nom} class="dataset-ligne" class:dataset-ligne-choisie={choisi} aria-labelledby={titreId}>
 	<svelte:element this={`h${niveau}`} id={titreId} class="dataset-ligne-titre">
-		<a {href} aria-current={choisi ? 'true' : undefined} data-sveltekit-noscroll data-sveltekit-keepfocus
+		<a {href} aria-current={choisi ? 'true' : undefined} data-sveltekit-reset="false"
 			><span class="dataset-ligne-nom">{jeu.provenance?.nom ?? jeu.nom}</span><span class="fleche" aria-hidden="true"
 				>→</span
 			></a

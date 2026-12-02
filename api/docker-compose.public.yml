@@ -99,6 +99,14 @@ services:
       # the same per-IP buckets. A literal: opening it is a commit, deployed with Ianis's
       # agreement, together with the /mcp route of Caddyfile.public (already written).
       MCP_ENABLED: "true"
+      # Reading of a search sentence by a language model (plans 04.14-08/09). A literal: not to
+      # be turned on before plan 04.14-11 (mention under the field, privacy paragraph) and
+      # Ianis's confirmation. The key lives in the host .env, set by Ianis, never here. One
+      # uvicorn process: the daily budget below is the site's.
+      RECHERCHE_MODELE_ACTIF: "false"
+      RECHERCHE_MODELE_CLE: ${RECHERCHE_MODELE_CLE:-}
+      RECHERCHE_MODELE_BUDGET_JOUR_USD: "1"
+      RECHERCHE_MODELE_QUOTA_IP_JOUR: "30"
       # Account mail through the Migadu mailbox of the domain (Ianis, 2026-11-12). Only read
       # once EMAIL_ENABLED is "true"; the values live in the host .env, set by Ianis, never here.
       EMAIL_TRANSPORT: "smtp"

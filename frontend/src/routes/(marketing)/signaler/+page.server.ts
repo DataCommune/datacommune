@@ -2,13 +2,13 @@
 // without JavaScript and within `form-action 'self'`; SvelteKit refuses a post from another origin.
 // The server relays it to the API over the internal network with the visitor's address: on the public
 // instance the route of the API is closed to the internet (Caddyfile.public), this action is its only
-// caller. Closed unless the build opens it (`$lib/signalement/reglage`).
+// caller. Closed unless the build opens it (`#lib/signalement/reglage.ts`).
 import { error, fail } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
-import { API_URL, DEPLOYMENT_SHA, getPublicApiHeaders } from '$lib/config';
-import { DELAI_API_SSR_MS, ipVisiteur, versApiInterne } from '$lib/server/api-route-fetch';
-import { BORNES, borne, contexteDuFormulaire, lireContexte, validerSaisie } from '$lib/signalement/contexte';
-import { SIGNALEMENT } from '$lib/signalement/reglage';
+import { API_INTERNAL_URL } from '$app/env/private';
+import { API_URL, DEPLOYMENT_SHA, getPublicApiHeaders } from '#lib/config.ts';
+import { DELAI_API_SSR_MS, ipVisiteur, versApiInterne } from '#lib/server/api-route-fetch.ts';
+import { BORNES, borne, contexteDuFormulaire, lireContexte, validerSaisie } from '#lib/signalement/contexte.ts';
+import { SIGNALEMENT } from '#lib/signalement/reglage.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The (marketing) group is prerendered; a page with a form action cannot be.
@@ -47,7 +47,7 @@ export const actions: Actions = {
 		// internal address (a `Request` handed to `versApiInterne` would lose both).
 		const versApi = versApiInterne(globalThis.fetch, {
 			apiUrl: API_URL,
-			internalUrl: env.API_INTERNAL_URL,
+			internalUrl: API_INTERNAL_URL,
 			ip: ipVisiteur(request, getClientAddress)
 		});
 		let reponse: Response;

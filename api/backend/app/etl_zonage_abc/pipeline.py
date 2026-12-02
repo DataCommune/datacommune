@@ -10,6 +10,7 @@ Data source: Ministere de la Transition Ecologique.
 
 import asyncio
 import logging
+import re
 import time
 from pathlib import Path
 
@@ -22,14 +23,18 @@ from app.etl.download import get_download_dir, streaming_download
 from app.etl_zonage_abc.config import (
     CSV_SEPARATOR,
     DATE_ARRETE,
+    DATE_EN_VIGUEUR,
     DOWNLOAD_TIMEOUT,
     DOWNLOAD_URL,
     EXPECTED_COLUMNS,
     MAX_RETRIES,
     OUTPUT_COLUMNS,
 )
+from app.rapport.libelles import date_fr
 
 logger = logging.getLogger(__name__)
+
+_EN_VIGUEUR = re.compile(r"en vigueur depuis le\s+(.+?)\s*$", re.IGNORECASE)
 
 
 class ZonageAbcPipeline(BasePipeline):
@@ -148,6 +153,28 @@ class ZonageAbcPipeline(BasePipeline):
                 f"missing required columns {sorted(missing)}"
             )
             raise ValueError(msg)
+        self._check_arrete(first_line)
+
+    @staticmethod
+    def _check_arrete(header: str) -> None:
+        """Refuse a file whose zone column is not the pinned arrêté's.
+
+        Every row is stamped DATE_ARRETE: a file in force since another date
+        would be served under a decree it does not follow (2026-11-29: the
+        list of 26 June 2026 stamped 2025-09-05).
+        """
+        colonnes = [c.strip().strip('"') for c in header.split(CSV_SEPARATOR)]
+        zone = [c for c in colonnes if c not in set(EXPECTED_COLUMNS)][:1]
+        lue = _EN_VIGUEUR.search(zone[0]) if zone else None
+        attendue = date_fr(DATE_EN_VIGUEUR)
+        if lue is None or lue.group(1) != attendue:
+            dit = f"« {lue.group(1)} »" if lue else "no « en vigueur depuis le » date"
+            msg = (
+                f"Zonage ABC file says {dit}, the import pins the arrêté of "
+                f"{DATE_ARRETE} in force since {attendue}: read the new arrêté, "
+                "then update DATE_ARRETE, DATE_EN_VIGUEUR and the front text"
+            )
+            raise ValueError(msg)
 
     def transform(self, file_path: Path) -> Path:
         """Transform the raw Zonage ABC CSV into a clean CSV for COPY.
@@ -175,6 +202,9 @@ class ZonageAbcPipeline(BasePipeline):
         if len(zone_col) >= 1:
             # First unknown column is the zone
             df = df.rename(columns={zone_col[0]: "zone"})
+        # I-4: a reclassification the file does not state is published NULL,
+        # never « non » — the list in force since 26 June 2026 has no such
+        # column, and a blank or unreadable cell says nothing either.
         if len(zone_col) >= 2:
             # Second unknown column is reclassement
             df = df.rename(columns={zone_col[1]: "reclassement_raw"})
@@ -183,10 +213,10 @@ class ZonageAbcPipeline(BasePipeline):
                 .str.strip()
                 .str.lower()
                 .map({"oui": "true", "non": "false"})
-                .fillna("false")
+                .fillna("")
             )
         else:
-            df["reclassement"] = "false"
+            df["reclassement"] = ""
 
         # Apply standard column mapping
         df = df.rename(
@@ -294,7 +324,9 @@ class ZonageAbcPipeline(BasePipeline):
                         NULLIF(nom_commune, ''),
                         NULLIF(code_departement, ''),
                         NULLIF(zone, ''),
-                        CASE WHEN reclassement = 'true' THEN TRUE ELSE FALSE END,
+                        CASE reclassement
+                            WHEN 'true' THEN TRUE WHEN 'false' THEN FALSE
+                        END,
                         '{DATE_ARRETE}'::date
                     FROM _zonage_abc_staging_flat
                     WHERE NULLIF(code_insee, '') IS NOT NULL

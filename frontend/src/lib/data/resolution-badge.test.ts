@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { deriveResolutionBadge } from './resolution-badge';
-import type { ResultatMultiResolution } from '$lib/api/resolve';
+import type { ResultatMultiResolution } from '#lib/api/resolve.ts';
 
 /**
  * Minimal ResultatMultiResolution builder — only the 3 fields the badge reads

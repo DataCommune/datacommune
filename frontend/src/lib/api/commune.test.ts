@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { communeKpis } from '$lib/data/commune-kpi';
-import fixture from '$lib/data/__fixtures__/dvf-numeric-chain.json';
+import { communeKpis } from '#lib/data/commune-kpi.ts';
+import fixture from '#lib/data/__fixtures__/dvf-numeric-chain.json';
 import {
 	blocsPublies,
 	getCommuneComparaison,

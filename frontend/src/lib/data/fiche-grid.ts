@@ -1,5 +1,5 @@
-import type { FieldPresentation, KpiItem, KvRow } from '$lib/types/fiche';
-import type { FicheGrid, FicheGridCell, FicheGridColumn, FicheGridConcept, FicheGridOptions } from '$lib/types/fiche-grid';
+import type { FieldPresentation, KpiItem, KvRow } from '#lib/types/fiche.ts';
+import type { FicheGrid, FicheGridCell, FicheGridColumn, FicheGridConcept, FicheGridOptions } from '#lib/types/fiche-grid.ts';
 import { datasetDuField, getExplication, hasExplication, millesimePour, sourcePourDataset } from './explications';
 import { displayUnit } from './formatters';
 import { EXPLICATIONS_ETATS, LIBELLES_ECARTS_HISTORIQUES } from './etats-libelles';

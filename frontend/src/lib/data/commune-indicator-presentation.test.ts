@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { panneauDeTheme } from './__fixtures__/fiche-commune-rendue';
-import type { FicheGrid as Grid, FicheGridCell } from '$lib/types/fiche-grid';
+import type { FicheGrid as Grid, FicheGridCell } from '#lib/types/fiche-grid.ts';
 import { mapCommuneToGrid } from './commune-grid';
 import { COMMUNE_INDICATORS_44, COMMUNE_INDICATORS_85 } from './__fixtures__/commune-comparison-indicators';
 import { enrichCommuneIndicatorPresentation } from './commune-indicator-presentation';

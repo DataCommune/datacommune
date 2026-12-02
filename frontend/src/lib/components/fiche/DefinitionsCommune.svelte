@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The block « Définitions » of a commune fiche (A9-9): the texts a reader finds in the panels, written
 	// out where there is no panel to open, on paper and on `/commune/{code}/definitions` (no JavaScript).
-	import type { EntreeDefinition } from '$lib/data/commune-grid';
+	import type { EntreeDefinition } from '#lib/data/commune-grid.ts';
 
 	let { definitions }: { definitions: EntreeDefinition[] } = $props();
 </script>

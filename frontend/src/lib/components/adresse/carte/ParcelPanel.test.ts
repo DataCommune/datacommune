@@ -6,12 +6,16 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ParcelleCarte } from '$lib/api/carte-parcelles';
+import { lireVentesParcelle, type ParcelleCarte } from '#lib/api/carte-parcelles.ts';
 import ParcelPanel from './ParcelPanel.svelte';
 
 const NB = String.fromCharCode(0xa0);
 const BAN_ID = '00000_0001_00001';
+/** The reader the dialog of the fiche gives the panel: the sales of a parcel asked for its address. */
+const lecteur = (id: string, page: { page: number; vg: string | null }, options: { signal?: AbortSignal }) =>
+	lireVentesParcelle(BAN_ID, id, page, options);
 const EXEMPLE = JSON.parse(readFileSync(join(resolve(process.cwd(), '..'), 'contracts/carte/exemples/ventes-parcelle.json'), 'utf8'));
 
 function parcelle(id: string, contenance: number | null): ParcelleCarte {
@@ -85,19 +89,19 @@ afterEach(() => {
 
 describe('ParcelPanel', () => {
 	it('without a selection, asks to choose a parcel and names none', () => {
-		const { container } = render(ParcelPanel, { banId: BAN_ID, parcelle: null, estAdresse: false, contexte: null });
+		const { container } = render(ParcelPanel, { lireVentes: lecteur, parcelle: null, estAdresse: false, contexte: null });
 		expect(container.textContent!.trim()).toBe('Choisissez une parcelle sur la carte ou dans la liste.');
 		expect(screen.queryByRole('heading')).toBeNull();
 		expect(container.querySelector('dl')).toBeNull();
 	});
 
 	it('without the map (04.10-09), asks to choose a parcel in the list only', () => {
-		const { container } = render(ParcelPanel, { banId: BAN_ID, parcelle: null, estAdresse: false, contexte: null, sansCarte: true });
+		const { container } = render(ParcelPanel, { lireVentes: lecteur, parcelle: null, estAdresse: false, contexte: null, sansCarte: true });
 		expect(container.textContent!.trim()).toBe('Choisissez une parcelle dans la liste.');
 	});
 
 	it('names the parcel in a level-3 heading that can take the focus, then its surface and its reference', () => {
-		const { container } = render(ParcelPanel, { banId: BAN_ID, parcelle: parcelle('00000000ZA0001', 1960), estAdresse: false, contexte: null });
+		const { container } = render(ParcelPanel, { lireVentes: lecteur, parcelle: parcelle('00000000ZA0001', 1960), estAdresse: false, contexte: null });
 		const titre = screen.getByRole('heading', { level: 3 });
 		expect(titre.textContent).toBe('Parcelle ZA 0001');
 		expect(titre.getAttribute('tabindex')).toBe('-1');
@@ -110,7 +114,7 @@ describe('ParcelPanel', () => {
 	});
 
 	it('an absent surface is the state of the glossary, never « 0 m² »', () => {
-		const { container } = render(ParcelPanel, { banId: BAN_ID, parcelle: parcelle('00000000ZA0003', null), estAdresse: false, contexte: null });
+		const { container } = render(ParcelPanel, { lireVentes: lecteur, parcelle: parcelle('00000000ZA0003', null), estAdresse: false, contexte: null });
 		const surface = container.querySelector('dl > div dd')!;
 		expect(surface.querySelector('[data-state="not_reported"]')!.textContent!.trim()).toBe('Non renseigné');
 		expect(surface.textContent).not.toContain('m²');
@@ -118,23 +122,23 @@ describe('ParcelPanel', () => {
 	});
 
 	it('a served surface of zero stays a value', () => {
-		const { container } = render(ParcelPanel, { banId: BAN_ID, parcelle: parcelle('00000000ZA0002', 0), estAdresse: false, contexte: null });
+		const { container } = render(ParcelPanel, { lireVentes: lecteur, parcelle: parcelle('00000000ZA0002', 0), estAdresse: false, contexte: null });
 		expect(paires(container)[0]).toEqual(['Surface cadastrale', `0${NB}m²`]);
 		expect(container.querySelector('[data-state="not_reported"]')).toBeNull();
 	});
 
 	it('marks the parcel of the address, and that one only', () => {
-		const adresse = render(ParcelPanel, { banId: BAN_ID, parcelle: parcelle('00000000ZA0001', 450), estAdresse: true, contexte: null });
+		const adresse = render(ParcelPanel, { lireVentes: lecteur, parcelle: parcelle('00000000ZA0001', 450), estAdresse: true, contexte: null });
 		expect(adresse.container.querySelector('.parcelle-badge')!.textContent).toBe('Parcelle de l’adresse');
 		adresse.unmount();
-		const autre = render(ParcelPanel, { banId: BAN_ID, parcelle: parcelle('00000000ZA0002', 612), estAdresse: false, contexte: null });
+		const autre = render(ParcelPanel, { lireVentes: lecteur, parcelle: parcelle('00000000ZA0002', 612), estAdresse: false, contexte: null });
 		expect(autre.container.querySelector('.parcelle-badge')).toBeNull();
 		expect(autre.container.textContent).not.toContain('Parcelle de l’adresse');
 	});
 });
 
 describe('ParcelPanel — ventes de la parcelle (04.10-07)', () => {
-	const props = (id = '00000000ZA0001') => ({ banId: BAN_ID, parcelle: parcelle(id, 450), estAdresse: false, contexte: null });
+	const props = (id = '00000000ZA0001') => ({ lireVentes: lecteur, parcelle: parcelle(id, 450), estAdresse: false, contexte: null });
 
 	it('surface and reference at once; while the sales are read, T-06 in their place and the section busy', () => {
 		const { appels } = fetchManuel();
@@ -314,7 +318,7 @@ describe('ParcelPanel — ventes de la parcelle (04.10-07)', () => {
 describe('ParcelPanel — vente à plusieurs parcelles (04.10-07)', () => {
 	const NNB = String.fromCharCode(0x202f);
 	const props = (extra: Record<string, unknown> = {}, id = '00000000ZA0001') => ({
-		banId: BAN_ID,
+		lireVentes: lecteur,
 		parcelle: parcelle(id, 450),
 		estAdresse: false,
 		contexte: null,
@@ -474,5 +478,58 @@ describe('ParcelPanel — vente à plusieurs parcelles (04.10-07)', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }));
 		expect(ongroupe).toHaveBeenCalledWith(null);
 		expect(container.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+	});
+});
+
+// 04.11-05: the panel reads the sales of a parcel by a function it is given, not by an address. Without
+// it (a parcel of the national map before the relay, 04.11 UI contract § 2.3), it says the reference and
+// the surface, asks no sale and shows the summary the page gives in their place.
+describe('ParcelPanel — sans lecteur de ventes (04.11-05)', () => {
+	const resume = createRawSnippet((p: () => ParcelleCarte) => ({ render: () => `<p class="resume-ventes">Résumé de ${p().id}</p>` }));
+
+	it('reference and surface, no request of sales, no sales section; the summary of the page in its place', () => {
+		const { f } = fetchManuel();
+		const { container } = render(ParcelPanel, { parcelle: parcelle('00000000ZA0001', 450), estAdresse: false, resumeVentes: resume });
+		expect(paires(container).map(([terme]) => terme)).toEqual(['Surface cadastrale', 'Référence cadastrale']);
+		expect(f).not.toHaveBeenCalled();
+		expect(container.querySelector('.parcelle-ventes')).toBeNull();
+		expect(container.querySelector('.resume-ventes')!.textContent).toBe('Résumé de 00000000ZA0001');
+	});
+
+	it('without a summary either, nothing in the place of the sales; another parcel still asks nothing', async () => {
+		const { f } = fetchManuel();
+		const { container, rerender } = render(ParcelPanel, { parcelle: parcelle('00000000ZA0001', 450), estAdresse: false });
+		const section = container.querySelector('section.parcelle')!;
+		expect([...section.children].map((e) => e.classList[0])).toEqual(['parcelle-tete', 'parcelle-faits']);
+		await rerender({ parcelle: parcelle('00000000ZA0002', 612), estAdresse: false });
+		expect(f).not.toHaveBeenCalled();
+		expect(container.querySelector('.parcelle-ventes')).toBeNull();
+	});
+
+	it('without the context of the map, no period and no state of the sales is made up', () => {
+		fetchManuel();
+		const { container } = render(ParcelPanel, { parcelle: parcelle('00000000ZA0001', 450), estAdresse: false });
+		expect(container.textContent).not.toMatch(/DVF|vente|Aucune|Chargement|indisponible|couverture/i);
+		expect(screen.queryByRole('status')).toBeNull();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('another reader (another address) is a new choice: the former reading dropped, the first page asked again', async () => {
+		const { appels } = fetchManuel();
+		const autre = (id: string, page: { page: number; vg: string | null }, options: { signal?: AbortSignal }) =>
+			lireVentesParcelle('00000_0002_00002', id, page, options);
+		const { rerender } = render(ParcelPanel, { lireVentes: lecteur, parcelle: parcelle('00000000ZA0001', 450), estAdresse: false });
+		await rerender({ lireVentes: autre, parcelle: parcelle('00000000ZA0001', 450), estAdresse: false });
+		expect(appels.map((a) => a.url)).toEqual([
+			`/carte/${BAN_ID}/parcelle/00000000ZA0001/ventes?page=1`,
+			'/carte/00000_0002_00002/parcelle/00000000ZA0001/ventes?page=1'
+		]);
+		expect(appels[0].signal!.aborted).toBe(true);
+	});
+
+	it('names no key of an address: the reader is all it knows of where the sales come from', () => {
+		const source = readFileSync(resolve(process.cwd(), 'src/lib/components/adresse/carte/ParcelPanel.svelte'), 'utf8');
+		expect(source).not.toMatch(/banId|ban_id|clé BAN|BAN key/i);
+		expect(source).not.toMatch(/lireVentesParcelle/);
 	});
 });

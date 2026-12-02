@@ -2,7 +2,6 @@
 // a refused access is not an outage of the service, and the notice says so with a constant of the
 // client, never the server body.
 import { render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	MESSAGE_ACCES_REFUSE,
@@ -10,14 +9,14 @@ import {
 	TITRE_ACCES_REFUSE,
 	TITRE_DEMANDE_REFUSEE,
 	TITRE_LIMITE
-} from '$lib/data/panne';
+} from '#lib/data/panne.ts';
 import type {
 	CommuneAnnuaireRow,
 	CommunesAnnuaireResponse,
 	PrixTypeAnnuaire
-} from '$lib/api/communes';
-import type { DatasetHosting } from '$lib/api/admin';
-import type { EtatColonne } from '$lib/api/commune';
+} from '#lib/api/communes.ts';
+import type { DatasetHosting } from '#lib/api/admin.ts';
+import type { EtatColonne } from '#lib/api/commune.ts';
 import {
 	AUCUNE_VENTE_RETENUE,
 	FILTRES_PAR_DEFAUT,
@@ -30,18 +29,19 @@ import {
 	pagesVoisines,
 	parametresApi,
 	type FiltresAnnuaire
-} from '$lib/data/annuaire-communes';
-import { comparisonSelection } from '$lib/stores/comparison-selection.svelte';
+} from '#lib/data/annuaire-communes.ts';
+import { comparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
 import { tick } from 'svelte';
-import { LIEN_COUVERTURE, TITRE_CODE_POSTAL_HORS_COUVERTURE } from '$lib/data/recherche-code-postal';
-import type { CommuneSearchResult } from '$lib/api/communes';
-import type { ResultatRechercheAdresse } from '$lib/api/adresses';
+import { LIEN_COUVERTURE, TITRE_CODE_POSTAL_HORS_COUVERTURE } from '#lib/data/recherche-code-postal.ts';
+import type { CommuneSearchResult } from '#lib/api/communes.ts';
+import type { ResultatRechercheAdresse } from '#lib/api/adresses.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://fixture/communes?q=nantes') })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://fixture/communes?q=nantes') });
+	return etat;
+});
 
 import { load, type CommunesPageData } from './+page';
 import Page from './+page.svelte';
@@ -1100,8 +1100,8 @@ describe('/communes — forme v4 (04.8-07)', () => {
 
 	// Provenance by channel (2026-11-11): `?src=<canal>` is no part of the address of the page.
 	it('opened by a channel link, the canonical and the card address drop the channel and keep the rest', async () => {
-		const { page: magasin } = (await import('$app/stores')) as unknown as { page: { set: (v: { url: URL }) => void } };
-		magasin.set({ url: new URL('https://fixture/communes?departement=35&src=reddit') });
+		const { definirPage } = await import('../../../tests/app-state.svelte.ts');
+		definirPage({ url: new URL('https://fixture/communes?departement=35&src=reddit') });
 		try {
 			const data = pageAnnuaire(reponseAnnuaire([communeAnnuaire({ code_insee: '35238', nom: 'Rennes' })]), { departement: '35' });
 			render(Page, { props: { data } });
@@ -1109,7 +1109,7 @@ describe('/communes — forme v4 (04.8-07)', () => {
 			expect(new URL(canonique).pathname + new URL(canonique).search).toBe('/communes?departement=35');
 			expect(document.head.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(canonique);
 		} finally {
-			magasin.set({ url: new URL('https://fixture/communes?q=nantes') });
+			definirPage({ url: new URL('https://fixture/communes?q=nantes') });
 		}
 	});
 

@@ -13,8 +13,8 @@
 	// Every visible text here was validated by Ianis on 2026-11-10 (relayed by the orchestrator).
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { arrondissementsDe, rangArrondissement, type CommuneParente } from '$lib/data/arrondissements';
-	import { MAX_COMMUNES, lienSelection } from '$lib/data/commune-comparison-selection';
+	import { arrondissementsDe, rangArrondissement, type CommuneParente } from '#lib/data/arrondissements.ts';
+	import { MAX_COMMUNES, lienSelection } from '#lib/data/commune-comparison-selection.ts';
 
 	interface Props {
 		/** The commune whose arrondissements are offered. */

@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { GranulariteRapport } from '$lib/api/rapport';
+import type { GranulariteRapport } from '#lib/api/rapport.ts';
 import { NIVEAUX, niveauDe, perimetreSecteur, rangEchelle, zoneDe } from './echelles';
 
 // The repository root: vitest runs from `frontend/` (as registre.test.ts reads the registry).

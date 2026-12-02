@@ -2,11 +2,11 @@
   // 04.8-06 (UI-SPEC § 6.9, D-13): v4 form, one simple panel per section; the text is compared word for word
   // to `tests/e2e/fixtures/textes-information-reference.json`. Changed on 2026-11-10 with the owner's agreement
   // (inventory I4 to I6, I10): table of contents, acronyms spelled out, no return link, date under the title.
-  import MetaPartage from '$lib/components/ds/MetaPartage.svelte';
-  import { CODE_SOURCE_URL } from '$lib/data/ouverture';
-  import PageSimple from '$lib/components/ds/PageSimple.svelte';
-  import Panneau from '$lib/components/ds/Panneau.svelte';
-  import Sommaire from '$lib/components/ds/Sommaire.svelte';
+  import MetaPartage from '#lib/components/ds/MetaPartage.svelte';
+  import { CODE_SOURCE_URL } from '#lib/data/ouverture.ts';
+  import PageSimple from '#lib/components/ds/PageSimple.svelte';
+  import Panneau from '#lib/components/ds/Panneau.svelte';
+  import Sommaire from '#lib/components/ds/Sommaire.svelte';
 
   // Table of contents (I5, 2026-11-10): the titles as written, linked to the `id` of their panel.
   const SECTIONS = [

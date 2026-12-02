@@ -15,8 +15,8 @@
 // The target is always built from this file, never from the request beyond the validated code, and the
 // query string is dropped: the removed pages had no parameter the replacements understand.
 
-import { CODE_DEPARTEMENT } from '$lib/data/departement';
-import { CODE_INSEE } from '$lib/data/fiche-commune';
+import { CODE_DEPARTEMENT } from '#lib/data/departement.ts';
+import { CODE_INSEE } from '#lib/data/fiche-commune.ts';
 
 const RETIREES: ReadonlyArray<readonly [RegExp, string]> = [
 	[/^\/(?:docs|playground|reference|guides)(?:\/.*)?$/, '/developpeurs'],

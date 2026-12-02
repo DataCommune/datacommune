@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AdminAuditEntry } from '$lib/api/admin-audit';
+	import type { AdminAuditEntry } from '#lib/api/admin-audit.ts';
 
 	interface Props {
 		entries: AdminAuditEntry[];

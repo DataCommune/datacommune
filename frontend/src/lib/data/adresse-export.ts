@@ -10,7 +10,7 @@
 // sales stay on the page), a technical key (BAN key, RNB or parcel identifier of an attachment), a
 // coordinate. The export reads the projected report, the same objects the rows render (A1).
 
-import type { ThemeRapport } from '$lib/api/rapport';
+import type { ThemeRapport } from '#lib/api/rapport.ts';
 import type { GroupeExport, LigneExport } from './commune-grid';
 import {
 	PARTIES,

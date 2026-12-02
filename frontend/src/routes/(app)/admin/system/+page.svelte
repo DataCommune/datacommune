@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { getAdminSystemStatus, type SystemStatus } from '$lib/api/admin-system';
-	import SystemStatusCard from '$lib/components/admin/SystemStatusCard.svelte';
+	import { getAdminSystemStatus, type SystemStatus } from '#lib/api/admin-system.ts';
+	import SystemStatusCard from '#lib/components/admin/SystemStatusCard.svelte';
 
 	let status = $state<SystemStatus | null>(null);
 	let error = $state<string | null>(null);

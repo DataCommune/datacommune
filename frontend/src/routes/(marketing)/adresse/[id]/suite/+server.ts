@@ -6,9 +6,9 @@
 // follow-up of a fiche already counted costs nothing, and this endpoint opens no way around the gate.
 // Never indexed, never stored: a report is private to its visitor's allowance.
 import { error, json } from '@sveltejs/kit';
-import { getRapportAdresse } from '$lib/api/adresses';
-import { TITRE_PANNE_ADRESSE } from '$lib/data/recherche-lieux';
-import { fetchApiDeChargeur } from '$lib/server/api-route-fetch';
+import { getRapportAdresse } from '#lib/api/adresses.ts';
+import { TITRE_PANNE_ADRESSE } from '#lib/data/recherche-lieux.ts';
+import { fetchApiDeChargeur } from '#lib/server/api-route-fetch.ts';
 import { admettreOuRefuser } from '../admission.server';
 import type { RequestHandler } from './$types';
 

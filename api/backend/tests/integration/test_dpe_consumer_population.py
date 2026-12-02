@@ -57,8 +57,22 @@ _TABLES = {
         adresse_numero text, adresse_nom_voie text
     """,
     # 04.7-10: the departement view, rebuilt with the chain, reads the
-    # membership of a code in the referential.
-    "geo_communes": "code text, departement_code text",
+    # membership of a code in the referential. 04.11-02: the map view reads
+    # the whole referential of the map (names and contours, three levels).
+    "geo_communes": """
+        code text, nom text, departement_code text,
+        geometry geometry(MultiPolygon,4326)
+    """,
+    "geo_departements": "code text, nom text, geometry geometry(MultiPolygon,4326)",
+    "geo_arrondissements": """
+        code text, nom text, departement_code text, commune_code text,
+        geometry geometry(MultiPolygon,4326)
+    """,
+    # 04.11-13: the map view reads the passage of the INSEE codes (migration 118).
+    "cog_passage_communes": """
+        code_ancien text PRIMARY KEY, code_actuel text, chemin text[] NOT NULL,
+        motif text, nom_ancien text, date_evenement date, millesime smallint
+    """,
     "parcelles": """
         id_parcelle text, commune text, contenance numeric,
         geometrie geometry(MultiPolygon,4326)

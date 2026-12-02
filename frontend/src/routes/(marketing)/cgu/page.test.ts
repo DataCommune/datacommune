@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 
-import SiteFooter from '$lib/components/SiteFooter.svelte';
-import { ATTRIBUTION, CODE_SOURCE_URL } from '$lib/data/ouverture';
+import SiteFooter from '#lib/components/SiteFooter.svelte';
+import { ATTRIBUTION, CODE_SOURCE_URL } from '#lib/data/ouverture.ts';
 import Mentions from '../mentions-legales/+page.svelte';
 import Cgu from './+page.svelte';
 

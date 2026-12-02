@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CommuneSynthese } from '$lib/api/commune';
+import type { CommuneSynthese } from '#lib/api/commune.ts';
 import { panneauDeTheme } from './__fixtures__/fiche-commune-rendue';
-import { downloadCsv } from '$lib/utils/csv-download';
+import { downloadCsv } from '#lib/utils/csv-download.ts';
 import { ficheDepth, mapCommuneToFiche } from './commune-fiche';
 import { contexteLoyer } from './loyers-prediction';
 import fixture from './__fixtures__/loyers-cor06-api.json';

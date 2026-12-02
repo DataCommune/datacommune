@@ -5,8 +5,8 @@
 	// result and its counts. The stylesheet shows a large card before the page is hydrated. The page renders
 	// what the category holds.
 	import { untrack, type Snippet } from 'svelte';
-	import IconeCategorie from '$lib/components/ds/IconeCategorie.svelte';
-	import type { IdPartie, SignalPartie } from '$lib/data/questions';
+	import IconeCategorie from '#lib/components/ds/IconeCategorie.svelte';
+	import type { IdPartie, SignalPartie } from '#lib/data/questions.ts';
 
 	interface Props {
 		id: IdPartie;

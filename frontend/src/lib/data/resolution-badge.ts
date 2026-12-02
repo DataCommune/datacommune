@@ -13,7 +13,7 @@
 // that signal is dataset-scoped, not a global resolution-truth signal (RESEARCH Priority
 // Question 6, point 4).
 
-import type { ResolutionOutcome, ResultatMultiResolution } from '$lib/api/resolve';
+import type { ResolutionOutcome, ResultatMultiResolution } from '#lib/api/resolve.ts';
 
 export type ResolutionBadgeNiveau = 'adresse' | 'commune' | 'partiel' | 'none';
 export type ResolutionBadgeTon = 'info' | 'neutral' | 'watch';

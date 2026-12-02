@@ -1,13 +1,13 @@
 import { fireEvent, render, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CompareTable from './CompareTable.svelte';
-import { composeComparaison, composeComparaisonAdresses, composeComparaisonDocuments, factoriserMetadonnees } from '$lib/data/commune-comparison';
-import { projeterComparaisonAdresses } from '$lib/api/adresses';
-import { projeterComparaisonDocuments } from '$lib/api/documents-dpe';
-import adressesServies from '$lib/data/__fixtures__/adresse-comparaison.json';
-import documentsServis from '$lib/data/__fixtures__/dpe-comparaison.json';
-import type { ReponseApiComparaison } from '$lib/api/commune';
-import comparaisons from '$lib/data/__fixtures__/commune-comparaison.json';
+import { composeComparaison, composeComparaisonAdresses, composeComparaisonDocuments, factoriserMetadonnees } from '#lib/data/commune-comparison.ts';
+import { projeterComparaisonAdresses } from '#lib/api/adresses.ts';
+import { projeterComparaisonDocuments } from '#lib/api/documents-dpe.ts';
+import adressesServies from '#lib/data/__fixtures__/adresse-comparaison.json';
+import documentsServis from '#lib/data/__fixtures__/dpe-comparaison.json';
+import type { ReponseApiComparaison } from '#lib/api/commune.ts';
+import comparaisons from '#lib/data/__fixtures__/commune-comparaison.json';
 import source from './CompareTable.svelte?raw';
 
 // The table renders the model of the served comparison (D-48, D-49): the value or state of each

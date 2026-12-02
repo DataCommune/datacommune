@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DpeConsultedDocument, DpeInventoryPage, DpeLifecycle } from '$lib/api/dpe-inventory';
+import type { DpeConsultedDocument, DpeInventoryPage, DpeLifecycle } from '#lib/api/dpe-inventory.ts';
 import {
 	deriveDpeDocumentView,
 	deriveDpeInventoryView,

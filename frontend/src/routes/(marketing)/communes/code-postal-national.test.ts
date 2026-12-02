@@ -1,16 +1,16 @@
 // R-03 (2026-11-10): `/communes?q=75000` on the national instance named the 101 departements in one
 // sentence. The page now gives their number, and the arrondissement advice for 75000, 13000, 69000.
 import { render } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
 import { describe, expect, it, vi } from 'vitest';
-import { DEPARTEMENTS } from '$lib/data/departements';
-import { CONSEIL_CODE_POSTAL_PLM, CONSEIL_RECHERCHE_PAR_NOM } from '$lib/data/recherche-code-postal';
+import { DEPARTEMENTS } from '#lib/data/departements.ts';
+import { CONSEIL_CODE_POSTAL_PLM, CONSEIL_RECHERCHE_PAR_NOM } from '#lib/data/recherche-code-postal.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('$app/stores', () => ({
-	navigating: writable(null),
-	page: writable({ url: new URL('https://fixture/communes?q=75000') })
-}));
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../tests/app-state.svelte.ts');
+	etat.definirPage({ url: new URL('https://fixture/communes?q=75000') });
+	return etat;
+});
 
 import { load, type CommunesPageData } from './+page';
 import Page from './+page.svelte';

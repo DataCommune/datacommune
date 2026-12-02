@@ -1,4 +1,4 @@
-import type { FicheCriticalSummary, FicheGrid, FicheGridCell, FicheGridRow } from '$lib/types/fiche-grid';
+import type { FicheCriticalSummary, FicheGrid, FicheGridCell, FicheGridRow } from '#lib/types/fiche-grid.ts';
 import type { BienHierarchyModel } from './bien-hierarchy';
 
 export interface BienHierarchyPresentation {

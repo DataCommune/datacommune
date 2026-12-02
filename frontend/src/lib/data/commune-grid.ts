@@ -7,9 +7,9 @@ import type {
 	ProvenanceIndicateur,
 	SourceAttribution,
 	StatistiquesFenetreDvf
-} from '$lib/api/commune';
-import type { FieldPresentation, KpiItem, KvRow, ThemeModel } from '$lib/types/fiche';
-import type { FicheGrid, FicheGridCell, FicheGridColumn, FicheCriticalSummary } from '$lib/types/fiche-grid';
+} from '#lib/api/commune.ts';
+import type { FieldPresentation, KpiItem, KvRow, ThemeModel } from '#lib/types/fiche.ts';
+import type { FicheGrid, FicheGridCell, FicheGridColumn, FicheCriticalSummary } from '#lib/types/fiche-grid.ts';
 // Type-only: commune-kpi.ts imports this module at runtime, the reverse import is erased.
 import type { EntreeVolet, EtatAbsence, EtatKpi, KpiCommune, SourceKpi, ValeurServie } from './commune-kpi';
 import { mapCommuneToFiche } from './commune-fiche';

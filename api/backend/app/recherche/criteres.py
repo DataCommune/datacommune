@@ -34,7 +34,11 @@ LONGUEUR_MAX = 64
 ESPACE_FINE = "\N{NARROW NO-BREAK SPACE}"
 ESPACE_INSECABLE = "\N{NO-BREAK SPACE}"
 
-PARAMETRES = frozenset({"f", "dep", "region", "tri", "page", "par_page"})
+# A radius around a commune ([VI-4], Ianis, 2026-11-29: « Oui, borné à 50 km »).
+RAYON_MIN_KM, RAYON_MAX_KM = 1, 50
+RAYON_DEFAUT_KM = 20
+
+PARAMETRES = frozenset({"f", "dep", "region", "rayon", "tri", "page", "par_page"})
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,9 @@ class Indicateur:
     effectif: str | None = None
     millesime: tuple[str, ...] = ()
     annee: bool = False
+    # Panel of the criteria (plan 04.14-10): theme and short label of a field.
+    theme: str = ""
+    libelle_court: str = ""
 
     @property
     def numerique(self) -> bool:
@@ -78,6 +85,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "dvf",
             "prix médian des maisons",
             feminin=False,
+            theme="Prix d'achat",
+            libelle_court="Maisons",
             unite="€/m²",
             effectif="nb_mutations_12m_maison",
         ),
@@ -88,6 +97,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "dvf",
             "prix médian des appartements",
             feminin=False,
+            theme="Prix d'achat",
+            libelle_court="Appartements",
             unite="€/m²",
             effectif="nb_mutations_12m_appartement",
         ),
@@ -98,6 +109,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "dvf",
             "prix médian des logements (maisons et appartements)",
             feminin=False,
+            theme="Prix d'achat",
+            libelle_court="Tous logements",
             unite="€/m²",
             effectif="nb_mutations_12m",
         ),
@@ -108,6 +121,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "dvf",
             "nombre de ventes de logements sur 12 mois",
             feminin=False,
+            theme="Prix d'achat",
+            libelle_court="Ventes sur 12 mois",
             unite="",
         ),
         _ind(
@@ -117,6 +132,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "loyers",
             "loyer d'annonce des appartements",
             feminin=False,
+            theme="Loyers",
+            libelle_court="Appartements",
             unite="€/m²/mois",
             millesime=("loyers_appartement", "annee"),
         ),
@@ -127,6 +144,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "loyers",
             "loyer d'annonce des maisons",
             feminin=False,
+            theme="Loyers",
+            libelle_court="Maisons",
             unite="€/m²/mois",
             millesime=("loyers_maison", "annee"),
         ),
@@ -137,6 +156,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "demographie",
             "population",
             feminin=True,
+            theme="Habitants",
+            libelle_court="Population",
             unite="habitants",
             millesime=("annee_demographie",),
         ),
@@ -147,6 +168,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "demographie",
             "densité",
             feminin=True,
+            theme="Habitants",
+            libelle_court="Densité",
             unite="hab./km²",
             millesime=("annee_demographie",),
         ),
@@ -157,6 +180,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "revenus",
             "revenu médian par unité de consommation",
             feminin=False,
+            theme="Habitants",
+            libelle_court="Revenu médian",
             unite="€ par an",
             millesime=("annee_revenus",),
         ),
@@ -167,6 +192,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "revenus",
             "taux de pauvreté",
             feminin=False,
+            theme="Habitants",
+            libelle_court="Pauvreté",
             unite="%",
             millesime=("annee_revenus",),
         ),
@@ -177,6 +204,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "fiscalite",
             "taux de taxe foncière sur le bâti",
             feminin=False,
+            theme="Impôts locaux",
+            libelle_court="Taxe foncière",
             unite="%",
             millesime=("annee_fiscalite",),
         ),
@@ -187,6 +216,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "fiscalite",
             "taux de taxe d'enlèvement des ordures ménagères",
             feminin=False,
+            theme="Impôts locaux",
+            libelle_court="Ordures ménagères (TEOM)",
             unite="%",
             millesime=("annee_fiscalite",),
         ),
@@ -197,6 +228,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "fiscalite",
             "taux de taxe d'habitation des résidences secondaires",
             feminin=False,
+            theme="Impôts locaux",
+            libelle_court="Résidences secondaires",
             unite="%",
             millesime=("annee_fiscalite",),
         ),
@@ -207,6 +240,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "zonage_abc",
             "zone ABC",
             feminin=True,
+            theme="Loyers",
+            libelle_court="Zone ABC",
             unite="",
             classes=("Abis", "A", "B1", "B2", "C"),
         ),
@@ -217,6 +252,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "vacance",
             "taux de logements vacants du parc privé",
             feminin=False,
+            theme="Énergie et logement",
+            libelle_court="Logements vacants",
             unite="%",
             millesime=("annee_vacance",),
         ),
@@ -227,6 +264,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "connectivite",
             "part des immeubles raccordables à la fibre",
             feminin=True,
+            theme="Énergie et logement",
+            libelle_court="Fibre",
             unite="%",
         ),
         _ind(
@@ -236,6 +275,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "dpe",
             "part des DPE classés F ou G",
             feminin=True,
+            theme="Énergie et logement",
+            libelle_court="Passoires (DPE F ou G)",
             unite="%",
         ),
         _ind(
@@ -245,6 +286,8 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "dpe",
             "classe DPE médiane",
             feminin=True,
+            theme="Énergie et logement",
+            libelle_court="DPE médian",
             unite="",
             classes=("A", "B", "C", "D", "E", "F", "G"),
         ),
@@ -255,10 +298,35 @@ INDICATEURS: dict[str, Indicateur] = dict(
             "dpe",
             "année de construction médiane des logements diagnostiqués",
             feminin=True,
+            theme="Énergie et logement",
+            libelle_court="Année de construction",
             unite="",
             annee=True,
         ),
     )
+)
+
+# Order of the panel (plan 04.14-10), theme after theme: 4 + 3 + 5 + 4 + 3 keys.
+ORDRE_CATALOGUE: tuple[str, ...] = (
+    "prix_maison",
+    "prix_appartement",
+    "prix_m2",
+    "ventes",
+    "loyer_appartement",
+    "loyer_maison",
+    "zone_abc",
+    "dpe_median",
+    "passoires",
+    "annee_construction",
+    "vacance",
+    "fibre",
+    "population",
+    "densite",
+    "revenu_median",
+    "pauvrete",
+    "taxe_fonciere",
+    "teom",
+    "taxe_residence_secondaire",
 )
 
 _IDENTIFIANT = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -389,6 +457,17 @@ class Tri:
 
 
 @dataclass(frozen=True)
+class Rayon:
+    """Communes whose point lies within *km* of the point of *code_insee*."""
+
+    code_insee: str
+    km: int
+
+    def parametre(self) -> str:
+        return f"{self.code_insee}.{self.km}"
+
+
+@dataclass(frozen=True)
 class Recherche:
     """A validated search: criteria, scope, sort and page."""
 
@@ -398,6 +477,7 @@ class Recherche:
     tri: Tri = field(default_factory=lambda: Tri("population", "desc", True))
     page: int = 1
     par_page: int = PAR_PAGE_DEFAUT
+    rayon: Rayon | None = None
 
     def perimetre_demande(self) -> tuple[str, ...]:
         """Departements named by ``dep`` and ``region``, without repetition."""
@@ -418,6 +498,8 @@ class Recherche:
         parties = [("f", c.parametre()) for c in self.criteres]
         parties += [("dep", d) for d in self.departements]
         parties += [("region", r) for r in self.regions]
+        if self.rayon is not None:
+            parties.append(("rayon", self.rayon.parametre()))
         if not self.tri.par_defaut:
             parties.append(("tri", self.tri.parametre()))
         if page and self.page != 1:
@@ -565,6 +647,26 @@ def _lire_codes(
     return tuple(dict.fromkeys(code.upper() for code in codes))
 
 
+_CODE_INSEE = re.compile(r"^(?:\d{5}|2[AB]\d{3})$")
+
+
+def lire_rayon(texte: str) -> Rayon:
+    """``<code_insee>.<km>`` to a radius, or a 422 naming ``rayon``.
+
+    The commune itself is checked against the referential by the search
+    (an unknown code is a 422 there too).
+    """
+    code, _, km = texte.partition(".")
+    if not _CODE_INSEE.match(code.upper()):
+        raise _refus("rayon", f"« {_cite(code)} » n'est pas un code INSEE de commune")
+    if not km.isdigit() or not RAYON_MIN_KM <= int(km) <= RAYON_MAX_KM:
+        raise _refus(
+            "rayon",
+            f"la distance est un nombre entier de {RAYON_MIN_KM} à {RAYON_MAX_KM} km",
+        )
+    return Rayon(code.upper(), int(km))
+
+
 def lire_recherche(parametres: Mapping[str, list[str]]) -> Recherche:
     """A whole query string (each name with its values) to a validated search."""
     inconnus = sorted(set(parametres) - PARAMETRES)
@@ -573,7 +675,7 @@ def lire_recherche(parametres: Mapping[str, list[str]]) -> Recherche:
             _cite(inconnus[0]),
             f"paramètre non pris en charge (permis : {', '.join(sorted(PARAMETRES))})",
         )
-    for nom in ("tri", "page", "par_page"):
+    for nom in ("rayon", "tri", "page", "par_page"):
         if len(parametres.get(nom, [])) > 1:
             raise _refus(nom, "une seule valeur est permise")
     criteres = _lire_criteres(parametres.get("f", []))
@@ -593,4 +695,5 @@ def lire_recherche(parametres: Mapping[str, list[str]]) -> Recherche:
         1,
         PAR_PAGE_MAX,
     )
-    return Recherche(criteres, departements, regions, tri, page, par_page)
+    rayon = lire_rayon(parametres["rayon"][0]) if parametres.get("rayon") else None
+    return Recherche(criteres, departements, regions, tri, page, par_page, rayon)

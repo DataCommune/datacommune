@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { listAdminAudit, type AdminAuditEntry } from '$lib/api/admin-audit';
-	import AdminAuditTable from '$lib/components/admin/AdminAuditTable.svelte';
+	import { listAdminAudit, type AdminAuditEntry } from '#lib/api/admin-audit.ts';
+	import AdminAuditTable from '#lib/components/admin/AdminAuditTable.svelte';
 
 	// Single source of truth for the audit action filter dropdown.
 	// Must stay in sync with backend admin action set (Phases 15-19).
@@ -21,14 +21,14 @@
 	] as const;
 
 	// URL-synced state
-	let adminUserId = $state($page.url.searchParams.get('admin_user_id') ?? '');
-	let actionFilter = $state($page.url.searchParams.get('action') ?? '');
-	let targetType = $state($page.url.searchParams.get('target_type') ?? '');
-	let targetId = $state($page.url.searchParams.get('target_id') ?? '');
-	let dateFrom = $state($page.url.searchParams.get('date_from') ?? '');
-	let dateTo = $state($page.url.searchParams.get('date_to') ?? '');
-	let currentPage = $state(Number($page.url.searchParams.get('page') ?? '1'));
-	let lastUrlSearch = $state($page.url.search);
+	let adminUserId = $state(page.url.searchParams.get('admin_user_id') ?? '');
+	let actionFilter = $state(page.url.searchParams.get('action') ?? '');
+	let targetType = $state(page.url.searchParams.get('target_type') ?? '');
+	let targetId = $state(page.url.searchParams.get('target_id') ?? '');
+	let dateFrom = $state(page.url.searchParams.get('date_from') ?? '');
+	let dateTo = $state(page.url.searchParams.get('date_to') ?? '');
+	let currentPage = $state(Number(page.url.searchParams.get('page') ?? '1'));
+	let lastUrlSearch = $state(page.url.search);
 
 	// Fetch results
 	let entries = $state<AdminAuditEntry[]>([]);
@@ -48,14 +48,14 @@
 		if (dateTo) sp.set('date_to', dateTo);
 		if (currentPage > 1) sp.set('page', String(currentPage));
 		const qs = sp.toString();
-		goto(`/admin/audit${qs ? '?' + qs : ''}`, { replaceState: true, keepFocus: true });
+		goto(`/admin/audit${qs ? '?' + qs : ''}`, { replaceState: true, reset: false });
 	}
 
 	$effect(() => {
-		const urlSearch = $page.url.search;
+		const urlSearch = page.url.search;
 		if (urlSearch === lastUrlSearch) return;
 		lastUrlSearch = urlSearch;
-		const params = $page.url.searchParams;
+		const params = page.url.searchParams;
 		adminUserId = params.get('admin_user_id') ?? '';
 		actionFilter = params.get('action') ?? '';
 		targetType = params.get('target_type') ?? '';

@@ -5,38 +5,28 @@
 // (04-DECISIONS-TEXTES, 04-04 rows 13 and 14) an unknown or malformed number answers 404 and an
 // outage 503, rendered by `+error.svelte` with the same content.
 import { fireEvent, render, within } from '@testing-library/svelte';
-import type { Writable } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
-vi.mock('$app/stores', async () => {
-	const { writable } = await import('svelte/store');
-	return {
-		page: writable({ status: 200, error: null, params: {}, url: new URL('https://site.invalid/') }),
-		navigating: writable(null)
-	};
+vi.mock('$app/state', async () => {
+	const etat = await import('../../../../tests/app-state.svelte.ts');
+	etat.definirPage({ status: 200, error: null, params: {}, url: new URL('https://site.invalid/') });
+	return etat;
 });
 
 import { invalidateAll } from '$app/navigation';
 import { goto } from '$app/navigation';
-import { documentComparisonSelection } from '$lib/stores/comparison-selection.svelte';
-import { navigating, page } from '$app/stores';
-import type { DocumentDpePublic } from '$lib/api/documents-dpe';
-import type { ValeurLieu } from '$lib/api/adresses';
-import { DEPARTEMENTS } from '$lib/data/departements';
-import { TITRE_LIMITE, messageLimite } from '$lib/data/panne';
-import { SITE_URL } from '$lib/config';
+import { documentComparisonSelection } from '#lib/stores/comparison-selection.svelte.ts';
+import { definirNavigation, definirPage } from '../../../../tests/app-state.svelte.ts';
+import type { DocumentDpePublic } from '#lib/api/documents-dpe.ts';
+import type { ValeurLieu } from '#lib/api/adresses.ts';
+import { DEPARTEMENTS } from '#lib/data/departements.ts';
+import { TITRE_LIMITE, messageLimite } from '#lib/data/panne.ts';
+import { SITE_URL } from '#lib/config.ts';
 import { load, type DocumentPageData } from './+page.server';
 import ErrorPage from './+error.svelte';
 import Page from './+page.svelte';
 
-const navigatingStore = navigating as unknown as Writable<unknown>;
-const pageStore = page as unknown as Writable<{
-	status: number;
-	error: { message: string; departements?: string[] } | null;
-	params: Record<string, string>;
-	url: URL;
-}>;
 const NB = String.fromCharCode(0x00a0);
 const NNB = String.fromCharCode(0x202f);
 const NUMERO = '2485E0000003C';
@@ -98,7 +88,7 @@ function afficher(issue: DocumentPageData['issue'], numero = NUMERO) {
 }
 
 afterEach(() => {
-	navigatingStore.set(null);
+	definirNavigation(null);
 	vi.mocked(invalidateAll).mockClear();
 });
 
@@ -544,12 +534,12 @@ describe('/dpe/[numero] — Classes déclarées (UI-SPEC v4 § 6.7)', () => {
 
 describe('/dpe/[numero] — page d’erreur : inconnu, mal formé, panne (SEM-01, 2026-10-05)', () => {
 	function rendreErreur(status: number, error: { message: string; departements?: string[] }, numero = NUMERO) {
-		pageStore.set({ status, error, params: { numero }, url: new URL(`https://site.invalid/dpe/${numero}`) });
+		definirPage({ status, error: { status, ...error }, params: { numero }, url: new URL(`https://site.invalid/dpe/${numero}`) });
 		return render(ErrorPage);
 	}
 
 	afterEach(() => {
-		pageStore.set({ status: 200, error: null, params: {}, url: new URL('https://site.invalid/') });
+		definirPage({ status: 200, error: null, params: {}, url: new URL('https://site.invalid/') });
 	});
 
 	// Owner decision of 2026-11-09: with the whole country served, the page says how many departements,
@@ -632,7 +622,7 @@ describe('/dpe/[numero] — états rendus par la page (SEM-01)', () => {
 	});
 
 	it('navigation client vers un autre document : aria-busy, « Chargement du document… », aucun chiffre', () => {
-		navigatingStore.set({ to: { route: { id: '/(marketing)/dpe/[numero]' }, params: { numero: '2585E0000004D' } } });
+		definirNavigation({ to: { route: { id: '/(marketing)/dpe/[numero]' }, params: { numero: '2585E0000004D' } } });
 		const { container, getByRole } = afficher({ kind: 'ok', document: document() });
 
 		const section = container.querySelector('[aria-busy="true"]');
