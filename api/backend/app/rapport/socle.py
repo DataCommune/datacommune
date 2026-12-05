@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adresse.blocs import faits_de_provenance, lire_bloc, periode_de_source
 from app.adresse.lieu import Contexte as ContexteLieu
 from app.adresse.lieu import PanneAmont as PanneAmont
-from app.adresse.relations import PointBan
+from app.adresse.relations import ParcelleDuBatimentRnb, PointBan
 from app.adresse.schemas import IdentiteAdresse, RelationParcelle
 from app.common.geo import normalize_code_insee
 from app.common.source_catalog import DATASET_CATALOG
@@ -83,6 +83,9 @@ class ContexteRapport:
 
     ``amonts`` maps a theme id to the answer of its upstream reader, or to
     :class:`PanneAmont` (the outage of the address page) when it raised.
+    ``parcelle_rnb``: the parcel of the RNB building retained in place of the
+    parcel of the point (``app.rapport.parcelle_rnb``); ``identite`` then
+    names it, the served identity does not.
     """
 
     session: AsyncSession
@@ -93,6 +96,7 @@ class ContexteRapport:
     as_of: date
     memo: Memo
     amonts: dict[str, Any] = field(default_factory=dict)
+    parcelle_rnb: ParcelleDuBatimentRnb | None = None
 
     @property
     def lieu(self) -> ContexteLieu:

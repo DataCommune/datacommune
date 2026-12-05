@@ -170,10 +170,11 @@ def test_bdtopo_feed_edition_is_compared_with_the_edition_the_code_downloads():
 
     ligne = _run((sonde,), servi, {sonde.url: httpx.Response(200, text=ATOM_BDTOPO)})[0]
 
-    assert ligne["servi"]["edition"] == "2025-12-15"
+    # BDTOPO_EDITION follows the newest edition of the feed (2026-12-03).
+    assert ligne["servi"]["edition"] == "2026-09-15"
     assert ligne["amont"]["edition"] == "2026-09-15"
     assert ligne["amont"]["date"] == "2026-10-01"
-    assert ligne["verdict"] == "plus_recente"
+    assert ligne["verdict"] == "a_jour"
     assert ligne["reimport"] == "3 h 46"
 
 

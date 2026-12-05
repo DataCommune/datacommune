@@ -12,6 +12,7 @@ import logging
 import httpx
 
 from app.common.exceptions import UpstreamUnavailableError
+from app.common.geo import normalize_code_insee
 from app.common.http import CONTEXTE_TLS
 from app.common.proxy_coverage import ProxySource, bounded_rows, unavailable
 from app.config import settings
@@ -73,6 +74,46 @@ def _safe_json(response: httpx.Response) -> dict | None:
     return data
 
 
+def _liste_vide(reponse: httpx.Response) -> bool:
+    """A 200 list answer holding no row and announcing none beyond it."""
+    if reponse.status_code != 200:
+        return False
+    try:
+        bloc = reponse.json()
+    except ValueError:
+        return False
+    return (
+        isinstance(bloc, dict)
+        and bloc.get("data") == []
+        and not bloc.get("next")
+        and not bloc.get("results")
+    )
+
+
+async def get_commune(
+    client: httpx.AsyncClient, chemin: str, params: dict
+) -> tuple[httpx.Response, str | None]:
+    """GET a Géorisques list, and the INSEE code it was read at.
+
+    Géorisques does not list everything under the code of an arrondissement
+    of Paris, Lyon or Marseille (probe of 2026-12-02: GASPAR, catnat and ICPE
+    answer under the commune only, radon under the arrondissement only). An
+    arrondissement Géorisques lists nothing under is read again at its parent
+    commune, so that its empty list is never served as an absence; the
+    failure of that second read is the answer. Without ``code_insee`` in
+    *params*, one plain GET. The address report applies the same rule to its
+    paginated lists (``app.rapport.partage.lignes_commune``).
+    """
+    code = params.get("code_insee")
+    reponse = await client.get(chemin, params=params)
+    if not code:
+        return reponse, None
+    parent = normalize_code_insee(code)
+    if parent == code or not _liste_vide(reponse):
+        return reponse, code
+    return await client.get(chemin, params={**params, "code_insee": parent}), parent
+
+
 async def query_all_risks(  # noqa: C901
     lat: float,
     lon: float,
@@ -116,11 +157,14 @@ async def query_all_risks(  # noqa: C901
             icpe_params["latlon"] = latlon
             icpe_params["rayon"] = rayon_m
 
+        async def liste(chemin: str, params: dict) -> httpx.Response:
+            return (await get_commune(client, chemin, params))[0]
+
         results = await asyncio.gather(
-            client.get("/gaspar/risques", params=gaspar_params),
+            liste("/gaspar/risques", gaspar_params),
             client.get("/rga", params=rga_params),
-            client.get("/radon", params=radon_params),
-            client.get("/installations_classees", params=icpe_params),
+            liste("/radon", radon_params),
+            liste("/installations_classees", icpe_params),
             return_exceptions=True,
         )
 

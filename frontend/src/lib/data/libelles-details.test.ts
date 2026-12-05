@@ -28,6 +28,27 @@ describe('details labels', () => {
 		for (const brut of ['Documents dpe', 'Exception copropriete', 'Batiments parcelle']) expect(tout).not.toContain(brut);
 	});
 
+	it('words the parcel retained through the RNB building (A3, 2026-12-03)', () => {
+		const details = {
+			identifiant: '85138000AD0130',
+			contenance_m2: 1470,
+			rattachement_rnb: { batiment_rnb: 'FATWEFSS3VHT', distance_m: 0.6, raison: 'parcelle_sans_batiment', parcelle_du_point: '85138000AD0129' }
+		};
+		expect(codesSansLibelle(details, 'parcelle')).toEqual([]);
+		expect(codesSansLibelle({ rattachement_rnb: { raison: 'point_hors_parcelle', parcelle_du_point: null } }, 'parcelle')).toEqual([]);
+	});
+
+	it('the flood zones read at the point read as words (quick 261203-a2)', () => {
+		const details = {
+			zones_inondables_adresse: [{ type_inondation: 'Submersion marine', alea: 'Moyen', hauteur_eau: '1 à 2 m' }],
+			zonage_reglementaire_adresse: [{ plan: 'PPRL-Faute-sur-mer', zone: 'Zone Rc', reglement: 'Interdiction', etat: 'Approuvé' }],
+			plans_prevention_adresse: ['PPRL-Faute-sur-mer']
+		};
+		expect(codesSansLibelle(details, 'inondation')).toEqual([]);
+		expect(valeursBrutes(details, 'inondation')).toEqual([]);
+		for (const panne of ['zones_tri', 'zones_ppr']) expect(codesSansLibelle({ [panne]: 1 })).toEqual([]);
+	});
+
 	it('detects a code without words', () => {
 		expect(codesSansLibelle({ cle_inconnue_zz: 1, motif: 'motif_inconnu_zz', commune: 'x' })).toEqual(['cle_inconnue_zz', 'motif_inconnu_zz']);
 	});

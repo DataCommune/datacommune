@@ -92,6 +92,10 @@ MOTIFS: dict[str, str] = {
         "Plusieurs bâtiments du registre national portent cette adresse"
     ),
     "point_hors_parcelle": "Le point de l\u2019adresse ne tombe dans aucune parcelle",
+    "parcelle_du_batiment_rnb": (
+        "Parcelle du bâtiment que le RNB rattache à l\u2019adresse"
+    ),
+    "batiment_rnb_de_l_adresse": "Bâtiment que le RNB rattache à l\u2019adresse",
     "parcelle_indeterminee": "La parcelle de l\u2019adresse n\u2019est pas déterminée",
     "parcelles_multiples": "Plusieurs parcelles possibles",
     "parcelle_non_verifiee": "Parcelle non vérifiée",
@@ -139,6 +143,49 @@ MOTIFS: dict[str, str] = {
     "zones_multiples": "Plusieurs zones au point",
     "indeterminee": "indéterminé",
     "unique": "unique",
+    # Reasons the report modules emit, worded with their accents: the code made
+    # readable read « Lecture incomplete » on the page (recette of 2026-12-05).
+    "aucun_carreau": "Aucun carreau",
+    "aucun_indice_du_jour": "Aucun indice du jour",
+    "aucun_iris": "Aucun IRIS",
+    "aucun_prelevement": "Aucun prélèvement",
+    "aucune_ecole_publique": "Aucune école publique",
+    "aucune_formation": "Aucune formation",
+    "calendrier_outre_mer_non_servi": "Calendrier non servi outre-mer",
+    "carreau_impute": "Revenu imputé sur ce carreau : valeur non reprise",
+    "carreaux_multiples": "Carreaux multiples",
+    "chiffre_absent": "Chiffre absent",
+    "commune_absente": "Commune absente",
+    "commune_absente_de_la_synthese": "Commune absente de la synthèse",
+    "commune_georisques_differente": "Commune Géorisques différente",
+    "commune_indeterminee": "La commune de l\u2019adresse n\u2019est pas déterminée",
+    "dates_non_publiees": "Dates non publiées",
+    "departement_non_heberge": "Département pas encore couvert",
+    "fin_non_publiee": "Fin non publiée",
+    "formations_multiples": "Formations multiples",
+    "horaires_gtfs_non_importes": "Horaires des lignes pas encore importés",
+    "hors_rge_alti": "Hors RGE ALTI",
+    "indice_absent": "Indice absent",
+    "indices_contradictoires": "Indices contradictoires",
+    "iris_multiples": "IRIS multiples",
+    "lecture_incomplete": "Lecture incomplète",
+    "liste_incomplete": "Liste incomplète",
+    "loyers_reference_non_importes": "Loyers de référence pas encore importés",
+    "majoration_non_importee": "Majoration pas encore importée",
+    "mandat_non_importe": "Mandat du syndic pas encore importé",
+    "mandat_non_renseigne": "Mandat non renseigné",
+    "moyennes_geodair_non_importees": "Moyennes annuelles Geodair pas encore importées",
+    "non_diffuse": "Non diffusé",
+    "non_reporte_au_plu": "Non reporté au PLU",
+    "sans_information_plu": "Sans information PLU",
+    "seule_commune_du_departement": "Seule commune du département, pas de comparaison",
+    "taux_manquants_au_departement": "Taux manquants pour ce département",
+    # Names of the attachment rules and links (rattachement.entite, maillons).
+    "adresse_saisie_diagnostiqueur": "Adresse saisie par le diagnostiqueur",
+    "batiment_du_point": "Bâtiment du point",
+    "batiment_groupe_bdnb_de_la_parcelle": "Groupe de bâtiments BDNB de la parcelle",
+    "parcelle_du_point": "Parcelle du point",
+    "parcelle_errial": "Parcelle de l\u2019état des risques (ERRIAL)",
 }
 
 
@@ -151,6 +198,13 @@ def libelle_code(code: str) -> str:
     """« plusieurs_batiments_sur_la_parcelle » → its sentence, or the code
     made readable."""
     return MOTIFS.get(code) or humaniser(code)
+
+
+def a_distance(metres: float) -> str:
+    """« à moins d'un mètre », « à 4 m » (rounded half up)."""
+    if metres < 1:
+        return "à moins d'un mètre"
+    return f"à {arrondi(metres, 0):f} m"
 
 
 LIBELLE_STATUT = {
@@ -168,6 +222,8 @@ BADGE_MAX = 24
 LIBELLES_MOTIFS_COURTS = {
     "point_hors_parcelle": "Non rattaché",
     "parcelle_non_verifiee": "Non rattaché",
+    # Its sentence is too long for a badge, its code made readable lost its accents.
+    "commune_indeterminee": "Commune indéterminée",
 }
 
 

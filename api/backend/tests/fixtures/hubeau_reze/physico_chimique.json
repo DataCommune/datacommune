@@ -1,0 +1,345 @@
+{
+ "count": 68,
+ "data": [
+  {
+   "code_prelevement": "04400276087",
+   "date_prelevement": "2026-09-24T11:07:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400276087",
+   "date_prelevement": "2026-09-24T11:07:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400276050",
+   "date_prelevement": "2026-09-22T12:09:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400276050",
+   "date_prelevement": "2026-09-22T12:09:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275986",
+   "date_prelevement": "2026-09-16T13:17:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275986",
+   "date_prelevement": "2026-09-16T13:17:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275989",
+   "date_prelevement": "2026-09-15T09:28:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275989",
+   "date_prelevement": "2026-09-15T09:28:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275797",
+   "date_prelevement": "2026-08-27T13:19:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275797",
+   "date_prelevement": "2026-08-27T13:19:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275737",
+   "date_prelevement": "2026-08-20T10:14:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275907",
+   "date_prelevement": "2026-08-20T09:56:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275907",
+   "date_prelevement": "2026-08-20T09:56:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275733",
+   "date_prelevement": "2026-08-20T09:51:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275642",
+   "date_prelevement": "2026-08-11T14:50:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275642",
+   "date_prelevement": "2026-08-11T14:50:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275463",
+   "date_prelevement": "2026-07-07T07:38:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400275463",
+   "date_prelevement": "2026-07-07T07:38:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273149",
+   "date_prelevement": "2026-06-18T08:45:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273149",
+   "date_prelevement": "2026-06-18T08:45:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273118",
+   "date_prelevement": "2026-06-16T14:17:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273118",
+   "date_prelevement": "2026-06-16T14:17:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273117",
+   "date_prelevement": "2026-06-16T12:20:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273117",
+   "date_prelevement": "2026-06-16T12:20:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273183",
+   "date_prelevement": "2026-06-02T13:54:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400273183",
+   "date_prelevement": "2026-06-02T13:54:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272728",
+   "date_prelevement": "2026-05-28T11:30:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272728",
+   "date_prelevement": "2026-05-28T11:30:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272667",
+   "date_prelevement": "2026-05-21T14:16:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272667",
+   "date_prelevement": "2026-05-21T14:16:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272801",
+   "date_prelevement": "2026-05-12T11:09:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272801",
+   "date_prelevement": "2026-05-12T11:09:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272745",
+   "date_prelevement": "2026-05-05T12:28:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272745",
+   "date_prelevement": "2026-05-05T12:28:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272391",
+   "date_prelevement": "2026-04-07T11:53:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272391",
+   "date_prelevement": "2026-04-07T11:53:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272390",
+   "date_prelevement": "2026-04-07T11:32:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272390",
+   "date_prelevement": "2026-04-07T11:32:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272388",
+   "date_prelevement": "2026-04-07T11:08:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400272388",
+   "date_prelevement": "2026-04-07T11:08:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271554",
+   "date_prelevement": "2026-03-26T10:15:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271554",
+   "date_prelevement": "2026-03-26T10:15:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271556",
+   "date_prelevement": "2026-03-24T10:07:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271556",
+   "date_prelevement": "2026-03-24T10:07:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271555",
+   "date_prelevement": "2026-03-24T09:30:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271555",
+   "date_prelevement": "2026-03-24T09:30:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271601",
+   "date_prelevement": "2026-03-03T09:42:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271601",
+   "date_prelevement": "2026-03-03T09:42:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271107",
+   "date_prelevement": "2026-02-26T10:44:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271107",
+   "date_prelevement": "2026-02-26T10:44:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271067",
+   "date_prelevement": "2026-02-19T09:39:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271067",
+   "date_prelevement": "2026-02-19T09:39:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271443",
+   "date_prelevement": "2026-02-04T09:06:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271443",
+   "date_prelevement": "2026-02-04T09:06:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271444",
+   "date_prelevement": "2026-02-04T08:47:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400271444",
+   "date_prelevement": "2026-02-04T08:47:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400270879",
+   "date_prelevement": "2026-01-08T11:30:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400270879",
+   "date_prelevement": "2026-01-08T11:30:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269627",
+   "date_prelevement": "2025-12-19T09:44:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269627",
+   "date_prelevement": "2025-12-19T09:44:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269628",
+   "date_prelevement": "2025-12-19T09:27:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269628",
+   "date_prelevement": "2025-12-19T09:27:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269737",
+   "date_prelevement": "2025-12-09T13:32:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269737",
+   "date_prelevement": "2025-12-09T13:32:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269738",
+   "date_prelevement": "2025-12-09T12:12:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269738",
+   "date_prelevement": "2025-12-09T12:12:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269741",
+   "date_prelevement": "2025-12-09T11:47:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  },
+  {
+   "code_prelevement": "04400269741",
+   "date_prelevement": "2025-12-09T11:47:00Z",
+   "conformite_limites_pc_prelevement": "C"
+  }
+ ]
+}

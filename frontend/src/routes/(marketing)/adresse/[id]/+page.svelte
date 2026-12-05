@@ -61,6 +61,7 @@
 		PHRASE_SANS_TYPE,
 		RECHARGER_VENTES,
 		TITRE_COMPARABLES,
+		RATTACHEMENT_VENTES_RNB,
 		TITRE_VENTES,
 		TITRE_VENTES_ADRESSE,
 		lienPage,
@@ -734,6 +735,9 @@
 					<span>DVF (DGFiP){#if listeVentes.periode}{' · '}{listeVentes.periode}{/if} · ventes de la parcelle, rattachées à aucun logement</span>
 					<SourceButton libelle="ventes publiées sur la parcelle" onouvrir={(declencheur) => panneauVentes?.ouvrir(declencheur)} />
 				</p>
+				{#if listeVentes.rattachement === 'parcelle_du_batiment_rnb'}
+					<p class="ventes-rattachement">{RATTACHEMENT_VENTES_RNB}</p>
+				{/if}
 				{#if listeVentes.total === 0}
 					<p class="ventes-phrase">{phraseZeroVentes(listeVentes.periode)}</p>
 				{:else}
@@ -1505,7 +1509,8 @@
 		margin-top: var(--s5);
 	}
 
-	.ventes-recouvrement {
+	.ventes-recouvrement,
+	.ventes-rattachement {
 		max-width: var(--mesure);
 		margin: 0 0 var(--s4);
 		font-size: 16px;

@@ -479,7 +479,7 @@ async def test_an_order_listed_to_the_old_end_is_not_said_ended(code, fin, au, j
         "suite_non_listee",
     )
     assert theme.verdict == (
-        f"Arrêté listé jusqu'au {fin} ; la loi prolonge l'expérimentation "
+        f"Arrêté listé jusqu'au {fin}\u202f; la loi prolonge l'expérimentation "
         "jusqu'en 2028, la liste lue ne dit pas encore la suite."
     )
     assert len(theme.verdict) <= 140
@@ -504,7 +504,7 @@ async def test_an_order_listed_to_the_old_end_is_ended_after_the_new_one():
     theme = await _de_la_liste_reelle("75056", "2028-11-25")
     assert (theme.etat, theme.details["statut"]) == ("ok", "echu")
     assert theme.verdict == (
-        "Arrêté d'encadrement des loyers échu le 24 novembre 2026 ; aucun arrêté "
+        "Arrêté d'encadrement des loyers échu le 24 novembre 2026\u202f; aucun arrêté "
         "plus récent n'est connu."
     )
 
@@ -607,7 +607,7 @@ async def test_the_global_rate_is_compared_to_the_plain_mean_of_the_departement(
     )
     theme = await module.lire(_contexte())
     assert theme.verdict.startswith("Taux global de taxe foncière sur le bâti")
-    assert "53,37 % en 2025" in theme.verdict
+    assert "53,37\u00a0% en 2025" in theme.verdict
     moyenne = theme.details["moyenne_departement"]
     assert moyenne == {
         "etat": "ok",

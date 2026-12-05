@@ -15,7 +15,7 @@ never merged with what is measured at the point.
 
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
@@ -33,6 +33,7 @@ from app.georisques.client import (
     RGA_DEADLINE_S,
     RGA_TIMEOUT,
     _safe_json,
+    get_commune,
     query_rga,
 )
 from app.resolve import telemetry
@@ -117,16 +118,24 @@ class RisquesCommune:
     """First page of each communal phenomenon and its coverage.
 
     ``lignes[cle]`` is None when the sub-source did not answer
-    (``couverture[cle].statut == "indisponible"``).
+    (``couverture[cle].statut == "indisponible"``). ``territoire[cle]`` is
+    the INSEE code its rows were read at: the code asked, or the parent
+    commune of an arrondissement Géorisques lists nothing under.
     """
 
     lignes: dict[str, list[dict] | None]
     couverture: dict[str, ProxySource]
     total: dict[str, int | None]
+    territoire: dict[str, str] = field(default_factory=dict)
 
 
 async def lire_risques_commune(code_insee: str) -> RisquesCommune:
     """GASPAR, radon and ICPE of the commune, by INSEE code (never by point).
+
+    An arrondissement of Paris, Lyon or Marseille is read at its parent
+    commune for a sub-source Géorisques lists nothing under it
+    (:func:`~app.georisques.client.get_commune`): GASPAR and ICPE at the
+    commune, radon at the arrondissement.
 
     One client, the three paths in parallel, bounded by the deadline of
     landmark ③ (API CR-01): called with no database transaction open. A
@@ -134,6 +143,8 @@ async def lire_risques_commune(code_insee: str) -> RisquesCommune:
     deadline reached, raises :class:`UpstreamUnavailableError`.
     """
     cles = phenomenes_commune()
+    # phenomenes_commune() keeps only the phenomena that have a path.
+    chemins = [chemin for cle in cles if (chemin := PHENOMENES[cle].chemin)]
     try:
         async with asyncio.timeout(RGA_DEADLINE_S):
             async with httpx.AsyncClient(
@@ -144,14 +155,12 @@ async def lire_risques_commune(code_insee: str) -> RisquesCommune:
             ) as client:
                 reponses = await asyncio.gather(
                     *(
-                        client.get(
-                            PHENOMENES[cle].chemin,
-                            params={
-                                "code_insee": code_insee,
-                                "page_size": LIGNES_COMMUNE,
-                            },
+                        get_commune(
+                            client,
+                            chemin,
+                            {"code_insee": code_insee, "page_size": LIGNES_COMMUNE},
                         )
-                        for cle in cles
+                        for chemin in chemins
                     ),
                     return_exceptions=True,
                 )
@@ -160,8 +169,12 @@ async def lire_risques_commune(code_insee: str) -> RisquesCommune:
     lignes: dict[str, list[dict] | None] = {}
     couverture: dict[str, ProxySource] = {}
     total: dict[str, int | None] = {}
-    for cle, reponse in zip(cles, reponses, strict=True):
-        bloc = None if isinstance(reponse, BaseException) else _safe_json(reponse)
+    territoire: dict[str, str] = {}
+    for cle, lue in zip(cles, reponses, strict=True):
+        bloc = None
+        if not isinstance(lue, BaseException):
+            reponse, territoire[cle] = lue[0], lue[1] or code_insee
+            bloc = _safe_json(reponse)
         lignes[cle], couverture[cle], total[cle] = None, unavailable(), None
         if bloc is None or not isinstance(bloc.get("data"), list):
             continue
@@ -178,7 +191,9 @@ async def lire_risques_commune(code_insee: str) -> RisquesCommune:
         total[cle] = lues.coverage.total
     if all(lu is None for lu in lignes.values()):
         raise UpstreamUnavailableError("Georisques commune", "all sub-sources down")
-    return RisquesCommune(lignes=lignes, couverture=couverture, total=total)
+    return RisquesCommune(
+        lignes=lignes, couverture=couverture, total=total, territoire=territoire
+    )
 
 
 def exposition_argiles(bloc: dict | None) -> str | None:

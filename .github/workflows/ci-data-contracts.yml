@@ -349,6 +349,7 @@ jobs:
           tests/integration/test_departement_synthese.py
           tests/integration/test_communes_voisines.py
           tests/integration/test_commune_dvf_annuel.py
+          tests/integration/test_commune_synthese_cog.py
           tests/integration/test_comparaisons_lieux_contract.py
           tests/integration/test_migration_100_rollback.py
           tests/integration/test_dpe_scope_national.py

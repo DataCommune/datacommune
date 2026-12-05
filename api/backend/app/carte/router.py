@@ -124,6 +124,9 @@ _PROBLEME_GENERIQUE = ProblemDetail.model_json_schema()
 # Lowest and highest zoom of the interactive map; a tile index is below 2**z.
 ZOOM_MIN = 16
 ZOOM_MAX = 19
+# Lowest zoom of the base map alone: the national map shows it from zoom 5
+# (04.11-04); the parcels never go below ZOOM_MIN (D-21, 4.10).
+FOND_ZOOM_MIN = 5
 _INDICE_MAX = 2**ZOOM_MAX - 1
 # Title of the validation problem of the API (app/common/exceptions.py): an
 # index beyond the grid of its zoom is refused as a path parameter is.
@@ -523,7 +526,7 @@ async def lire_contexte_carte(
             "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
         },
         422: {
-            "description": "Zoom hors de 16 a 19, ou indice hors de la grille du zoom.",
+            "description": "Zoom hors de 5 a 19, ou indice hors de la grille du zoom.",
             "content": {"application/problem+json": {"schema": _PROBLEME_GENERIQUE}},
         },
         429: {
@@ -541,7 +544,8 @@ async def lire_contexte_carte(
     summary="Fond de la carte : une tuile du Plan IGN (image)",
     description=(
         "Tuile PNG de 256 x 256 px du Plan IGN, grille Web Mercator `z/x/y`, "
-        "zoom 16 a 19 : le fond de la carte interactive. Route publique, sans "
+        "zoom 5 a 19 : le fond de la carte nationale et de la carte interactive. "
+        "Route publique, sans "
         "cle, avec sa propre limite par visiteur. La tuile est demandee a la "
         "source par le serveur, jamais par le visiteur, et rien du visiteur ne "
         "lui est transmis ; la couche est fixe et aucun autre parametre n'est "
@@ -556,7 +560,8 @@ async def lire_fond(
     scope: Annotated[InstanceScope, Depends(get_instance_scope)],
     db: Annotated[AsyncSession, Depends(get_db)],
     z: Annotated[
-        int, Path(ge=ZOOM_MIN, le=ZOOM_MAX, description="Zoom de la tuile, 16 a 19")
+        int,
+        Path(ge=FOND_ZOOM_MIN, le=ZOOM_MAX, description="Zoom de la tuile, 5 a 19"),
     ],
     x: Annotated[
         int, Path(ge=0, le=_INDICE_MAX, description="Colonne, inferieure a 2^z")

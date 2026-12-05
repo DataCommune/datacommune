@@ -7,6 +7,11 @@ complete read. Recency is the one of the event (its start date), not of the
 decree: the figure counts recognised events that started in the last ten
 years.
 
+An address in an arrondissement of Paris, Lyon or Marseille is read at its
+city when Géorisques lists nothing under the arrondissement (decrees are
+taken for the commune): the count is then the whole city's, the verdict
+names the city and the details say so (``valeur_communale``).
+
 Tone rule: vigilance when at least one recognised event started in the last
 ten years; neutral when every recognised event is older; rassurant when
 the commune has no recognition decree, on a complete read.
@@ -14,7 +19,7 @@ the commune has no recognition decree, on a complete read.
 
 from datetime import date, datetime
 
-from app.rapport.partage import LignesLues, lignes_commune
+from app.rapport.partage import LignesLues, lignes_commune, ville_lue
 from app.rapport.schemas import Chiffre, Theme, Ton
 from app.rapport.socle import (
     ContexteAmont,
@@ -86,6 +91,10 @@ async def lire(contexte: ContexteRapport) -> Theme:
         ],
         "liste_incomplete": not lu.complet,
     }
+    ville = ville_lue(contexte, lu.territoire)
+    dans = f"à {ville}" if ville else "dans la commune"
+    if ville:
+        details["valeur_communale"] = True
     if not arretes:
         if not lu.complet:
             return sans_reponse(
@@ -95,7 +104,7 @@ async def lire(contexte: ContexteRapport) -> Theme:
             THEME,
             etat="zero",
             ton="rassurant",
-            verdict="Aucune catastrophe naturelle reconnue dans la commune.",
+            verdict=f"Aucune catastrophe naturelle reconnue {dans}.",
             details=details,
             sources=sources,
         )
@@ -103,7 +112,7 @@ async def lire(contexte: ContexteRapport) -> Theme:
     prefixe = "Au moins " if not lu.complet else ""
     verdict = (
         f"{prefixe}{pluriel(total, 'catastrophe naturelle', 'catastrophes naturelles')}"
-        f" reconnue{'s' if total > 1 else ''} dans la commune, dont {len(recents)}"
+        f" reconnue{'s' if total > 1 else ''} {dans}, dont {len(recents)}"
         f" survenue{'s' if len(recents) > 1 else ''} ces {ANNEES_RECENTES}"
         " dernières années."
     )

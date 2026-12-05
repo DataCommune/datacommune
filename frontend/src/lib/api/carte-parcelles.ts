@@ -14,6 +14,8 @@ import { secondesRetryAfter } from './client';
 export const ZOOM_MIN = 16;
 export const ZOOM_MAX = 19;
 export const ZOOM_OUVERTURE = 18;
+/** Lowest zoom of the base map alone, for the national map (04.11-04): the parcels keep `ZOOM_MIN`. */
+export const FOND_ZOOM_MIN = 5;
 
 export const CHEMIN_CONTEXTE = '/carte/{ban_id}/contexte';
 export const CHEMIN_TUILE_PARCELLES = '/carte/parcelles/{z}/{x}/{y}';

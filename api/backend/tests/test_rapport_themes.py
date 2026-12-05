@@ -238,7 +238,7 @@ async def test_prix_commune_is_a_neutral_fact_of_the_commune(monkeypatch):
     )
     assert [c.id for c in theme.chiffres] == ["maison"]
     assert theme.chiffres[0].millesime == "2023-07/2025-06"
-    assert "2\u202f450 €/m² pour une maison" in theme.verdict
+    assert "2\u202f450\u00a0€/m² pour une maison" in theme.verdict
     assert theme.details["absences"] == {"appartement": "effectif_insuffisant"}
 
 
@@ -253,8 +253,9 @@ async def test_a_median_price_is_written_as_the_commune_fiche_writes_it(monkeypa
     theme = await prix_commune.lire(_contexte())
     assert [c.valeur for c in theme.chiffres] == [3385, 2450]
     assert theme.verdict == (
-        f"Prix médian dans la commune : 3{chr(0x202F)}385 €/m² pour une maison, "
-        f"2{chr(0x202F)}450 €/m² pour un appartement."
+        "Prix médian dans la commune\u00a0: "
+        f"3{chr(0x202F)}385\u00a0€/m² pour une maison, "
+        f"2{chr(0x202F)}450\u00a0€/m² pour un appartement."
     )
 
 
@@ -279,7 +280,8 @@ async def test_ventes_parcelle_counts_sales_without_any_price(monkeypatch):
     theme = await ventes_parcelle.lire(_contexte())
     assert (theme.etat, theme.ton) == ("ok", "neutre")
     assert theme.verdict == (
-        "3 ventes enregistrées sur la parcelle de l'adresse, la dernière en mars 2023."
+        "3\u00a0ventes enregistrées sur la parcelle "
+        "de l'adresse, la dernière en mars 2023."
     )
     assert theme.rattachement.cle == PARCELLE and theme.rattachement.confiance == "sure"
     assert not any("prix" in c.id or c.unite.startswith("euro") for c in theme.chiffres)
@@ -321,7 +323,7 @@ async def test_parcelle_serves_its_area_and_its_key(monkeypatch):
     )
     # The area is the one of the parcel of the point, never of the whole plot.
     assert theme.verdict == (
-        "Le point de l'adresse est sur une parcelle cadastrale de 512 m² ; "
+        "Le point de l'adresse est sur une parcelle cadastrale de 512\u00a0m²\u202f; "
         "un terrain peut en réunir plusieurs."
     )
     assert theme.rattachement.cle == PARCELLE
@@ -358,6 +360,29 @@ async def test_urbanisme_tone_rule(prescriptions, ton):
     )
     assert (theme.etat, theme.ton, theme.granularite.niveau) == ("ok", ton, "adresse")
     assert theme.verdict.startswith("Zone UA au point de l'adresse")
+
+
+async def test_urbanisme_long_zone_label_is_cut_on_a_word_and_marked():
+    # A GPU label carries the zone code and its meaning; the verdict keeps
+    # at most 60 characters of it, cut on a word with « … » (todo 140).
+    libelle = (
+        "UB - Zone urbaine mixte à dominante d'habitat, d'équipements et "
+        "d'activités compatibles, densités actuelles ou renforcées le long des axes"
+    )
+    theme = await urbanisme.lire(_contexte(amonts={"urbanisme": _gpu([libelle], [])}))
+    zone = theme.verdict.removeprefix("Zone ").partition(" au point de l'adresse")[0]
+    assert zone.endswith("…")
+    assert len(zone) <= 60
+    coupe = zone.removesuffix("…")
+    assert libelle.startswith(coupe)
+    assert libelle[len(coupe)] == " " and not coupe.endswith(" ")
+    assert "  " not in theme.verdict
+
+
+async def test_urbanisme_short_zone_label_is_served_whole():
+    libelle = "UA - Zone urbaine centrale"
+    theme = await urbanisme.lire(_contexte(amonts={"urbanisme": _gpu([libelle], [])}))
+    assert theme.verdict.startswith(f"Zone {libelle} au point de l'adresse")
 
 
 async def test_prescriptions_down_without_zone_is_still_said():
@@ -447,7 +472,7 @@ async def test_a_rent_has_one_rounding_rule(monkeypatch, brut, valeur, ecrit):
     monkeypatch.setattr(loyers, "loyers_par_codes", _requete([ligne]))
     theme = await loyers.lire(_contexte())
     assert [c.valeur for c in theme.chiffres] == [valeur]
-    assert f"{ecrit} €/m² pour une maison" in theme.verdict
+    assert f"{ecrit}\u00a0€/m² pour une maison" in theme.verdict
 
 
 async def test_a_rent_estimated_on_a_wider_area_says_so(monkeypatch):
@@ -508,7 +533,7 @@ async def test_a_tax_rate_has_one_writing_on_its_row(monkeypatch):
     monkeypatch.setattr(fiscalite, "fiscalite_par_codes", _requete([ligne]))
     theme = await fiscalite.lire(_contexte())
     assert theme.chiffres[0].valeur == 53.37
-    assert theme.verdict.endswith(" : 53,37 % en 2025.")
+    assert theme.verdict.endswith("\u00a0: 53,37\u00a0% en 2025.")
 
 
 async def test_a_tax_rate_is_rounded_as_the_commune_fiche_rounds_it(monkeypatch):
@@ -516,7 +541,7 @@ async def test_a_tax_rate_is_rounded_as_the_commune_fiche_rounds_it(monkeypatch)
     monkeypatch.setattr(fiscalite, "fiscalite_par_codes", _requete([ligne]))
     theme = await fiscalite.lire(_contexte())
     assert theme.chiffres[0].valeur == 39.13  # `round`: 39.12
-    assert theme.verdict.endswith(" : 39,13 % en 2025.")
+    assert theme.verdict.endswith("\u00a0: 39,13\u00a0% en 2025.")
 
 
 async def test_fiscalite_and_revenus_are_neutral_facts_of_the_commune(monkeypatch):
@@ -648,7 +673,27 @@ async def test_risques_commune_counts_at_the_scale_of_the_commune():
         "vigilance",
         "commune",
     )
-    assert theme.verdict == "Risques recensés sur la commune : inondation, séisme."
+    assert theme.verdict == "Risques recensés sur la commune\u00a0: inondation, séisme."
+    # A list cut after three risks ends on its ellipsis, never « …. » (seven
+    # fiches out of ten in the recette of 2026-12-05).
+    coupe = await risques_commune.lire(
+        _contexte(
+            amonts={
+                "risques_commune": _risques_commune(
+                    gaspar=[
+                        {
+                            "risques_detail": [
+                                {"libelle_risque_long": r}
+                                for r in ("Foudre", "Grêle", "Inondation", "Séisme")
+                            ]
+                        }
+                    ]
+                )
+            }
+        )
+    )
+    attendu = "Risques recensés sur la commune\u00a0: foudre, grêle, inondation…"
+    assert coupe.verdict == attendu
     vide = await risques_commune.lire(
         _contexte(amonts={"risques_commune": _risques_commune(gaspar=[])})
     )
@@ -856,7 +901,7 @@ async def test_dpe_zero_outage_and_out_of_coverage(monkeypatch):
         "zero",
         "neutre",
         # The import starts in July 2021: the sentence says since when.
-        "Aucun DPE depuis juillet 2021 à cette adresse ; "
+        "Aucun DPE depuis juillet 2021 à cette adresse\u202f; "
         "les diagnostics plus anciens ne sont plus valables.",
     )
     _bloc_fixe(monkeypatch, dpe, {"dpe": "publication_non_validee", "rnb": 1})
@@ -890,7 +935,7 @@ async def test_batiment_at_the_point_and_on_the_parcel(monkeypatch):
         "batiment",
     )
     assert theme.verdict == (
-        "Bâtiment de 12 m et 4 étages au point de l'adresse ; "
+        "Bâtiment de 12\u00a0m et 4 étages au point de l'adresse\u202f; "
         "2 bâtiments sur la parcelle."
     )
     assert theme.rattachement.confiance == "sure"
@@ -1213,7 +1258,7 @@ async def test_a_fast_cable_network_without_fibre_is_said_and_is_no_vigilance(
     theme = await fibre.lire(_contexte())
     assert (theme.etat, theme.ton) == ("ok", "neutre")
     assert theme.verdict == (
-        "Pas de fibre jusqu'au logement publiée pour cette adresse ; "
+        "Pas de fibre jusqu'au logement publiée pour cette adresse\u202f; "
         "un réseau câblé à très haut débit l'est."
     )
 

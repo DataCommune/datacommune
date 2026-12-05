@@ -10,6 +10,7 @@ import asyncio
 import csv
 import logging
 import time
+from functools import partial
 from pathlib import Path
 
 import httpx
@@ -25,6 +26,7 @@ from app.etl_ban.config import (
     EXPECTED_BAN_COLUMNS,
     OPTIONAL_BAN_COLUMNS,
     ban_base_url,
+    served_day,
 )
 from app.etl_ban.transform import transform_ban_csv
 
@@ -131,7 +133,10 @@ class BanPipeline(BasePipeline):
         departements = self.expected_department_coverage
         total = len(departements)
         self._not_found_count = 0  # reset for idempotent re-runs
+        self._served_millesime = None
         base_url = ban_base_url(self.pinned_millesime)
+        # Last-Modified of the body each department was read from (KI-D6).
+        last_modified: dict[str, str | None] = {}
 
         async def _download_one(
             client: httpx.AsyncClient, dept: str, index: int
@@ -139,7 +144,12 @@ class BanPipeline(BasePipeline):
             output_path = raw_dir / f"adresses-{dept}.csv"
             url = f"{base_url}/adresses-{dept}.csv.gz"
             try:
-                ok = await verified_download_gz(client, url, output_path)
+                ok = await verified_download_gz(
+                    client,
+                    url,
+                    output_path,
+                    on_last_modified=partial(last_modified.__setitem__, dept),
+                )
                 if ok:
                     logger.info("Downloaded %s (%d/%d)", dept, index, total)
                     return output_path
@@ -167,6 +177,11 @@ class BanPipeline(BasePipeline):
             )
 
         paths = [p for p in results if p is not None]
+        self._served_millesime = served_day(
+            last_modified.get(dept)
+            for dept, path in zip(departements, results, strict=True)
+            if path is not None
+        )
         # Real failures = missing files that were NOT legitimate 404s.
         failed_count = len(results) - len(paths) - self._not_found_count
         if failed_count or self._not_found_count:

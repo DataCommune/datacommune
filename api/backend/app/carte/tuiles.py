@@ -9,7 +9,8 @@ chooses ``z``, ``x`` and ``y``. It is bounded four ways, and by nothing else:
 
 1. the layer is fixed, with its host, style, format and matrix set: only the
    three indices vary in the outbound request;
-2. the zoom is 16 to 19;
+2. the zoom is 5 to 19 (16 to 19 until 04.11-04, which opened the small
+   zooms of the national map; the parcels keep 16 to 19);
 3. the indices lie inside the grid of their zoom (``0 <= x, y < 2**z``);
 4. the tile lies in the hosted territory: its envelope, widened by the margin
    of the shore (``carte_fond_marge_deg``), touches a departement that hosts
@@ -43,6 +44,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.carte import cache_disque
 from app.carte.parcelles import _ENVELOPPE_SQL
 from app.carte.proxy import (
     COUCHES,
@@ -60,8 +62,9 @@ COUCHE: Final = COUCHES["plan"]
 STYLE: Final = "normal"
 FORMAT: Final = "image/png"
 JEU_DE_MATRICES: Final = "PM_0_19"
-# Zooms the map serves, inside the 0 to 19 of the matrix set.
-ZOOM_MIN: Final = 16
+# Zooms the base map serves, inside the 0 to 19 of the matrix set: from the
+# whole of France on the national map (04.11-04) to the parcels of 4.10.
+ZOOM_MIN: Final = 5
 ZOOM_MAX: Final = 19
 # Side of a tile of the matrix set, in pixels.
 TAILLE_TUILE_PX: Final = 256
@@ -149,7 +152,7 @@ EN_COURS: dict[Tuile, asyncio.Future[bytes]] = {}
 def parametres_wmts(z: int, x: int, y: int) -> dict[str, str]:
     """The whole GetTile query: fixed, but for the three bounded indices.
 
-    Raises ``ValueError`` for a zoom outside 16 to 19 or an index outside the
+    Raises ``ValueError`` for a zoom outside 5 to 19 or an index outside the
     grid of the zoom: such a tile is never asked.
     """
     if not (ZOOM_MIN <= z <= ZOOM_MAX and 0 <= x < 2**z and 0 <= y < 2**z):
@@ -186,15 +189,17 @@ async def telecharger_tuile(z: int, x: int, y: int) -> bytes:
 
 
 async def obtenir_tuile(z: int, x: int, y: int) -> bytes:
-    """The tile, from the cache or from one call shared by concurrent requests.
+    """The tile, from the caches or from one call shared by concurrent requests.
 
-    In order: the cache; the memory of a recent failure
+    In order: the memory cache; the memory of a recent failure
     (:class:`~app.carte.proxy.CarteAmontIndisponibleError`, without a call); a
-    read already under way, whose outcome is shared; else one token of the
-    upstream budget (:class:`BudgetAmontEpuiseError` when it is spent, which is
-    not remembered as a failure) and one call. A read tile is kept; a failed
-    one is remembered briefly. The caller holds no database connection while
-    it waits here.
+    read already under way, whose outcome is shared; the disk cache
+    (:mod:`app.carte.cache_disque`, which brings the tile back to memory without
+    any token); else one token of the upstream budget
+    (:class:`BudgetAmontEpuiseError` when it is spent, which is not remembered
+    as a failure) and one call. A read tile is kept in memory and on disk; a
+    failed one is remembered briefly. The caller holds no database connection
+    while it waits here.
     """
     cle = (z, x, y)
     parametres_wmts(z, x, y)  # the bounds, before anything is looked up or kept
@@ -224,7 +229,11 @@ async def obtenir_tuile(z: int, x: int, y: int) -> bytes:
 
 
 async def _produire(cle: Tuile) -> bytes:
-    """Spend one upstream token, call the IGN, keep the tile or its failure."""
+    """The disk, else one upstream token and one call; keep the tile or its failure."""
+    image = await cache_disque.lire(*cle)
+    if image is not None:
+        CACHE[cle] = image
+        return image
     # Imported here: ``app.rate_limit`` and ``app.auth`` import each other, so a
     # module importing it at the top does not load on its own, as the registry
     # of explained statements loads this one.
@@ -239,4 +248,5 @@ async def _produire(cle: Tuile) -> bytes:
         ECHECS[cle] = True
         raise
     CACHE[cle] = image
+    await cache_disque.ecrire(*cle, image)
     return image

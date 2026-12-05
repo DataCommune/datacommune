@@ -51,6 +51,21 @@ COMMUNE = "85191"
 A = ("85191_0701_00002", (-1.4000, 46.6000), "85191000RA0001")
 B = ("85191_0702_00001", (-1.4010, 46.6000), "85191000RB0001")
 FRONTIERE = ("85191_0703_00001", (-1.4020, 46.6000), None)
+# A3: a point in no parcel, or on a parcel without building, and the parcel
+# of the one constructed building the RNB links to its key (one row each:
+# key, point, RNB parcel north of the point at that many metres, status).
+HORS = ("85191_0704_00003", (-1.4030, 46.6000), "85191000RD0001", 2.2, "constructed")
+LOIN = ("85191_0705_00001", (-1.4040, 46.6000), "85191000RE0001", 40, "constructed")
+DEMOLI = ("85191_0706_00001", (-1.4050, 46.6000), "85191000RF0001", 1.5, "demolished")
+DEUX = ("85191_0707_00001", (-1.4060, 46.6000), "85191000RG0001", 1.5, "constructed")
+SANS_BATIMENT = (
+    "85191_0708_00001",
+    (-1.4070, 46.6000),
+    "85191000RH0002",
+    2.2,
+    "constructed",
+)
+PARCELLE_VIDE = "85191000RH0001"
 HEBERGES = (
     "ban",
     "cadastre",
@@ -179,6 +194,45 @@ def migrated(isolated_pg_dsn):
         droite = _rect(x, y - HALF, x + HALF, y + HALF)
         _parcelle(conn, 96_700_100, "85191000RC0001", gauche)
         _parcelle(conn, 96_700_101, "85191000RC0002", droite)
+        # A3: north of each point, at its distance, the parcel of its RNB
+        # building with one building on it; DEUX links two buildings. The
+        # point of SANS_BATIMENT is inside an empty parcel touching that one.
+        for index, (ban_id, point, parcelle, metres, statut) in enumerate(
+            (HORS, LOIN, DEMOLI, DEUX, SANS_BATIMENT)
+        ):
+            _adresse(conn, 95_700_010 + index, ban_id, point, ban_id[-1])
+            x, bord = _au_nord(point, metres)
+            _parcelle(
+                conn,
+                96_700_010 + index,
+                parcelle,
+                _rect(x - HALF, bord, x + HALF, bord + 2 * HALF),
+            )
+            conn.execute(
+                "INSERT INTO batiments (id, code_departement, cleabs, usage_1, "
+                "nombre_d_etages, hauteur, geometrie) VALUES (%s, '85', %s, "
+                "'Résidentiel', 1, 6.0, ST_GeomFromText(%s, 4326))",
+                (
+                    97_700_010 + index,
+                    f"BATIMENT_{parcelle}",
+                    _square(x, bord + HALF, 0.00005),
+                ),
+            )
+            for rang in range(2 if ban_id == DEUX[0] else 1):
+                conn.execute(
+                    "INSERT INTO rnb_liens (id_rnb, cle_ban, code_departement, "
+                    "statut, parcelles) VALUES (%s, %s, '85', %s, ARRAY[%s])",
+                    (f"RNB{index}{rang}0000000", ban_id, statut, parcelle),
+                )
+        x, y = SANS_BATIMENT[1]
+        _parcelle(
+            conn,
+            96_700_020,
+            PARCELLE_VIDE,
+            _rect(
+                x - HALF, y - 2 * HALF, x + HALF, _au_nord((x, y), SANS_BATIMENT[3])[1]
+            ),
+        )
         # A: one building covering the point, a registered condominium, the RNB
         # linking one building to the key, three DPE naming three buildings.
         conn.execute(
@@ -392,6 +446,96 @@ async def test_a_point_on_two_parcels_attributes_nothing(client):
         assert theme["rattachement"]["confiance"] == "incertaine"
         assert theme["rattachement"]["candidats"] == 2
     assert par_id["dpe"]["etat"] == "zero"
+
+
+MAILLONS_RNB = [
+    {"lien": "batiment_rnb_de_l_adresse", "confiance": "probable"},
+    {"lien": "parcelle_du_batiment_rnb", "confiance": "probable"},
+]
+
+
+async def test_a_point_in_no_parcel_takes_the_parcel_of_its_rnb_building(client):
+    donnees = await rapport(client, HORS[0])
+    # The identity keeps the parcel of the point alone (N-02).
+    assert donnees["adresse"]["parcelle"]["etat"] == "point_hors_parcelle"
+    par_id = themes(donnees)
+    parcelle = par_id["parcelle"]
+    assert parcelle["etat"] == "ok"
+    lien = parcelle["rattachement"]
+    assert (lien["entite"], lien["cle"], lien["confiance"]) == (
+        "parcelle_du_batiment_rnb",
+        HORS[2],
+        "probable",
+    )
+    assert lien["maillons"] == MAILLONS_RNB
+    alerte = "Parcelle du bâtiment que le RNB rattache à l\u2019adresse."
+    assert lien["alerte"] == alerte
+    assert parcelle["verdict"] == (
+        "Point hors parcelle\u00a0: le bâtiment que le RNB rattache à l'adresse est "
+        "sur une parcelle de 512\u00a0m², à 2\u00a0m."
+    )
+    assert parcelle["details"]["rattachement_rnb"] == {
+        "batiment_rnb": "RNB000000000",
+        "distance_m": pytest.approx(HORS[3], abs=0.05),
+        "raison": "point_hors_parcelle",
+        "parcelle_du_point": None,
+    }
+    assert donnees["rattachement_phrase"] == (
+        "Le point de l\u2019adresse ne tombe dans aucune parcelle\u202f; "
+        "parcelle RD 1 retenue\u00a0: celle du bâtiment que le RNB rattache à "
+        "l\u2019adresse, à 2\u00a0m."
+    )
+    # The themes read through the parcel say the same chain, never « sure ».
+    for id_ in ("batiment", "copropriete"):
+        lien = par_id[id_]["rattachement"]
+        assert lien["maillons"][:2] == MAILLONS_RNB, id_
+        assert lien["confiance"] != "sure", id_
+    assert par_id["batiment"]["details"]["batiments_parcelle"] == 1
+    assert par_id["copropriete"]["etat"] == "zero"
+
+
+async def test_a_point_on_a_parcel_without_building_takes_its_rnb_building_parcel(
+    client,
+):
+    donnees = await rapport(client, SANS_BATIMENT[0])
+    assert donnees["adresse"]["parcelle"]["id_parcelle"] == PARCELLE_VIDE
+    parcelle = themes(donnees)["parcelle"]
+    assert parcelle["rattachement"]["cle"] == SANS_BATIMENT[2]
+    assert parcelle["rattachement"]["maillons"] == MAILLONS_RNB
+    assert parcelle["verdict"] == (
+        "Point sur une parcelle sans bâtiment\u00a0: le bâtiment que le RNB rattache "
+        "à l'adresse est sur une parcelle de 512\u00a0m², à 2\u00a0m."
+    )
+    assert parcelle["details"]["rattachement_rnb"]["parcelle_du_point"] == (
+        PARCELLE_VIDE
+    )
+    assert donnees["rattachement_phrase"] == (
+        "Le point de l\u2019adresse tombe sur une parcelle sans bâtiment (RH 1)\u202f; "
+        "parcelle RH 2 retenue\u00a0: celle du bâtiment que le RNB rattache à "
+        "l\u2019adresse, à 2\u00a0m."
+    )
+
+
+@pytest.mark.parametrize("cas", [LOIN, DEMOLI, DEUX], ids=["15m", "statut", "deux"])
+async def test_no_rnb_parcel_beyond_15_m_without_one_constructed_building(client, cas):
+    par_id = themes(await rapport(client, cas[0]))
+    for id_ in ("parcelle", "batiment", "copropriete"):
+        theme = par_id[id_]
+        assert (theme["etat"], theme["motif"]) == ("manque", "point_hors_parcelle"), id_
+        lien = theme["rattachement"]
+        assert lien["entite"] != "parcelle_du_batiment_rnb", id_
+        assert lien["maillons"] == [
+            {"lien": lien["entite"], "confiance": "incertaine"}
+        ], id_
+
+
+async def test_a_built_parcel_of_the_point_is_never_replaced(client):
+    # A's point is in its parcel with a building: the RNB parcel, the same
+    # here, is never read in its place.
+    parcelle = themes(await rapport(client, A[0]))["parcelle"]
+    assert parcelle["rattachement"]["entite"] == "parcelle_du_point"
+    assert parcelle["rattachement"]["confiance"] == "sure"
+    assert "rattachement_rnb" not in parcelle["details"]
 
 
 async def test_facts_of_the_commune_and_of_the_radius(client):

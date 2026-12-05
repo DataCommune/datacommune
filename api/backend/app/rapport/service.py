@@ -32,7 +32,7 @@ from typing import Literal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adresse.service import lire_identite
-from app.rapport import cache, suite
+from app.rapport import cache, parcelle_rnb, suite
 from app.rapport.alignement import aligner, phrase_rattachement
 from app.rapport.carte import carte_de
 from app.rapport.registre import THEMES
@@ -164,11 +164,16 @@ async def lire_rapport(
         memo=memo,
         amonts=amonts,
     )
+    # A3: the parcel of the RNB building when the point names no usable one,
+    # read under the publication guard of the themes (N-01).
+    contexte = await parcelle_rnb.retenir(contexte)
     themes = [
         aligner(
             sans_reponse(definition, "en_cours")
             if amonts.get(definition.id) is suite.EN_COURS
-            else await lire_theme(definition, contexte)
+            else parcelle_rnb.appliquer(
+                await lire_theme(definition, contexte), contexte.parcelle_rnb
+            )
         )
         for definition in definitions
     ]

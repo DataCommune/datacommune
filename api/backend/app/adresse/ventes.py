@@ -60,13 +60,14 @@ from app.adresse.documents import (
     departement_de_cle,
     point_unique,
 )
-from app.adresse.relations import resoudre_parcelle
+from app.adresse.relations import resoudre_parcelle, retenir_parcelle_rnb
 from app.adresse.schemas import (
     CarteVente,
     CompositionVente,
     CriteresAppliques,
     MinimisationVente,
     PeriodeAppliquee,
+    RattachementVentes,
     TypeComparable,
     ValeurLieu,
     VentesAdresse,
@@ -381,9 +382,14 @@ async def lire_ventes_parcelle(  # noqa: C901
     Returns None for a key absent from the BAN. Raises
     :class:`GenerationChangeeError`, :class:`PageHorsLimitesError` or
     :class:`VentesIndisponiblesError`. Nothing is read when the BAN or DVF
-    is out of coverage; DVF is not read without one parcel under the point.
+    is out of coverage; DVF is not read without one parcel under the point,
+    or the parcel A3 retains in its place (:func:`retenir_parcelle_rnb`).
     """
-    commun = {"source": source_valeur("dvf"), "page": page, "par_page": PAR_PAGE}
+    commun: dict[str, Any] = {
+        "source": source_valeur("dvf"),
+        "page": page,
+        "par_page": PAR_PAGE,
+    }
     for cle in ("ban", "dvf"):
         hebergement = hosting.hostings[cle]
         if hebergement.etat != "heberge":
@@ -411,11 +417,19 @@ async def lire_ventes_parcelle(  # noqa: C901
             nombre_parcelles=relation.nombre_candidats,
             **commun,
         )
-    if relation.etat != "unique" or relation.id_parcelle is None:
+    # D3 (2026-12-05): the parcel the « Ventes de la parcelle » theme reads.
+    rnb = await retenir_parcelle_rnb(session, ban_id, point, relation, hosting)
+    rattachement: RattachementVentes
+    if rnb is not None:
+        id_parcelle = rnb.id_parcelle
+        rattachement = "parcelle_du_batiment_rnb"
+    elif relation.etat != "unique" or relation.id_parcelle is None:
         return VentesParcelle(
             etat="not_available", motif="point_hors_parcelle", **commun
         )
-    id_parcelle = relation.id_parcelle
+    else:
+        id_parcelle = relation.id_parcelle
+        rattachement = "parcelle_du_point"
 
     async def lecteur() -> PageVentes:
         return await lire_page_parcelle(
@@ -433,6 +447,7 @@ async def lire_ventes_parcelle(  # noqa: C901
         pages=lue.pages,
         generation=lue.generation,
         ventes=lue.cartes,
+        rattachement=rattachement,
         **commun,
     )
 

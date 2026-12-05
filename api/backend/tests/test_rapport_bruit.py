@@ -164,7 +164,9 @@ async def _grand_axe(*features, matched=None):
 async def test_a_motorway_within_300_m_is_a_point_to_check():
     theme = await _grand_axe(_route(250))
     assert (theme.etat, theme.ton) == ("ok", "vigilance")
-    assert theme.verdict == "Grand axe routier proche : A11 (autoroute) à 250 m."
+    assert theme.verdict == (
+        "Grand axe routier proche\u00a0: A11 (autoroute) à 250\u00a0m."
+    )
     assert (theme.granularite.niveau, theme.granularite.rayon_m) == ("rayon", 500)
     assert theme.chiffres[0].valeur == 250
     assert theme.details["axes"][0] == {
@@ -181,7 +183,10 @@ async def test_a_road_of_importance_2_counts_within_100_m_only():
     )
     assert (loin.ton, loin.verdict) == (
         "neutre",
-        "Grand axe routier le plus proche : D723 (route départementale) à 150 m.",
+        (
+            "Grand axe routier le plus proche\u00a0: "
+            "D723 (route départementale) à 150\u00a0m."
+        ),
     )
     pres = await _grand_axe(
         _route(80, importance="2", numero="D723", classement="Départementale")
@@ -196,8 +201,9 @@ async def test_a_motorway_behind_a_nearer_road_still_sets_the_tone():
     )
     assert theme.ton == "vigilance"
     assert theme.verdict == (
-        "Grand axe routier proche : A11 (autoroute) à 280 m ; le plus proche : "
-        "D723 (route départementale) à 150 m."
+        "Grand axe routier proche\u00a0: A11 (autoroute) "
+        "à 280\u00a0m\u202f; le plus proche\u00a0: "
+        "D723 (route départementale) à 150\u00a0m."
     )
     assert [a["distance_m"] for a in theme.details["axes"]] == [150, 280]
 
@@ -205,7 +211,7 @@ async def test_a_motorway_behind_a_nearer_road_still_sets_the_tone():
 async def test_no_major_road_within_500_m_on_a_complete_read_is_reassuring():
     theme = await _grand_axe()
     assert (theme.etat, theme.ton) == ("zero", "rassurant")
-    assert theme.verdict == "Aucun grand axe routier à moins de 500 m."
+    assert theme.verdict == "Aucun grand axe routier à moins de 500\u00a0m."
 
 
 async def test_nothing_read_on_an_incomplete_read_is_a_gap_never_reassuring():
@@ -249,14 +255,18 @@ async def _voie(*features, matched=None):
 async def test_a_high_speed_line_within_300_m_is_a_point_to_check():
     theme = await _voie(_rail(280, nature="LGV", cpx_toponyme="LGV Atlantique"))
     assert theme.ton == "vigilance"
-    assert theme.verdict == "Voie ferrée proche : LGV « LGV Atlantique » à 280 m."
+    assert theme.verdict == (
+        "Voie ferrée proche\u00a0: LGV «\u202fLGV Atlantique\u202f» à 280\u00a0m."
+    )
 
 
 async def test_a_main_line_counts_within_100_m_only():
     assert (await _voie(_rail(150))).ton == "neutre"
     pres = await _voie(_rail(60, electrifie=True, vitesse_maximale=160))
     assert pres.ton == "vigilance"
-    assert pres.verdict == "Voie ferrée proche : voie ferrée principale à 60 m."
+    assert pres.verdict == (
+        "Voie ferrée proche\u00a0: voie ferrée principale à 60\u00a0m."
+    )
     assert pres.details["voies"][0]["nombre_de_voies"] == 2
     assert pres.details["voies"][0]["electrifiee"] is True
 
@@ -266,7 +276,7 @@ async def test_no_main_railway_within_500_m_is_reassuring_on_a_complete_read():
     assert (theme.etat, theme.ton, theme.verdict) == (
         "zero",
         "rassurant",
-        "Aucune voie ferrée principale à moins de 500 m.",
+        "Aucune voie ferrée principale à moins de 500\u00a0m.",
     )
     assert (await _voie(matched=1)).etat == "manque"
 
@@ -417,7 +427,7 @@ async def test_a_peb_zone_names_its_airport_its_order_and_what_it_imposes():
     )
     assert theme.verdict == (
         "Zone D du plan d'exposition au bruit de NANTES (arrêté du 17 septembre "
-        "2004) : isolation acoustique imposée aux constructions neuves."
+        "2004)\u00a0: isolation acoustique imposée aux constructions neuves."
     )
     assert theme.details["zones_pgs"][0]["zone"] == "3"
 
@@ -431,7 +441,9 @@ async def test_the_strongest_of_two_overlapping_plans_counts():
         pgs=[],
     )
     theme = await _peb(lu)
-    assert theme.verdict == "Zone B du plan d'exposition au bruit de ORLY : bruit fort."
+    assert theme.verdict == (
+        "Zone B du plan d'exposition au bruit de ORLY\u00a0: bruit fort."
+    )
 
 
 async def test_outside_any_peb_says_no_plan_and_never_no_aircraft_noise():
@@ -442,7 +454,7 @@ async def test_outside_any_peb_says_no_plan_and_never_no_aircraft_noise():
     assert (hors.etat, hors.ton, hors.verdict) == (
         "zero",
         "neutre",
-        "Hors de tout plan d'exposition au bruit d'aérodrome ; "
+        "Hors de tout plan d'exposition au bruit d'aérodrome\u202f; "
         "le survol en altitude n'est pas cartographié.",
     )
     assert aligner(hors).accroche == "Hors plan"
@@ -661,7 +673,7 @@ async def test_a_motorway_section_of_a_road_named_like_a_nearer_one_still_counts
         _route(280, importance="1", numero="N10", classement="Nationale"),
     )
     assert theme.ton == "vigilance"
-    assert "N10 (route nationale) à 280 m" in theme.verdict
+    assert "N10 (route nationale) à 280\u00a0m" in theme.verdict
     assert [(a["importance"], a["distance_m"]) for a in theme.details["axes"]] == [
         ("2", 150),
         ("1", 280),
@@ -672,7 +684,8 @@ async def test_an_incomplete_read_never_claims_the_nearest():
     routes = await _grand_axe(_route(450), matched=5)
     assert "plus proche" not in routes.verdict
     assert routes.verdict == (
-        "Grand axe routier observé : A11 (autoroute) à 450 m (lecture incomplète)."
+        "Grand axe routier observé\u00a0: A11 "
+        "(autoroute) à 450\u00a0m (lecture incomplète)."
     )
     assert "plus proche" not in routes.chiffres[0].libelle
     rail = await _voie(_rail(450), matched=5)

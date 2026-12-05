@@ -543,7 +543,11 @@ _GENERATION_DVF = Query(
         "point BAN de l'adresse, 10 par page, de la plus recente a la plus "
         "ancienne. Aucune vente n'est rattachee a un logement. Le prix d'une "
         "vente isolee recente (24 mois avant la derniere date DVF importee) "
-        "n'est jamais servi. Point hors parcelle et parcelles multiples sont "
+        "n'est jamais servi. Quand le point ne tombe dans aucune parcelle, ou "
+        "sur une parcelle sans batiment, la liste lit la parcelle du batiment "
+        "que le RNB rattache a l'adresse, celle des themes du rapport "
+        "(`rattachement` `parcelle_du_batiment_rnb`). Point hors parcelle et "
+        "parcelles multiples sont "
         "des etats types, jamais une liste vide. Le jeton `vg` de la reponse "
         "est repris par les liens de page ; un jeton perime est refuse (409)."
     ),
@@ -553,7 +557,14 @@ async def lire_ventes(
     hosting: Annotated[
         RouteHosting,
         Depends(
-            hosted_datasets("dvf", "cadastre", "ban", departement=departement_de_la_cle)
+            hosted_datasets(
+                "dvf",
+                "cadastre",
+                "ban",
+                "rnb",
+                "batiments",
+                departement=departement_de_la_cle,
+            )
         ),
     ],
     db: Annotated[AsyncSession, Depends(get_db)],

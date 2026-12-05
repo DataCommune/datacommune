@@ -115,8 +115,13 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_SENDER: ${EMAIL_SENDER:-}
+      # Disk cache of the Plan IGN tiles of the maps (04.11-04, D10 of 2026-11-12): 21 days,
+      # bounded by CARTE_FOND_CACHE_DISQUE_OCTETS (4 GiB by default). Empty = off.
+      CARTE_FOND_CACHE_DOSSIER: /var/cache/datacommune/carte-fond
     volumes:
       - etl_tmp:/etl_tmp
+      # Kept across releases: the tiles are asked to the IGN once per 21 days (D10).
+      - carte_fond_cache:/var/cache/datacommune/carte-fond
     logging: *logging
 
   frontend:
@@ -178,8 +183,11 @@ services:
     logging: *logging
 
   cloudflared:
-    # Pinned by digest, same as docker-compose.vps.yml. Re-pin deliberately on upgrade.
-    image: cloudflare/cloudflared:latest@sha256:6d91c121b803126f7a5344005d17a9324788fc09d305b6e2560ec6040a7ae283
+    # Pinned by tag and digest: 2026.6.1, the image the CT 103 has run since 2026-11-11 (digest of
+    # the multi-arch index, read on Docker Hub on 2026-12-03). The tag says which release it is; the
+    # digest wins. Re-pin deliberately on upgrade: the next public-deploy.sh then recreates this
+    # container alone (a few seconds without the tunnel), never the others.
+    image: cloudflare/cloudflared:2026.6.1@sha256:6d91c121b803126f7a5344005d17a9324788fc09d305b6e2560ec6040a7ae283
     restart: unless-stopped
     # Token read from the environment by cloudflared itself: it stays out of `ps` and of
     # the compose file. The routes (hostname -> http://caddy:80) live in Cloudflare.
@@ -216,3 +224,4 @@ volumes:
   caddy_data:
   caddy_config:
   goatcounter_data:
+  carte_fond_cache:

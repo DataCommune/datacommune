@@ -23,7 +23,7 @@ import { addressComparisonSelection } from '#lib/stores/comparison-selection.sve
 import { definirNavigation, definirPage } from '../../../../tests/app-state.svelte.ts';
 import type { FicheAdressePublique, IssueRapportAdresse } from '#lib/api/adresses.ts';
 import { projeterTheme, type RapportPublic, type ResumeServi, type ThemeRapport } from '#lib/api/rapport.ts';
-import { aucunZeroFabrique, verdictCoherent } from '#lib/data/adresse-rapport.ts';
+import { aucunZeroFabrique, libelleCode, verdictCoherent } from '#lib/data/adresse-rapport.ts';
 import dpeReel from '#lib/data/__fixtures__/rapport-theme-dpe-plusieurs-batiments.json';
 import {
 	MESSAGE_ACCES_REFUSE,
@@ -97,7 +97,7 @@ const VENTES_VIDES = {
 	generation: 'fedcba9876543210',
 	ventes: []
 };
-const { rattachement: _rattachementVentes, ...VENTES_VIDES_PROJETEES } = VENTES_VIDES;
+const VENTES_VIDES_PROJETEES = VENTES_VIDES;
 
 // 04.7-03: a report that serves no theme; the lists of the page are rendered on their own.
 const SECTIONS_VIDES: ResumeServi['parSection'] = {
@@ -896,6 +896,25 @@ describe('/adresse/[id] — section « Ventes publiées sur la parcelle » (04-0
 		expect(getByRole('button', { name: 'Source et définition : ventes publiées sur la parcelle' })).toBeTruthy();
 		expect(ventes.querySelectorAll('ol.ventes-cartes > li')).toHaveLength(2);
 		expect(ventes.textContent).not.toMatch(/logement (recherché|du bien)|dans l'immeuble/);
+	});
+
+	it('D3: a list read on the parcel of the RNB building says so in the words of the A3 theme', () => {
+		const { container } = render(Page, {
+			props: { data: avecVentes({ rattachement: 'parcelle_du_batiment_rnb', total: 1, periode: '2021-2025', ventes: [{ ...CARTE, date: '2025-10-03' }] }) }
+		});
+
+		const ventes = section(container);
+		expect(ventes.querySelector('.ventes-rattachement')?.textContent).toBe('Parcelle du bâtiment que le RNB rattache à l’adresse.');
+		expect(ventes.querySelector('.ventes-rattachement')?.textContent).toBe(`${libelleCode('parcelle_du_batiment_rnb')}.`);
+		expect(ventes.querySelectorAll('ol.ventes-cartes > li')).toHaveLength(1);
+		expect(ventes.querySelector('.state-badge')).toBeNull();
+		expect(ventes.textContent).not.toContain('Point hors parcelle');
+	});
+
+	it('D3: a list read on the parcel of the point carries no attachment line', () => {
+		const { container } = render(Page, { props: { data: avecVentes({ total: 1, ventes: [CARTE] }) } });
+
+		expect(section(container).querySelector('.ventes-rattachement')).toBeNull();
 	});
 
 	it('a served zero: « Aucune vente publiée sur la parcelle dans DVF ({période}). », no card, no range', () => {

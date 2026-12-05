@@ -866,6 +866,11 @@ export interface VentesParcelle {
 	motif: string | null;
 	/** Served number of parcels touched by the point (`parcelles_multiples`). */
 	nombre_parcelles: number | null;
+	/**
+	 * Parcel the list read (D3, 2026-12-05): the one of the point, or the parcel of the building the
+	 * RNB links to the address, the one the report themes read (A3).
+	 */
+	rattachement: 'parcelle_du_point' | 'parcelle_du_batiment_rnb';
 	source: SourceValeur | null;
 	periode: string | null;
 	total: number | null;
@@ -927,6 +932,7 @@ function projeterVentes(brut: Brut): VentesParcelle {
 		etat: etat && ETATS_VENTES.has(etat) ? (etat as VentesParcelle['etat']) : 'temporary_error',
 		motif: texte(brut?.motif),
 		nombre_parcelles: nombre(brut?.nombre_parcelles),
+		rattachement: brut?.rattachement === 'parcelle_du_batiment_rnb' ? 'parcelle_du_batiment_rnb' : 'parcelle_du_point',
 		source: projeterSourceValeur(brut?.source as Brut),
 		periode: texte(brut?.periode),
 		total: nombre(brut?.total),

@@ -1,0 +1,84 @@
+<?xml version='1.0' encoding="UTF-8" ?>
+<wfs:FeatureCollection
+   xmlns:ms="http://mapserver.gis.umn.edu/mapserver"
+   xmlns:gml="http://www.opengis.net/gml/3.2"
+   xmlns:wfs="http://www.opengis.net/wfs/2.0"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+   xsi:schemaLocation="http://mapserver.gis.umn.edu/mapserver https://georisques.gouv.fr/services?SERVICE=WFS&amp;VERSION=2.0.0&amp;REQUEST=DescribeFeatureType&amp;TYPENAME=ms:ALEA_SYNT_01_01FOR_FXX,ms:ALEA_SYNT_01_02MOY_FXX,ms:ALEA_SYNT_01_03MCC_FXX,ms:ALEA_SYNT_01_04FAI_FXX,ms:ALEA_SYNT_02_01FOR_FXX,ms:ALEA_SYNT_02_02MOY_FXX,ms:ALEA_SYNT_02_04FAI_FXX,ms:ALEA_SYNT_03_01FOR_FXX,ms:ALEA_SYNT_03_02MOY_FXX,ms:ALEA_SYNT_03_03MCC_FXX,ms:ALEA_SYNT_03_04FAI_FXX,ms:ISO_HT_01_01FOR_FXX,ms:ISO_HT_01_02MOY_FXX,ms:ISO_HT_01_03MCC_FXX,ms:ISO_HT_01_04FAI_FXX,ms:ISO_HT_02_01FOR_FXX,ms:ISO_HT_02_02MOY_FXX,ms:ISO_HT_02_04FAI_FXX,ms:ISO_HT_03_01FOR_FXX,ms:ISO_HT_03_02MOY_FXX,ms:ISO_HT_03_03MCC_FXX,ms:ISO_HT_03_04FAI_FXX&amp;OUTPUTFORMAT=application%2Fgml%2Bxml%3B%20version%3D3.2 http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd"
+   timeStamp="2026-12-03T17:38:13" numberMatched="4" numberReturned="4">
+  <wfs:boundedBy>
+  	<gml:Envelope srsName="urn:ogc:def:crs:EPSG::4326">
+  		<gml:lowerCorner>46.285779 -1.453993</gml:lowerCorner>
+  		<gml:upperCorner>46.388018 -1.272362</gml:upperCorner>
+  	</gml:Envelope>
+  </wfs:boundedBy>
+  <wfs:member>
+   <wfs:FeatureCollection timeStamp="2026-12-03T17:38:13" numberMatched="1" numberReturned="1">
+      <wfs:boundedBy>
+      	<gml:Envelope srsName="urn:ogc:def:crs:EPSG::4326">
+      		<gml:lowerCorner>46.285779 -1.453993</gml:lowerCorner>
+      		<gml:upperCorner>46.388018 -1.272362</gml:upperCorner>
+      	</gml:Envelope>
+      </wfs:boundedBy>
+<!-- WARNING: No featureid defined for typename 'ALEA_SYNT_03_02MOY_FXX'. Output will not validate. -->
+    <wfs:member>
+      <ms:ALEA_SYNT_03_02MOY_FXX>
+        <ms:typ_inond>03</ms:typ_inond>
+        <ms:scenario>02Moy</ms:scenario>
+      </ms:ALEA_SYNT_03_02MOY_FXX>
+    </wfs:member>
+   </wfs:FeatureCollection>
+  </wfs:member>
+  <wfs:member>
+   <wfs:FeatureCollection timeStamp="2026-12-03T17:38:13" numberMatched="1" numberReturned="1">
+      <wfs:boundedBy>
+      	<gml:Envelope srsName="urn:ogc:def:crs:EPSG::4326">
+      		<gml:lowerCorner>46.285779 -1.453993</gml:lowerCorner>
+      		<gml:upperCorner>46.388018 -1.272362</gml:upperCorner>
+      	</gml:Envelope>
+      </wfs:boundedBy>
+<!-- WARNING: No featureid defined for typename 'ALEA_SYNT_03_04FAI_FXX'. Output will not validate. -->
+    <wfs:member>
+      <ms:ALEA_SYNT_03_04FAI_FXX>
+        <ms:typ_inond>03</ms:typ_inond>
+        <ms:scenario>04Fai</ms:scenario>
+      </ms:ALEA_SYNT_03_04FAI_FXX>
+    </wfs:member>
+   </wfs:FeatureCollection>
+  </wfs:member>
+  <wfs:member>
+   <wfs:FeatureCollection timeStamp="2026-12-03T17:38:13" numberMatched="1" numberReturned="1">
+      <wfs:boundedBy>
+      	<gml:Envelope srsName="urn:ogc:def:crs:EPSG::4326">
+      		<gml:lowerCorner>46.331398 -1.343799</gml:lowerCorner>
+      		<gml:upperCorner>46.342942 -1.320140</gml:upperCorner>
+      	</gml:Envelope>
+      </wfs:boundedBy>
+<!-- WARNING: No featureid defined for typename 'ISO_HT_03_02MOY_FXX'. Output will not validate. -->
+    <wfs:member>
+      <ms:ISO_HT_03_02MOY_FXX>
+        <ms:ht_min>1</ms:ht_min>
+        <ms:ht_max>2</ms:ht_max>
+      </ms:ISO_HT_03_02MOY_FXX>
+    </wfs:member>
+   </wfs:FeatureCollection>
+  </wfs:member>
+  <wfs:member>
+   <wfs:FeatureCollection timeStamp="2026-12-03T17:38:13" numberMatched="1" numberReturned="1">
+      <wfs:boundedBy>
+      	<gml:Envelope srsName="urn:ogc:def:crs:EPSG::4326">
+      		<gml:lowerCorner>46.332265 -1.359134</gml:lowerCorner>
+      		<gml:upperCorner>46.353378 -1.320216</gml:upperCorner>
+      	</gml:Envelope>
+      </wfs:boundedBy>
+<!-- WARNING: No featureid defined for typename 'ISO_HT_03_04FAI_FXX'. Output will not validate. -->
+    <wfs:member>
+      <ms:ISO_HT_03_04FAI_FXX>
+        <ms:ht_min>2</ms:ht_min>
+        <ms:ht_max>9999</ms:ht_max>
+      </ms:ISO_HT_03_04FAI_FXX>
+    </wfs:member>
+   </wfs:FeatureCollection>
+  </wfs:member>
+</wfs:FeatureCollection>
+

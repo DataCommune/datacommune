@@ -605,6 +605,10 @@ class CarteVente(BaseModel):
     hors_stats_vefa: bool = False
 
 
+# Parcel the sales list reads: the one of the point, or the A3 parcel (D3).
+RattachementVentes = Literal["parcelle_du_point", "parcelle_du_batiment_rnb"]
+
+
 class VentesParcelle(BaseModel):
     """Sales of the parcel that contains the BAN point (D-115, LIEU-02, N-02).
 
@@ -615,12 +619,15 @@ class VentesParcelle(BaseModel):
     ``nombre_parcelles``, ``parcelle_indeterminee``); ``out_of_coverage``:
     BAN, DVF or cadastre not hosted; ``temporary_error``: the cadastre read
     failed. ``generation`` is carried by the page links (``vg``).
+    ``rattachement`` ``parcelle_du_batiment_rnb``: the point names no usable
+    parcel and the list reads the parcel of the building the RNB links to the
+    address, the one the report themes read (A3, D3 of 2026-12-05).
     """
 
     etat: Literal["value", "not_available", "out_of_coverage", "temporary_error"]
     motif: str | None = None
     nombre_parcelles: int | None = None
-    rattachement: Literal["parcelle_du_point"] = "parcelle_du_point"
+    rattachement: RattachementVentes = "parcelle_du_point"
     source: SourceValeur
     periode: str | None = None
     total: int | None = None

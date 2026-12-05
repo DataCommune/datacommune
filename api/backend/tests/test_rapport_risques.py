@@ -190,7 +190,10 @@ def _amont_inondation(rapport, azi=None, tri=None, errial=None):
     )
 
 
-async def test_flood_at_the_address_lists_the_commune_atlases():
+async def test_flood_listed_in_the_commune_lists_the_commune_atlases():
+    # Quick 261203-a2: the report's status at the address no longer makes the
+    # verdict at the address; without a map read at the point it is the
+    # commune's.
     amont = _amont_inondation(
         _rapport("inondation", adresse="Risque Existant"),
         azi=_lignes({"libelle_azi": "Vallée de la Loire"}),
@@ -200,7 +203,7 @@ async def test_flood_at_the_address_lists_the_commune_atlases():
     assert (theme.etat, theme.ton, theme.granularite.niveau) == (
         "ok",
         "vigilance",
-        "adresse",
+        "commune",
     )
     assert theme.details["atlas_zones_inondables"] == ["Vallée de la Loire"]
     assert theme.details["territoires_risque_important"] == ["Nantes"]
@@ -228,7 +231,7 @@ async def test_an_atlas_outage_is_partial_and_said():
         _rapport("inondation", adresse="Risque non Concerne"), azi=PanneAmont()
     )
     theme = await inondation.lire(_contexte(amonts={"inondation": amont}))
-    assert theme.ton == "neutre"
+    assert (theme.ton, theme.granularite.niveau) == ("vigilance", "commune")
     assert theme.pannes_partielles == ["azi"]
 
 
@@ -590,7 +593,7 @@ async def test_altitude_is_rounded_half_up():
         _contexte(amonts={"altitude": partage.AltitudeLue(metres=24.5)})
     )
     assert theme.chiffres[0].valeur == 25  # `round`: 24, half to even
-    assert theme.verdict.endswith(" : 25 m.")
+    assert theme.verdict.endswith("\u00a0: 25\u00a0m.")
 
 
 async def test_altitude_is_neutral_at_the_address():
@@ -620,6 +623,10 @@ async def test_geology_is_the_rock_of_the_sector_never_of_the_address():
         "commune",
     )
     assert "secteur" in theme.verdict and "millionième" in theme.verdict
+    # A rock name too long for the verdict ends on its ellipsis, never « …. ».
+    longue = partage.Lithologie("Calcaires " * 30, "Roches Sédimentaires", "6")
+    coupe = await geologie.lire(_contexte(amonts={"geologie": [longue]}))
+    assert coupe.verdict.endswith("…") and not coupe.verdict.endswith("….")
     vide = await geologie.lire(_contexte(amonts={"geologie": []}))
     assert (vide.etat, vide.motif) == ("manque", "aucune_formation")
     autre = partage.Lithologie("Sables", "Roches Sédimentaires", "6")
@@ -893,7 +900,9 @@ async def test_a_tri_with_a_sound_report_declares_no_outage_and_keeps_its_status
     assert (theme.ton, theme.granularite.niveau) == ("vigilance", "adresse")
     assert theme.pannes_partielles == []
     assert theme.details["statut_commune"] == "Risque Existant"
-    assert theme.details["statut_adresse"] == "Risque non Concerne"
+    # Quick 261203-a2: the report's text status at the address is not a read
+    # of the maps; the flood theme no longer carries it.
+    assert theme.details["statut_adresse"] is None
     assert theme.details["adresse_concordante"] is True
 
 

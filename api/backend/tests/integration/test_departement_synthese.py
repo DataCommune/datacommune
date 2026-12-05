@@ -816,9 +816,10 @@ def test_migration_112_roundtrip_and_no_drift(migrated_dsn):  # noqa: F811
     with psycopg.connect(migrated_dsn, autocommit=True) as conn:
         assert not present(conn)
         # Only the departement view went, and the yearly series and the map
-        # views migrations 115 and 117 added after it: the chain of 111 is
-        # untouched.
+        # views migrations 115 and 117 added after it; the synthese is that of
+        # 111, before the census codes read their code of today (120).
         assert commune_view_drift(conn) == [
+            "v_commune_synthese",
             "v_departement_synthese",
             "v_commune_dvf_annuel",
             "v_carte_valeurs",

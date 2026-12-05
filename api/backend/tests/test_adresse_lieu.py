@@ -1163,7 +1163,103 @@ async def test_a_capped_list_of_stops_is_never_served_as_a_complete_count(
     assert [e["libelle"] for e in arrets["elements"]] == [
         f"Arret {i}" for i in range(1, servis + 1)
     ]
-    assert reseaux["transports_a_proximite"].await_args.args[-1] == lieu.ARRETS_MAX + 1
+    assert reseaux["transports_a_proximite"].await_args.args[-1] == lieu.ARRETS_LUS
+
+
+def _quai(nom: str, metres: float, lat: float, lon: float, nature="arret") -> dict:
+    return {
+        "stop_name": nom,
+        "type_transport": nature,
+        "distance_m": metres,
+        "latitude": lat,
+        "longitude": lon,
+    }
+
+
+async def test_the_platforms_of_one_stop_are_served_once_at_the_nearest(reseaux):
+    """L15: Viarme-Talensac (Nantes) is three rows of the work base (regional
+    stop place, Naolib station, Naolib quay, CT 102 on 2026-12-05) at 133, 134
+    and 139 m; it is one stop at 133 m, and the next stops fill the list."""
+    reseaux["transports_a_proximite"].return_value = [
+        _quai("Viarme-Talensac", 133.4, 47.221066, -1.562539),
+        _quai("Viarme-Talensac", 134.2, 47.221208, -1.562625),
+        _quai("VIARME TALENSAC", 139.1, 47.221551, -1.562794),
+        _quai("Gustave Roch", 210.0, 47.203599, -1.552043),
+        _quai("Moulin Rouget", 320.0, 47.2150, -1.5600),
+        _quai("Gustave Roch", 236.0, 47.204093, -1.551989),
+    ]
+
+    theme = await lieu.theme_reseaux_transports(_Session(), _contexte())
+
+    arrets = _par_champ(theme)[lieu.FIELD_ARRETS]
+    assert [(e["libelle"], e["distance_m"]) for e in arrets["elements"]] == [
+        ("Viarme-Talensac", 133),
+        ("Gustave Roch", 210),
+        ("Moulin Rouget", 320),
+    ]
+    assert arrets["valeur"] == 3
+    assert arrets["liste_incomplete"] is False
+
+
+async def test_two_stops_of_one_name_far_apart_stay_two_stops(reseaux):
+    """Two « Mairie » of neighbouring communes 800 m apart (CT 102 holds such
+    pairs at 828-989 m) are two stops, not one."""
+    reseaux["transports_a_proximite"].return_value = [
+        _quai("Mairie", 200.0, 48.2280, 2.4273),
+        _quai("Mairie", 700.0, 48.2352, 2.4273),
+    ]
+
+    theme = await lieu.theme_reseaux_transports(_Session(), _contexte())
+
+    arrets = _par_champ(theme)[lieu.FIELD_ARRETS]
+    assert [(e["libelle"], e["distance_m"]) for e in arrets["elements"]] == [
+        ("Mairie", 200),
+        ("Mairie", 700),
+    ]
+
+
+async def test_a_station_and_a_stop_of_one_place_are_served_as_the_station(reseaux):
+    """The SNCF feed lists the station as a stop too: one line, a station."""
+    reseaux["transports_a_proximite"].return_value = [
+        _quai("Vannes", 90.0, 47.6652, -2.7525),
+        _quai("Vannes", 120.0, 47.6655, -2.7520, nature="gare"),
+    ]
+
+    theme = await lieu.theme_reseaux_transports(_Session(), _contexte())
+
+    arrets = _par_champ(theme)[lieu.FIELD_ARRETS]
+    assert [
+        (e["libelle"], e["distance_m"], e["nature"]) for e in arrets["elements"]
+    ] == [("Vannes", 90, "gare")]
+
+
+async def test_a_station_entrance_is_never_served_as_a_stop(reseaux):
+    """Paris Gare du Nord: the nearest row of the work base is a GTFS entrance
+    (location_type 2) named « Entrée / Sortie » at 10 m; it is not a stop."""
+    entree = _quai("Entrée / Sortie", 9.6, 48.88030, 2.35500)
+    entree["location_type"] = 2
+    gare = _quai("Paris Gare du Nord", 14.3, 48.88010, 2.35530)
+    gare["location_type"] = 1
+    reseaux["transports_a_proximite"].return_value = [entree, gare]
+
+    theme = await lieu.theme_reseaux_transports(_Session(), _contexte())
+
+    arrets = _par_champ(theme)[lieu.FIELD_ARRETS]
+    assert [e["libelle"] for e in arrets["elements"]] == ["Paris Gare du Nord"]
+
+
+async def test_a_read_full_of_platforms_never_says_the_list_is_complete(reseaux):
+    """Every row read may be a platform of fewer stops than the cap: the stops
+    beyond the rows read are unknown, so the list stays partial."""
+    reseaux["transports_a_proximite"].return_value = [
+        _quai("Commerce", 50.0 + i, 47.2130, -1.5560) for i in range(lieu.ARRETS_LUS)
+    ]
+
+    theme = await lieu.theme_reseaux_transports(_Session(), _contexte())
+
+    arrets = _par_champ(theme)[lieu.FIELD_ARRETS]
+    assert arrets["valeur"] == 1
+    assert arrets["liste_incomplete"] is True
 
 
 async def test_stops_of_a_disc_crossing_a_departement_not_hosted_are_a_partial_list(

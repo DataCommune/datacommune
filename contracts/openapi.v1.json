@@ -23503,7 +23503,7 @@
         "type": "object"
       },
       "VentesParcelle": {
-        "description": "Sales of the parcel that contains the BAN point (D-115, LIEU-02, N-02).\n\n``value``: the distinct mutations of the parcel, 10 per page, latest\nfirst, over the whole imported DVF period (same population as landmark\n②). ``not_available``: the point designates no single parcel (``motif``\n``point_hors_parcelle``, ``parcelles_multiples`` with\n``nombre_parcelles``, ``parcelle_indeterminee``); ``out_of_coverage``:\nBAN, DVF or cadastre not hosted; ``temporary_error``: the cadastre read\nfailed. ``generation`` is carried by the page links (``vg``).",
+        "description": "Sales of the parcel that contains the BAN point (D-115, LIEU-02, N-02).\n\n``value``: the distinct mutations of the parcel, 10 per page, latest\nfirst, over the whole imported DVF period (same population as landmark\n②). ``not_available``: the point designates no single parcel (``motif``\n``point_hors_parcelle``, ``parcelles_multiples`` with\n``nombre_parcelles``, ``parcelle_indeterminee``); ``out_of_coverage``:\nBAN, DVF or cadastre not hosted; ``temporary_error``: the cadastre read\nfailed. ``generation`` is carried by the page links (``vg``).\n``rattachement`` ``parcelle_du_batiment_rnb``: the point names no usable\nparcel and the list reads the parcel of the building the RNB links to the\naddress, the one the report themes read (A3, D3 of 2026-12-05).",
         "properties": {
           "etat": {
             "enum": [
@@ -23587,8 +23587,11 @@
             "x-source": "dvf"
           },
           "rattachement": {
-            "const": "parcelle_du_point",
             "default": "parcelle_du_point",
+            "enum": [
+              "parcelle_du_point",
+              "parcelle_du_batiment_rnb"
+            ],
             "title": "Rattachement",
             "type": "string",
             "x-source": "datacommune"
@@ -27384,7 +27387,7 @@
     },
     "/v1/adresse/{ban_id}/ventes": {
       "get": {
-        "description": "Mutations DVF distinctes de la parcelle cadastrale qui contient le point BAN de l'adresse, 10 par page, de la plus recente a la plus ancienne. Aucune vente n'est rattachee a un logement. Le prix d'une vente isolee recente (24 mois avant la derniere date DVF importee) n'est jamais servi. Point hors parcelle et parcelles multiples sont des etats types, jamais une liste vide. Le jeton `vg` de la reponse est repris par les liens de page ; un jeton perime est refuse (409).",
+        "description": "Mutations DVF distinctes de la parcelle cadastrale qui contient le point BAN de l'adresse, 10 par page, de la plus recente a la plus ancienne. Aucune vente n'est rattachee a un logement. Le prix d'une vente isolee recente (24 mois avant la derniere date DVF importee) n'est jamais servi. Quand le point ne tombe dans aucune parcelle, ou sur une parcelle sans batiment, la liste lit la parcelle du batiment que le RNB rattache a l'adresse, celle des themes du rapport (`rattachement` `parcelle_du_batiment_rnb`). Point hors parcelle et parcelles multiples sont des etats types, jamais une liste vide. Le jeton `vg` de la reponse est repris par les liens de page ; un jeton perime est refuse (409).",
         "operationId": "lire_ventes_v1_adresse__ban_id__ventes_get",
         "parameters": [
           {
@@ -30513,18 +30516,18 @@
     },
     "/v1/carte/fond/{z}/{x}/{y}.png": {
       "get": {
-        "description": "Tuile PNG de 256 x 256 px du Plan IGN, grille Web Mercator `z/x/y`, zoom 16 a 19 : le fond de la carte interactive. Route publique, sans cle, avec sa propre limite par visiteur. La tuile est demandee a la source par le serveur, jamais par le visiteur, et rien du visiteur ne lui est transmis ; la couche est fixe et aucun autre parametre n'est lu. Seules les tuiles du territoire heberge sont relayees : ailleurs, 404 sans appel a la source. La tuile est gardee 21 jours cote serveur. Source indisponible : 503 sans image, jamais une tuile vide.",
+        "description": "Tuile PNG de 256 x 256 px du Plan IGN, grille Web Mercator `z/x/y`, zoom 5 a 19 : le fond de la carte nationale et de la carte interactive. Route publique, sans cle, avec sa propre limite par visiteur. La tuile est demandee a la source par le serveur, jamais par le visiteur, et rien du visiteur ne lui est transmis ; la couche est fixe et aucun autre parametre n'est lu. Seules les tuiles du territoire heberge sont relayees : ailleurs, 404 sans appel a la source. La tuile est gardee 21 jours cote serveur. Source indisponible : 503 sans image, jamais une tuile vide.",
         "operationId": "lire_fond_v1_carte_fond__z___x___y__png_get",
         "parameters": [
           {
-            "description": "Zoom de la tuile, 16 a 19",
+            "description": "Zoom de la tuile, 5 a 19",
             "in": "path",
             "name": "z",
             "required": true,
             "schema": {
-              "description": "Zoom de la tuile, 16 a 19",
+              "description": "Zoom de la tuile, 5 a 19",
               "maximum": 19,
-              "minimum": 16,
+              "minimum": 5,
               "title": "Z",
               "type": "integer"
             }
@@ -30674,7 +30677,7 @@
                 }
               }
             },
-            "description": "Zoom hors de 16 a 19, ou indice hors de la grille du zoom."
+            "description": "Zoom hors de 5 a 19, ou indice hors de la grille du zoom."
           },
           "429": {
             "content": {

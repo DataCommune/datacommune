@@ -72,6 +72,18 @@ export const LIBELLES_DETAILS: Readonly<Record<string, string>> = {
 	statut_commune: 'Statut dans la commune',
 	territoires_risque_important: 'Territoires à risque important d’inondation',
 	tri_parcelle: 'Territoire à risque important sur la parcelle',
+	// Flood zones read on the maps at the point (quick 261203-a2, drafts for Ianis).
+	zones_inondables_adresse: 'Zones inondables cartographiées à l’adresse',
+	type_inondation: 'Type d’inondation',
+	alea: 'Aléa (probabilité de la crue)',
+	hauteur_eau: 'Hauteur d’eau',
+	zonage_reglementaire_adresse: 'Zonage du plan de prévention à l’adresse',
+	plan: 'Plan de prévention',
+	reglement: 'Règlement de la zone',
+	plans_prevention_adresse: 'Plans de prévention dont l’adresse relève',
+	// Also the names of sources in the partial-outage line.
+	zones_tri: 'Zones inondables des territoires à risque important',
+	zones_ppr: 'Zonage des plans de prévention',
 	present: 'Présent',
 	risque_cotier: 'Risque côtier',
 	feu_de_foret_commune: 'Risque de feu de forêt dans la commune',

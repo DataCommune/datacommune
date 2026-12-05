@@ -30,7 +30,8 @@ def _verdict(description: str, type_roche: str | None) -> str:
     if type_roche and len(complet) + len(type_roche) + 4 <= VERDICT_MAX:
         complet += f" ({type_roche.lower()})"
     if len(complet) + 1 > VERDICT_MAX:
-        complet = complet[: VERDICT_MAX - 2].rstrip() + "…"
+        # A cut sentence ends on its ellipsis, never « …. ».
+        return complet[: VERDICT_MAX - 1].rstrip() + "…"
     return f"{complet}."
 
 

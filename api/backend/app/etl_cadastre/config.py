@@ -1,5 +1,8 @@
 """Cadastre-specific configuration: URLs, expected properties, departements."""
 
+import re
+from collections.abc import Iterable
+
 import httpx
 
 # -- Download settings --------------------------------------------------------
@@ -18,6 +21,27 @@ def cadastre_base_url(millesime: str | None) -> str:
     if millesime is None:
         return CADASTRE_BASE_URL
     return CADASTRE_DATED_URL_TEMPLATE.format(millesime=millesime)
+
+
+# Dated folder in the URL a body was finally read from: `latest` redirects to
+# the object store, e.g. …/etalab-cadastre/2026-09-01/geojson/… (2026-12-03).
+_DATED_FOLDER = re.compile(r"/etalab-cadastre/([0-9]{4}-[0-9]{2}-[0-9]{2})/")
+
+
+def served_folder(final_urls: Iterable[str]) -> str | None:
+    """The dated folder every downloaded file was read from (KI-D6); else None.
+
+    Read on the URL each body actually came from (as connectivite, C24),
+    never on the import date. No file, a URL without dated folder or files
+    from two folders: unknown.
+    """
+    folders = {
+        match.group(1) if (match := _DATED_FOLDER.search(url)) else None
+        for url in final_urls
+    }
+    if len(folders) != 1 or None in folders:
+        return None
+    return folders.pop()
 
 
 # Cadastre files are larger than BAN; read timeout 10 min

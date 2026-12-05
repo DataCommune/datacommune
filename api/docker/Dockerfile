@@ -41,6 +41,10 @@ COPY --from=builder /app /app
 
 # Writable temp dir for ETL downloads (also handles Docker volumes mounted at /etl_tmp)
 RUN mkdir -p /tmp/etl /etl_tmp && chown appuser:appuser /tmp/etl /etl_tmp
+# Disk cache of the map tiles (04.11-04): a new named volume takes the owner of this
+# folder, so that appuser can write it. Unused unless CARTE_FOND_CACHE_DOSSIER names it.
+RUN mkdir -p /var/cache/datacommune/carte-fond \
+    && chown appuser:appuser /var/cache/datacommune/carte-fond
 
 ENV PATH="/app/.venv/bin:$PATH"
 

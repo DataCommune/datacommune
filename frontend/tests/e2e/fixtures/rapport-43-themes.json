@@ -36,7 +36,7 @@
 					{
 						"theme": "grand_axe",
 						"titre": "Grands axes routiers",
-						"verdict": "Grand axe routier proche : N844 (route nationale) à 50 m.",
+						"verdict": "Grand axe routier proche : N844 (route nationale) à 50 m.",
 						"granularite": {
 							"niveau": "rayon",
 							"rayon_m": 500,
@@ -46,7 +46,7 @@
 					{
 						"theme": "voie_ferree",
 						"titre": "Voies ferrées",
-						"verdict": "Voie ferrée proche : voie ferrée principale à 33 m.",
+						"verdict": "Voie ferrée proche : voie ferrée principale à 33 m.",
 						"granularite": {
 							"niveau": "rayon",
 							"rayon_m": 500,
@@ -56,7 +56,7 @@
 					{
 						"theme": "peb",
 						"titre": "Bruit des avions",
-						"verdict": "Zone D du plan d'exposition au bruit de NANTES (arrêté du 17 septembre 2004) : isolation acoustique imposée aux constructions neuves.",
+						"verdict": "Zone D du plan d'exposition au bruit de NANTES (arrêté du 17 septembre 2004) : isolation acoustique imposée aux constructions neuves.",
 						"granularite": {
 							"niveau": "adresse",
 							"rayon_m": null,
@@ -68,7 +68,7 @@
 					{
 						"theme": "inondation",
 						"titre": "Inondation",
-						"verdict": "Risque d'inondation recensé dans la commune ; non déterminé à l'adresse.",
+						"verdict": "Risque d'inondation recensé dans la commune ; non déterminé à l'adresse.",
 						"granularite": {
 							"niveau": "commune",
 							"rayon_m": null,
@@ -110,7 +110,7 @@
 					{
 						"theme": "eau_potable",
 						"titre": "Eau du robinet",
-						"verdict": "Eau conforme aux limites de qualité : 418 contrôles bactériologiques en 12 mois.",
+						"verdict": "Eau conforme aux limites de qualité : 418 contrôles bactériologiques en 12 mois.",
 						"granularite": {
 							"niveau": "commune",
 							"rayon_m": null,
@@ -144,7 +144,7 @@
 					{
 						"theme": "eau_potable",
 						"titre": "Eau du robinet",
-						"verdict": "Eau conforme aux limites de qualité : 418 contrôles bactériologiques en 12 mois.",
+						"verdict": "Eau conforme aux limites de qualité : 418 contrôles bactériologiques en 12 mois.",
 						"granularite": {
 							"niveau": "commune",
 							"rayon_m": null,
@@ -156,7 +156,7 @@
 					{
 						"theme": "rupture_barrage",
 						"titre": "Rupture de barrage",
-						"verdict": "Source momentanément indisponible : réessayez plus tard.",
+						"verdict": "Source momentanément indisponible : réessayez plus tard.",
 						"granularite": {
 							"niveau": "adresse",
 							"rayon_m": null,
@@ -166,7 +166,7 @@
 					{
 						"theme": "geologie",
 						"titre": "Géologie",
-						"verdict": "Source momentanément indisponible : réessayez plus tard.",
+						"verdict": "Source momentanément indisponible : réessayez plus tard.",
 						"granularite": {
 							"niveau": "commune",
 							"rayon_m": null,
@@ -176,7 +176,7 @@
 					{
 						"theme": "sismicite",
 						"titre": "Sismicité",
-						"verdict": "Source momentanément indisponible : réessayez plus tard.",
+						"verdict": "Source momentanément indisponible : réessayez plus tard.",
 						"granularite": {
 							"niveau": "commune",
 							"rayon_m": null,
@@ -186,7 +186,7 @@
 					{
 						"theme": "pollution_sols",
 						"titre": "Sols pollués",
-						"verdict": "Source momentanément indisponible : réessayez plus tard.",
+						"verdict": "Source momentanément indisponible : réessayez plus tard.",
 						"granularite": {
 							"niveau": "parcelle",
 							"rayon_m": null,
@@ -196,7 +196,7 @@
 					{
 						"theme": "antennes_5g",
 						"titre": "Réseau mobile 5G",
-						"verdict": "Source momentanément indisponible : réessayez plus tard.",
+						"verdict": "Source momentanément indisponible : réessayez plus tard.",
 						"granularite": {
 							"niveau": "rayon",
 							"rayon_m": 1000,
@@ -236,7 +236,7 @@
 					{
 						"theme": "inondation",
 						"titre": "Inondation",
-						"verdict": "Risque d'inondation recensé dans la commune ; non déterminé à l'adresse.",
+						"verdict": "Risque d'inondation recensé dans la commune ; non déterminé à l'adresse.",
 						"granularite": {
 							"niveau": "commune",
 							"rayon_m": null,
@@ -248,7 +248,7 @@
 					{
 						"theme": "parcelle",
 						"titre": "Parcelle",
-						"verdict": "Le point de l'adresse ne tombe dans aucune parcelle du cadastre : la parcelle n'est pas identifiée.",
+						"verdict": "Le point de l'adresse ne tombe dans aucune parcelle du cadastre : la parcelle n'est pas identifiée.",
 						"granularite": {
 							"niveau": "parcelle",
 							"rayon_m": null,
@@ -358,7 +358,7 @@
 					{
 						"theme": "copropriete",
 						"titre": "Copropriété",
-						"verdict": "Parcelle non identifiée : la copropriété ne peut pas être recherchée.",
+						"verdict": "Parcelle non identifiée : la copropriété ne peut pas être recherchée.",
 						"granularite": {
 							"niveau": "parcelle",
 							"rayon_m": null,
@@ -474,7 +474,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Médiane pour un appartement à Nantes sur un an, d'après 3 996 ventes.",
+					"verdict": "Médiane pour un appartement à Nantes sur un an, d'après 3 996 ventes.",
 					"chiffres": [
 						{
 							"id": "c1",
@@ -527,7 +527,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Déclarées à cette adresse ; la plus récente date de juillet 2025. Parcelle non identifiée.",
+					"verdict": "Déclarées à cette adresse ; la plus récente date de juillet 2025. Parcelle non identifiée.",
 					"chiffres": [
 						{
 							"id": "c1",
@@ -617,7 +617,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Le point de l'adresse ne tombe dans aucune parcelle du cadastre : la parcelle n'est pas identifiée.",
+					"verdict": "Le point de l'adresse ne tombe dans aucune parcelle du cadastre : la parcelle n'est pas identifiée.",
 					"chiffres": [],
 					"details": {},
 					"rattachement": {
@@ -972,7 +972,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Risque d'inondation recensé dans la commune ; non déterminé à l'adresse.",
+					"verdict": "Risque d'inondation recensé dans la commune ; non déterminé à l'adresse.",
 					"chiffres": [],
 					"details": {
 						"atlas_zones_inondables": [
@@ -1049,7 +1049,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Source momentanément indisponible : réessayez plus tard.",
+					"verdict": "Source momentanément indisponible : réessayez plus tard.",
 					"chiffres": [],
 					"details": {},
 					"rattachement": null,
@@ -1142,7 +1142,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Source momentanément indisponible : réessayez plus tard.",
+					"verdict": "Source momentanément indisponible : réessayez plus tard.",
 					"chiffres": [],
 					"details": {},
 					"rattachement": null,
@@ -1345,7 +1345,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Source momentanément indisponible : réessayez plus tard.",
+					"verdict": "Source momentanément indisponible : réessayez plus tard.",
 					"chiffres": [],
 					"details": {},
 					"rattachement": null,
@@ -1460,7 +1460,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Source momentanément indisponible : réessayez plus tard.",
+					"verdict": "Source momentanément indisponible : réessayez plus tard.",
 					"chiffres": [],
 					"details": {},
 					"rattachement": {
@@ -1504,7 +1504,7 @@
 						"rayon_m": 5000,
 						"arrondissement": null
 					},
-					"verdict": "Site Seveso seuil bas le plus proche : THE VALSPAR (FRANCE) CORP S.A., à 4,1 km.",
+					"verdict": "Site Seveso seuil bas le plus proche : THE VALSPAR (FRANCE) CORP S.A., à 4,1 km.",
 					"chiffres": [
 						{
 							"id": "sites",
@@ -1546,7 +1546,7 @@
 					],
 					"motif": null,
 					"pannes_partielles": [],
-					"accroche": "1 site Seveso à 5 km",
+					"accroche": "1 site Seveso à 5 km",
 					"etat_libelle": null
 				},
 				{
@@ -1591,7 +1591,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Les 11 diagnostics déposés ici vont de B à E ; le plus récent, d’août 2026, est classé C.",
+					"verdict": "Les 11 diagnostics déposés ici vont de B à E ; le plus récent, d’août 2026, est classé C.",
 					"chiffres": [
 						{
 							"id": "c1",
@@ -1758,7 +1758,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Un bâtiment du registre national porte cette adresse, mais sans parcelle au point : hauteur et étages inconnus.",
+					"verdict": "Un bâtiment du registre national porte cette adresse, mais sans parcelle au point : hauteur et étages inconnus.",
 					"chiffres": [
 						{
 							"id": "c1",
@@ -1863,7 +1863,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Parcelle non identifiée : la copropriété ne peut pas être recherchée.",
+					"verdict": "Parcelle non identifiée : la copropriété ne peut pas être recherchée.",
 					"chiffres": [],
 					"details": {},
 					"rattachement": {
@@ -1953,7 +1953,7 @@
 						"rayon_m": 1000,
 						"arrondissement": null
 					},
-					"verdict": "Arrêt le plus proche : Viarme-Talensac.",
+					"verdict": "Arrêt le plus proche : Viarme-Talensac.",
 					"chiffres": [
 						{
 							"id": "c1",
@@ -2007,7 +2007,7 @@
 						"rayon_m": 10000,
 						"arrondissement": null
 					},
-					"verdict": "Publics les plus proches : école élémentaire à 431 m, collège à 558 m, lycée général à 189 m.",
+					"verdict": "Publics les plus proches : école élémentaire à 431 m, collège à 558 m, lycée général à 189 m.",
 					"chiffres": [
 						{
 							"id": "ecole_elementaire",
@@ -2129,7 +2129,7 @@
 						"rayon_m": 1000,
 						"arrondissement": null
 					},
-					"verdict": "Source momentanément indisponible : réessayez plus tard.",
+					"verdict": "Source momentanément indisponible : réessayez plus tard.",
 					"chiffres": [],
 					"details": {},
 					"rattachement": null,
@@ -2160,7 +2160,7 @@
 						"rayon_m": 500,
 						"arrondissement": null
 					},
-					"verdict": "Grand axe routier proche : N844 (route nationale) à 50 m.",
+					"verdict": "Grand axe routier proche : N844 (route nationale) à 50 m.",
 					"chiffres": [
 						{
 							"id": "distance",
@@ -2209,7 +2209,7 @@
 						"rayon_m": 500,
 						"arrondissement": null
 					},
-					"verdict": "Voie ferrée proche : voie ferrée principale à 33 m.",
+					"verdict": "Voie ferrée proche : voie ferrée principale à 33 m.",
 					"chiffres": [
 						{
 							"id": "distance",
@@ -2292,7 +2292,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Zone D du plan d'exposition au bruit de NANTES (arrêté du 17 septembre 2004) : isolation acoustique imposée aux constructions neuves.",
+					"verdict": "Zone D du plan d'exposition au bruit de NANTES (arrêté du 17 septembre 2004) : isolation acoustique imposée aux constructions neuves.",
 					"chiffres": [],
 					"details": {
 						"zones_peb": [
@@ -2365,7 +2365,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Cambriolages de logement en 2025 : 6,3 ‰ dans la commune, 6,3 ‰ dans le département.",
+					"verdict": "Cambriolages de logement en 2025 : 6,3 ‰ dans la commune, 6,3 ‰ dans le département.",
 					"chiffres": [
 						{
 							"id": "cambriolages_commune",
@@ -2451,7 +2451,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Eau conforme aux limites de qualité : 418 contrôles bactériologiques en 12 mois.",
+					"verdict": "Eau conforme aux limites de qualité : 418 contrôles bactériologiques en 12 mois.",
 					"chiffres": [
 						{
 							"id": "durete",
@@ -2529,7 +2529,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Qualité de l'air prévue le 31 octobre 2026 : moyen (2 sur 6), pour l'intercommunalité (CC Sud Vendée Littoral).",
+					"verdict": "Qualité de l'air prévue le 31 octobre 2026 : moyen (2 sur 6), pour l'intercommunalité (CC Sud Vendée Littoral).",
 					"chiffres": [
 						{
 							"id": "indice_atmo",
@@ -2591,7 +2591,7 @@
 						"rayon_m": null,
 						"arrondissement": null
 					},
-					"verdict": "Niveau de vie médian en 2021 ; taux de pauvreté de 17 %.",
+					"verdict": "Niveau de vie médian en 2021 ; taux de pauvreté de 17 %.",
 					"chiffres": [
 						{
 							"id": "c1",

@@ -24,11 +24,18 @@ it in ``pannes_partielles``: an incomplete answer never reassures.
 """
 
 import datetime as dt
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    PlainSerializer,
+    model_validator,
+)
 
 from app.adresse.schemas import CouvertureAdresse, IdentiteAdresse
+from app.rapport.typographie import typographie_fr
 
 Section = Literal["marche", "risques", "batiment", "vivre"]
 EtatTheme = Literal[
@@ -63,6 +70,24 @@ ETATS_SERVIS: frozenset[str] = frozenset({"ok", "zero"})
 VERDICT_MAX = 140
 ACCROCHE_MAX = 40
 CHIFFRES_MAX = 3
+
+# A sentence the report serves to be read: French no-break spaces applied
+# here once (D-37), never theme by theme. Not for values, codes or URLs.
+# Also on serializing: `model_copy(update=...)` (alignement, parcelle_rnb)
+# sets sentences without validation.
+Phrase = Annotated[
+    str,
+    AfterValidator(typographie_fr),
+    PlainSerializer(typographie_fr, return_type=str),
+]
+# The verdict keeps its bounds in the served contract: a serializer's
+# schema is its return type.
+_TexteVerdict = Annotated[str, Field(min_length=1, max_length=VERDICT_MAX)]
+Verdict = Annotated[
+    _TexteVerdict,
+    AfterValidator(typographie_fr),
+    PlainSerializer(typographie_fr, return_type=_TexteVerdict),
+]
 
 
 class ArrondissementRef(BaseModel):
@@ -125,7 +150,7 @@ class Rattachement(BaseModel):
     # 04.7-17 (UI-SPEC § 7): the alert line, not null whenever the
     # confidence is not ``sure``, and the links; their minimum is
     # ``confiance``. One link until a theme declares its chain.
-    alerte: str | None = None
+    alerte: Phrase | None = None
     maillons: list[Maillon] = Field(default_factory=list)
 
 
@@ -146,11 +171,11 @@ class Theme(BaseModel):
 
     id: str
     section: Section
-    titre: str
+    titre: Phrase
     etat: EtatTheme
     ton: Ton
     granularite: Granularite
-    verdict: str = Field(min_length=1, max_length=VERDICT_MAX)
+    verdict: Verdict
     chiffres: list[Chiffre] = Field(default_factory=list, max_length=CHIFFRES_MAX)
     details: dict[str, Any] = Field(default_factory=dict)
     rattachement: Rattachement | None = None
@@ -159,7 +184,7 @@ class Theme(BaseModel):
     pannes_partielles: list[str] = Field(default_factory=list)
     # 04.7-17 (UI-SPEC § 7): the headline of the row (the first figure in
     # words, or the word of the state) and the reason of a gap, worded.
-    accroche: str | None = Field(default=None, max_length=ACCROCHE_MAX)
+    accroche: Phrase | None = Field(default=None, max_length=ACCROCHE_MAX)
     etat_libelle: str | None = None
 
     @model_validator(mode="after")
@@ -180,8 +205,8 @@ class PointResume(BaseModel):
     """A theme named by the summary: its id, title, verdict and scale."""
 
     theme: str
-    titre: str
-    verdict: str
+    titre: Phrase
+    verdict: Phrase
     granularite: Granularite
 
 
@@ -280,7 +305,7 @@ class RapportAdresse(BaseModel):
     # 04.7-17: the attachment sentence of the head, the BAN point and the
     # map; none without a point (the identity of other routes stays
     # without coordinate).
-    rattachement_phrase: str | None = None
+    rattachement_phrase: Phrase | None = None
     position: Position | None = None
     carte: CarteEntete | None = None
     # Ids of the themes served ``en_cours``; empty for a complete report.

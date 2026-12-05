@@ -35,12 +35,14 @@ MIGRATION = (
     / "versions"
     / "118_carte_passage_cog.py"
 )
+# The latest snapshot migration: its frozen chain is the application DDL.
+LATEST = MIGRATION.with_name("120_synthese_cog_courant.py")
 _NEW_MIGRATION = (
     "The application DDL of the commune view chain "
     "(app/commune/matview_ddl.py) differs from the frozen copy of migration "
-    "118. Every change of that DDL needs a NEW migration shipping the new "
+    "120. Every change of that DDL needs a NEW migration shipping the new "
     "snapshot (see the matview_ddl.py docstring); never edit 098, 106, 111, "
-    "112, 115, 117 nor 118 once it left its branch."
+    "112, 115, 117, 118 nor 120 once it left its branch."
 )
 # The statements of the view of values in the map: its DROP, CREATE, index.
 _VALEURS = slice(0, 3)
@@ -61,13 +63,18 @@ def _migration_117():
     return _module(MIGRATION.with_name("117_carte_nationale.py"), "m117")
 
 
+def _latest():
+    return _module(LATEST, "migration_latest")
+
+
 def test_frozen_statements_equal_the_application_ddl():
-    frozen = _migration().STATEMENTS
+    frozen = _latest().STATEMENTS
     assert tuple(commune_synthese_statements()) == frozen, _NEW_MIGRATION
 
 
 def test_frozen_view_names_equal_the_application_chain():
-    assert _migration().VIEW_NAMES == COMMUNE_VIEW_NAMES, _NEW_MIGRATION
+    assert _latest().VIEW_NAMES == COMMUNE_VIEW_NAMES, _NEW_MIGRATION
+    assert _latest().VIEW_NAMES == _migration().VIEW_NAMES
     assert COMMUNE_VIEW_NAMES[-2:] == (CARTE_VALEURS_VIEW, CARTE_CONTOURS_VIEW)
     # No view added nor removed since 117.
     assert _migration().VIEW_NAMES == _migration_117().VIEW_NAMES
@@ -77,6 +84,7 @@ def test_frozen_publication_lock_equals_the_application_lock():
     # WR-06: 098 takes the commune publication lock under a copied literal.
     from app.commune.dependencies import PUBLICATION_LOCK_ID
 
+    assert _latest().PUBLICATION_LOCK_ID == PUBLICATION_LOCK_ID
     assert _migration().PUBLICATION_LOCK_ID == PUBLICATION_LOCK_ID, (
         "migration 118 must lock the commune publication lock "
         "(app.commune.dependencies.PUBLICATION_LOCK_ID)"
@@ -93,7 +101,7 @@ def test_only_the_view_of_values_differs_from_migration_117():
     ]
     assert len(differents) == 1
     (index,) = differents
-    assert apres[index] == matview_ddl.CARTE_VALEURS_CREATE_SQL
+    assert apres[index] == _latest().STATEMENTS[index]
     assert (
         apres[index]
         .lstrip()
@@ -188,6 +196,41 @@ def test_no_statement_of_the_migration_holds_a_percent_sign():
     migration = _migration()
     sent = _sent(migration, migration.upgrade) + _sent(migration, migration.downgrade)
     assert not [s for s in sent if "%" in s]
+
+
+def test_120_changes_the_synthese_and_the_yearly_series_only():
+    """D1: every other view is that of 118, text for text."""
+    avant, apres = _migration().STATEMENTS, _latest().STATEMENTS
+    assert len(avant) == len(apres)
+    differents = {
+        b.lstrip().split(" AS")[0] for a, b in zip(avant, apres, strict=True) if a != b
+    }
+    assert differents == {
+        "CREATE MATERIALIZED VIEW v_commune_synthese",
+        "CREATE MATERIALIZED VIEW v_commune_dvf_annuel",
+    }
+    assert _latest().down_revision == "119_recherche_rayon"
+    assert _latest().revision == "120_synthese_cog_courant"
+
+
+def test_120_upgrade_rebuilds_both_views_and_downgrade_restores_118():
+    latest = _latest()
+    synthese = matview_ddl.CREATE_SQL
+    attendus = [
+        matview_ddl.DROP_SQL,
+        synthese,
+        *matview_ddl.INDEX_SQLS,
+        *matview_ddl.annuel_statements(),
+    ]
+    assert _sent(latest, latest.upgrade) == _locked(latest, *attendus)
+    avant = _migration().STATEMENTS
+    restaures = _sent(latest, latest.downgrade)
+    assert restaures[:2] == _locked(latest)[:2]
+    assert restaures[2] == matview_ddl.DROP_SQL
+    assert all(s in avant for s in restaures[2:])
+    assert len(restaures) == len(attendus) + 2
+    assert not [s for s in restaures if "%" in s]
+    assert not [s for s in _sent(latest, latest.upgrade) if "%" in s]
 
 
 def test_the_map_views_read_the_tables_never_a_view():

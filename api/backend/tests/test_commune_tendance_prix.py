@@ -18,7 +18,11 @@ from app.common.semantic_contract import load_registry
 from app.commune import queries
 from app.commune import router as commune_router
 from app.commune.dependencies import ANNUEL_EDGES
-from app.commune.matview_ddl import ANNUEL_CREATE_SQL, INTERMEDIATE_MATVIEWS
+from app.commune.matview_ddl import (
+    _VENTES_DU_RECENSEMENT,
+    ANNUEL_CREATE_SQL,
+    INTERMEDIATE_MATVIEWS,
+)
 from app.commune.schemas import (
     COMMUNE_FIELD_SOURCES,
     ResultatCommuneSynthese,
@@ -185,7 +189,11 @@ def _retained_clauses(sql: str) -> list[str]:
 
 def test_the_yearly_view_retains_the_sales_of_the_commune_view():
     commune_dvf = dict(INTERMEDIATE_MATVIEWS)["v_commune_dvf"]
-    assert _retained_clauses(ANNUEL_CREATE_SQL) == _retained_clauses(commune_dvf)
+    # The census-code passage (D1, migration 120) is a shared rule of its own, not a
+    # sales filter: it is left out here and pinned by test_commune_synthese_cog.py.
+    assert _VENTES_DU_RECENSEMENT in ANNUEL_CREATE_SQL
+    annuel = ANNUEL_CREATE_SQL.replace(_VENTES_DU_RECENSEMENT, "")
+    assert _retained_clauses(annuel) == _retained_clauses(commune_dvf)
 
 
 def test_the_yearly_view_serves_paris_lyon_marseille_at_the_commune():

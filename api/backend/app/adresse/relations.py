@@ -18,10 +18,12 @@ nothing of it is coded in phase 4.
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Literal
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adresse.blocs import lire_bloc
 from app.adresse.schemas import RelationParcelle
 from app.cadastre.queries import parcelle_par_point
 from app.resolve import telemetry
@@ -155,3 +157,161 @@ async def batiments_sur_parcelle(
     return BatimentsParcelle(
         total=int(rows[0]["total"]), hors_annexe=int(rows[0]["hors_annexe"])
     )
+
+
+# A3 (Gemini P1-4, 2026-12-03): the parcel of the one building the RNB links to
+# the BAN key, read for the report when the point names no usable parcel.
+# Measured on CT 102 (1 % of the points of 44 and 85): the principal parcel of
+# that building is within 5 m of the point in 95-97 % of the cases, within
+# 15 m in 98-99 %. Beyond the bound, nothing is retained.
+BORNE_RNB_M = 15.0
+
+RaisonRnb = Literal["point_hors_parcelle", "parcelle_sans_batiment"]
+
+
+@dataclass(frozen=True)
+class ParcelleDuBatimentRnb:
+    """The parcel of the building the RNB links to the address, retained in
+    place of the parcel of the point, and why; never served as the identity.
+    """
+
+    id_parcelle: str
+    id_rnb: str
+    distance_m: float
+    raison: RaisonRnb
+    parcelle_du_point: str | None
+
+    def relation(self) -> RelationParcelle:
+        # Read by the report themes only: the served identity keeps the
+        # strict relation of the point (N-02), so no new ``rattachement``.
+        return RelationParcelle(
+            etat="unique", id_parcelle=self.id_parcelle, nombre_candidats=1
+        )
+
+
+# Exactly one RNB building linked to the key, of any status: two rows are
+# enough to know the link is not one (same rule as the RNB field, C52).
+_LIEN_RNB_DE_LA_CLE = text("""
+    SELECT id_rnb, statut, parcelles[1] AS principale
+    FROM rnb_liens
+    WHERE cle_ban = :ban_id
+    ORDER BY id_rnb
+    LIMIT 2
+""")
+
+_DISTANCE_PARCELLE = text("""
+    SELECT ST_Distance(
+        p.geometrie::geography,
+        ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography
+    ) AS distance_m
+    FROM parcelles AS p
+    WHERE p.id_parcelle = :id_parcelle
+      AND p.code_departement = :department
+""")
+
+
+def raison_rnb(
+    relation: RelationParcelle | None, batiments: BatimentsParcelle | None
+) -> RaisonRnb | None:
+    """Why the parcel of the point is not usable as the parcel of the address:
+    no parcel under the point, or a parcel without any building; None
+    otherwise (several parcels stay ambiguous, an outage stays one)."""
+    if relation is None:
+        return None
+    if relation.etat == "point_hors_parcelle":
+        return "point_hors_parcelle"
+    if relation.etat == "unique" and batiments is not None and batiments.total == 0:
+        return "parcelle_sans_batiment"
+    return None
+
+
+async def parcelle_du_batiment_rnb(
+    session: AsyncSession,
+    ban_id: str,
+    point: PointBan,
+    relation: RelationParcelle,
+    raison: RaisonRnb,
+) -> ParcelleDuBatimentRnb | None:
+    """The principal parcel of the one constructed building the RNB links to
+    *ban_id*, when it is another parcel than the one of the point and lies
+    within :data:`BORNE_RNB_M` of the point; None otherwise.
+
+    Call it inside a guarded block of ``rnb`` and ``cadastre``.
+    """
+    liens = (await session.execute(_LIEN_RNB_DE_LA_CLE, {"ban_id": ban_id})).all()
+    if len(liens) != 1:
+        return None
+    id_rnb, statut, principale = liens[0]
+    if statut != "constructed" or not principale:
+        return None
+    if principale == relation.id_parcelle:
+        return None
+    distances = (
+        await session.execute(
+            _DISTANCE_PARCELLE,
+            {
+                "lon": point.lon,
+                "lat": point.lat,
+                "id_parcelle": principale,
+                "department": departement_de_parcelle(principale),
+            },
+        )
+    ).all()
+    if len(distances) != 1 or distances[0][0] is None:
+        return None
+    distance_m = float(distances[0][0])
+    if distance_m > BORNE_RNB_M:
+        return None
+    return ParcelleDuBatimentRnb(
+        id_parcelle=principale,
+        id_rnb=id_rnb,
+        distance_m=distance_m,
+        raison=raison,
+        parcelle_du_point=relation.id_parcelle,
+    )
+
+
+async def retenir_parcelle_rnb(
+    session: AsyncSession,
+    ban_id: str,
+    point: PointBan | None,
+    relation: RelationParcelle | None,
+    hosting: RouteHosting,
+) -> ParcelleDuBatimentRnb | None:
+    """The A3 parcel retained in place of the parcel of the point, or None.
+
+    The one rule of the report themes of the parcel and of the sales list of
+    the address page (D3 of the 2026-12-05 recipe, Ianis : « Aligner »), so
+    both read the same parcel. Read under the guards of ``batiments``, ``rnb``
+    and ``cadastre``; a source not hosted, not declared by the route, or in
+    outage keeps the strict relation, never a guess.
+    """
+    hostings = hosting.hostings
+
+    def heberge(cle: str) -> bool:
+        return cle in hostings and hostings[cle].etat == "heberge"
+
+    if relation is None or point is None:
+        return None
+    if not (heberge("rnb") and heberge("cadastre")):
+        return None
+    batiments = None
+    if relation.etat == "unique" and relation.id_parcelle:
+        if not heberge("batiments"):
+            return None
+        id_parcelle = relation.id_parcelle
+        bloc_batiments = await lire_bloc(
+            session,
+            ["batiments", "cadastre"],
+            lambda: batiments_sur_parcelle(session, id_parcelle),
+        )
+        batiments = bloc_batiments.valeur
+    raison = raison_rnb(relation, batiments)
+    if raison is None:
+        return None
+    bloc = await lire_bloc(
+        session,
+        ["rnb", "cadastre"],
+        lambda: parcelle_du_batiment_rnb(session, ban_id, point, relation, raison),
+    )
+    return bloc.valeur

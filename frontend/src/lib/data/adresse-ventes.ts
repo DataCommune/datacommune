@@ -24,6 +24,11 @@ const NB = ' ';
 const NNB = ' ';
 
 export const TITRE_VENTES = 'Ventes publiées sur la parcelle';
+/**
+ * D3 (Ianis, 2026-12-05 : « Aligner »): the list read on the parcel of the building the RNB links to
+ * the address says so in the words of the A3 alert, validated as displayed; never other words.
+ */
+export const RATTACHEMENT_VENTES_RNB = 'Parcelle du bâtiment que le RNB rattache à l’adresse.';
 export const MESSAGE_PANNE_VENTES = "Les ventes n'ont pas pu être lues. Le reste de la page reste affiché.";
 export const RECHARGER_VENTES = 'Recharger les ventes';
 export const BADGE_PRIX_NON_AFFICHE = 'Prix non affiché';

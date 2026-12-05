@@ -374,6 +374,10 @@ def _ignore_url(_url: str) -> None:
     """Default of ``on_final_url``: the final URL is not wanted."""
 
 
+def _ignore_last_modified(_value: str | None) -> None:
+    """Default of ``on_last_modified``: the producer's file date is not wanted."""
+
+
 async def streaming_download(
     client: httpx.AsyncClient,
     url: str,
@@ -382,6 +386,7 @@ async def streaming_download(
     max_retries: int | None = None,
     max_bytes: int | None = None,
     on_final_url: Callable[[str], None] | None = None,
+    on_last_modified: Callable[[str | None], None] | None = None,
 ) -> bool:
     """Download a URL to disk via streaming (no full-response RAM buffer).
 
@@ -391,11 +396,14 @@ async def streaming_download(
     404 (graceful skip). Raises SizeLimitError on cap overrun, other HTTP
     errors after retries. *on_final_url* receives the URL the body was read
     from, after redirects (a producer's ``last`` folder names its vintage
-    there, C24).
+    there, C24). *on_last_modified* receives the ``Last-Modified`` header of
+    that same response, None when absent (a ``latest`` file with no dated
+    folder is dated only there, KI-D6).
     """
     if max_bytes is None:
         max_bytes = settings.etl_max_download_bytes
     report_final_url = on_final_url or _ignore_url
+    report_last_modified = on_last_modified or _ignore_last_modified
     sem = _get_semaphore()
 
     @_make_retry_decorator(max_retries)
@@ -449,6 +457,7 @@ async def streaming_download(
                 total_bytes / (1024 * 1024),
             )
             report_final_url(str(response.url))
+            report_last_modified(response.headers.get("last-modified"))
             return True
 
     return await _do_download()
@@ -528,6 +537,7 @@ async def verified_download_gz(
     output_path: Path,
     *,
     max_retries: int | None = None,
+    on_last_modified: Callable[[str | None], None] | None = None,
 ) -> bool:
     """Download a .gz URL, verify integrity, then decompress to disk.
 
@@ -556,7 +566,13 @@ async def verified_download_gz(
         reraise=True,
     )
     async def _download_and_verify() -> bool:
-        ok = await streaming_download(client, url, gz_path, max_retries=max_retries)
+        ok = await streaming_download(
+            client,
+            url,
+            gz_path,
+            max_retries=max_retries,
+            on_last_modified=on_last_modified,
+        )
         if not ok:
             return False
 

@@ -5,7 +5,11 @@
 # URL template for BD TOPO departement archives (date may change with releases).
 # {dept} must be zero-padded to 3 chars (e.g. "075", "02A", "971").
 # Releases are quarterly: 03-15, 06-15, 09-15, 12-15.
-BDTOPO_EDITION = "2025-12-15"
+# 2026-09-15: newest edition of the Géoplateforme ATOM feed on 2026-12-03,
+# still version 3-5; HEAD 200 for D001, D02A, D971 to D976; the `batiment`
+# layer of D976 has the same 30 columns and nature/usage_1 values as in
+# 2025-12-15. The 2026-12-15 edition was not published yet (HTTP 400).
+BDTOPO_EDITION = "2026-09-15"
 BDTOPO_URL_TEMPLATE = (
     "https://data.geopf.fr/telechargement/download/BDTOPO/"
     "BDTOPO_3-5_TOUSTHEMES_GPKG_{projection}_D{dept}_{edition}/"

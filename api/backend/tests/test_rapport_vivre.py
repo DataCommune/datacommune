@@ -8,8 +8,10 @@ the sector college of the address.
 """
 
 import itertools
+import json
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
@@ -18,6 +20,7 @@ import pytest
 import respx
 
 from app.adresse import lieu
+from app.common.exceptions import UpstreamUnavailableError
 from app.rapport import partage
 from app.rapport.partage import (
     Conformite,
@@ -238,7 +241,7 @@ async def test_burglaries_are_said_for_the_commune_against_its_department():
         "commune",
     )
     assert theme.verdict == (
-        "Cambriolages de logement en 2025 : 9,5 ‰ dans la commune, 6,3 ‰ dans "
+        "Cambriolages de logement en 2025\u00a0: 9,5 ‰ dans la commune, 6,3 ‰ dans "
         "le département."
     )
     assert theme.sources[0].millesime == "2025"
@@ -251,7 +254,7 @@ async def test_a_rate_has_one_rounding_rule_in_figures_and_verdict():
     )
     assert [c.valeur for c in theme.chiffres] == [6.3, 6.4]  # `round`: 6.2, 6.3
     assert theme.verdict == (
-        "Cambriolages de logement en 2025 : 6,3 ‰ dans la commune, 6,4 ‰ dans "
+        "Cambriolages de logement en 2025\u00a0: 6,3 ‰ dans la commune, 6,4 ‰ dans "
         "le département."
     )
 
@@ -262,7 +265,7 @@ async def test_the_rate_of_an_arrondissement_is_said_for_the_arrondissement():
         _contexte(amonts={"delinquance": _delinquance(3.5236347, 6.3, zone="75112")})
     )
     assert theme.verdict == (
-        "Cambriolages de logement en 2025 : 3,5 ‰ dans l'arrondissement, 6,3 ‰ "
+        "Cambriolages de logement en 2025\u00a0: 3,5 ‰ dans l'arrondissement, 6,3 ‰ "
         "dans le département."
     )
     assert theme.chiffres[0].libelle == (
@@ -517,8 +520,8 @@ async def test_twelve_conform_months_are_reassuring():
         "commune",
     )
     assert theme.verdict == (
-        "Eau conforme aux limites de qualité : 419 contrôles bactériologiques en "
-        "12 mois."
+        "Eau conforme aux limites de qualité\u00a0: 419 contrôles bactériologiques en "
+        "12\u00a0mois."
     )
     assert theme.details["durete"] == "douce"
     assert [r["nom"] for r in theme.details["reseaux"]] == [
@@ -542,7 +545,8 @@ async def test_one_old_breach_among_883_samples_is_said_but_does_not_alert():
     theme = await _theme_eau(lu)
     assert theme.ton == "rassurant"
     assert theme.verdict == (
-        "Eau conforme au dernier contrôle ; 1 contrôle hors limites en 12 mois "
+        "Eau conforme au dernier contrôle\u202f; "
+        "1 contrôle hors limites en 12\u00a0mois "
         "sur 883, le dernier le 30 avril 2026."
     )
     assert theme.details["physico_chimique"]["dates_non_conformes"] == ["2026-04-30"]
@@ -581,7 +585,10 @@ async def test_a_rate_of_conformity_under_95_percent_alerts():
     sous = await _theme_eau(_eau(bact=_conformite(100, ["2026-03-01"] * 6)))
     assert (sous.ton, sous.verdict) == (
         "vigilance",
-        "Conformité bactériologique de 94 % sur 12 mois, sous le seuil de 95 %.",
+        (
+            "Conformité bactériologique de 94\u00a0% sur "
+            "12\u00a0mois, sous le seuil de 95\u00a0%."
+        ),
     )
     au_seuil = await _theme_eau(_eau(bact=_conformite(100, ["2026-03-01"] * 5)))
     assert au_seuil.ton == "rassurant"
@@ -591,7 +598,8 @@ async def test_a_rate_just_under_the_threshold_never_reads_as_the_threshold():
     # 1 187 conforming samples of 1 250: 94.96 %, never said « 95 % ».
     theme = await _theme_eau(_eau(bact=_conformite(1250, ["2026-03-01"] * 63)))
     assert theme.verdict == (
-        "Conformité bactériologique de 94,9 % sur 12 mois, sous le seuil de 95 %."
+        "Conformité bactériologique de 94,9\u00a0% "
+        "sur 12\u00a0mois, sous le seuil de 95\u00a0%."
     )
     assert theme.details["bacteriologique"]["taux_conformite"] == 94.9
 
@@ -628,7 +636,7 @@ async def test_a_partial_page_proves_no_yearly_rate_nor_latest_control():
     )
     assert (recente.ton, recente.verdict) == (
         "vigilance",
-        "Lecture partielle : au moins 1 contrôle hors limites de qualité en "
+        "Lecture partielle\u00a0: au moins 1 contrôle hors limites de qualité en "
         "30 jours, le plus récent lu le 10 octobre 2026.",
     )
 
@@ -648,7 +656,8 @@ async def test_the_latest_control_is_the_latest_in_time_not_in_day():
     )
     assert theme.ton == "rassurant"
     assert theme.verdict == (
-        "Eau conforme au dernier contrôle ; 1 contrôle hors limites en 12 mois "
+        "Eau conforme au dernier contrôle\u202f; "
+        "1 contrôle hors limites en 12\u00a0mois "
         "sur 421, le dernier le 1er septembre 2026."
     )
 
@@ -664,8 +673,8 @@ async def test_a_later_sample_without_conclusion_is_never_the_latest_control():
     )
     theme = await _theme_eau(_eau(bact=sans, pc=_conformite(421, dernier="2026-09-01")))
     assert theme.verdict == (
-        "Eau conforme au dernier contrôle conclu ; 1 contrôle hors limites en "
-        "12 mois sur 421, le dernier le 30 avril 2026."
+        "Eau conforme au dernier contrôle conclu\u202f; 1 contrôle hors limites en "
+        "12\u00a0mois sur 421, le dernier le 30 avril 2026."
     )
     detail = theme.details["bacteriologique"]
     assert (detail["dernier_prelevement"], detail["dernier_controle_conclu"]) == (
@@ -685,7 +694,7 @@ async def test_a_later_sample_without_conclusion_is_never_the_latest_control():
 
 async def test_a_single_unit_is_named_several_are_not():
     seul = await _theme_eau(_eau(reseaux=[Reseau("085000450", "RESERVOIR DU FOUR")]))
-    assert seul.verdict.startswith("Réseau RESERVOIR DU FOUR : eau conforme")
+    assert seul.verdict.startswith("Réseau RESERVOIR DU FOUR\u00a0: eau conforme")
 
 
 async def test_a_partial_list_of_units_is_a_gap_never_a_favourable():
@@ -710,7 +719,8 @@ async def test_a_breach_read_for_both_natures_is_one_breach():
         )
     )
     assert ancienne.verdict == (
-        "Eau conforme au dernier contrôle ; 1 contrôle hors limites en 12 mois "
+        "Eau conforme au dernier contrôle\u202f; "
+        "1 contrôle hors limites en 12\u00a0mois "
         "sur 883, le dernier le 30 avril 2026."
     )
     recente = await _theme_eau(
@@ -737,8 +747,8 @@ async def test_samples_without_an_ars_conclusion_never_reassure():
     assert melange.details["bacteriologique"]["sans_conclusion"] == 90
     assert melange.details["bacteriologique"]["taux_conformite"] == 100.0
     assert melange.verdict == (
-        "Eau conforme aux limites de qualité : 10 contrôles bactériologiques en "
-        "12 mois."
+        "Eau conforme aux limites de qualité\u00a0: 10 contrôles bactériologiques en "
+        "12\u00a0mois."
     )
 
 
@@ -862,6 +872,87 @@ async def test_a_partial_hubeau_page_is_never_complete_and_an_outage_never_kept(
     assert appels[1] > appels[0] > 0  # the outage is read again, never kept
 
 
+# Answers of Hub'Eau for Rezé (44143), recorded on 2026-12-03 with the app's
+# four calls, and the « 502 Proxy Error » its gateway sends on about one
+# call in fifty (measured the same day, parallel and sequential alike).
+HUBEAU_REZE = Path(__file__).parent / "fixtures" / "hubeau_reze"
+PAGES_REZE = {
+    ("communes_udi", None): "communes_udi",
+    ("resultats_dis", partage.TRACEUR_BACTERIOLOGIQUE): "bacteriologique",
+    ("resultats_dis", partage.TRACEUR_PHYSICO_CHIMIQUE): "physico_chimique",
+    ("resultats_dis", partage.TITRE_HYDROTIMETRIQUE): "durete",
+}
+
+
+def _hubeau_reze(*ratees):
+    """A Hub'Eau answering each call with the recorded page of Rezé, after
+    the failures *ratees* (« 502 », « stall ») on its first attempts."""
+    passerelle = json.loads((HUBEAU_REZE / "passerelle_502.json").read_text("utf-8"))
+    essais: dict = {}
+
+    def repondre(requete):
+        chemin = requete.url.path.rsplit("/", 1)[-1]
+        cle = (chemin, requete.url.params.get("code_parametre"))
+        n = essais[cle] = essais.get(cle, 0) + 1
+        if n <= len(ratees):
+            if ratees[n - 1] == "stall":
+                raise httpx.ReadTimeout("stalled", request=requete)
+            return httpx.Response(
+                502,
+                content=passerelle["body"].encode("iso-8859-1"),
+                headers={"content-type": passerelle["content_type"]},
+            )
+        page = (HUBEAU_REZE / f"{PAGES_REZE[cle]}.json").read_text("utf-8")
+        return httpx.Response(200, content=page.encode(), headers=_JSON)
+
+    return repondre, essais
+
+
+_JSON = {"content-type": "application/json"}
+
+
+def _contexte_reze():
+    base = _contexte()
+    commune = base.identite.commune.model_copy(
+        update={"code_insee": "44143", "nom": "Rezé"}
+    )
+    return replace(base, identite=base.identite.model_copy(update={"commune": commune}))
+
+
+@pytest.mark.parametrize(
+    "ratees", [("502",), ("502", "502"), ("stall", "stall"), ("502", "stall")]
+)
+async def test_a_failing_hubeau_gateway_is_asked_again_before_an_outage(ratees):
+    repondre, essais = _hubeau_reze(*ratees)
+    with respx.mock() as mock:
+        mock.get(url__startswith=partage.HUBEAU_URL).mock(side_effect=repondre)
+        lu = await eau_potable.THEME.amont(_amont(_contexte_reze()))
+    assert isinstance(lu, EauLue)
+    assert set(essais.values()) == {len(ratees) + 1}
+    theme = await eau_potable.lire(_contexte(amonts={"eau_potable": lu}))
+    assert (theme.etat, theme.ton) == ("ok", "rassurant")
+    assert theme.verdict.startswith("Réseau SECTEUR-REZE\u00a0: eau conforme")
+    assert theme.details["bacteriologique"]["prelevements"] == 33
+
+
+async def test_a_gateway_failing_at_every_attempt_stays_an_outage_never_kept():
+    repondre, _ = _hubeau_reze(*["502"] * 99)
+    with respx.mock() as mock:
+        route = mock.get(url__startswith=partage.HUBEAU_URL).mock(side_effect=repondre)
+        with pytest.raises(UpstreamUnavailableError):
+            await partage._get_hubeau("communes_udi", {"code_commune": "44143"})
+        assert route.call_count == partage.ESSAIS_HUBEAU == 3
+        lu = await eau_potable.THEME.amont(_amont(_contexte_reze()))
+        assert isinstance(lu, lieu.PanneAmont)
+        theme = await eau_potable.lire(_contexte(amonts={"eau_potable": lu}))
+        assert (theme.etat, theme.motif) == ("panne", "amont_indisponible")
+        avant = route.call_count
+        # The next view reads again: the outage is never kept.
+        lu = await eau_potable.THEME.amont(_amont(_contexte_reze()))
+        assert isinstance(lu, lieu.PanneAmont)
+        assert route.call_count > avant
+
+
 # --- Écoles -----------------------------------------------------------------------
 
 
@@ -900,8 +991,9 @@ async def test_the_nearest_public_school_of_each_level_is_said(sans_secteur):
         10_000,
     )
     assert theme.verdict == (
-        "Publics les plus proches : école élémentaire à 431 m, collège à 558 m, "
-        "lycée général à 1,9 km."
+        "Publics les plus proches\u00a0: école "
+        "élémentaire à 431\u00a0m, collège à 558\u00a0m, "
+        "lycée général à 1,9\u00a0km."
     )
     assert theme.details["elementaire"]["ips"] == 124.4
 
@@ -910,8 +1002,9 @@ async def test_a_missing_level_is_said_and_the_verdict_stays_bounded(sans_secteu
     lu = _ecoles(elementaire=[_etab("elementaire", 564)])
     theme = await ecoles.lire(_contexte(amonts={"ecoles": lu}))
     assert theme.verdict == (
-        "Publics les plus proches : école élémentaire à 564 m, collège : aucun à "
-        "10 km, lycée général : aucun à 10 km."
+        "Publics les plus proches\u00a0: école "
+        "élémentaire à 564\u00a0m, collège\u00a0: aucun à "
+        "10\u00a0km, lycée général\u00a0: aucun à 10\u00a0km."
     )
     assert len(theme.verdict) <= 140
     rien = await ecoles.lire(_contexte(amonts={"ecoles": _ecoles()}))

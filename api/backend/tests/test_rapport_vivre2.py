@@ -329,7 +329,7 @@ async def test_the_index_of_the_day_is_a_neutral_forecast(code, libelle):
         "commune",
     )
     assert theme.verdict == (
-        f"Qualité de l'air prévue le 30 octobre 2026 : {libelle} ({code} sur 6), "
+        f"Qualité de l'air prévue le 30 octobre 2026\u00a0: {libelle} ({code} sur 6), "
         "pour la commune."
     )
     assert [(c.id, c.valeur, c.millesime) for c in theme.chiffres] == [
@@ -684,7 +684,7 @@ async def test_income_figures_follow_the_commune_fiche(monkeypatch):
     lignes = [{**COMMUNE[0], "revenu_median": 24310.5, "taux_pauvrete": 16.96}]
     theme = await _revenus(monkeypatch, _carreau(), _iris(), lignes=lignes)
     assert [c.valeur for c in theme.chiffres] == [24311, 16.96]
-    assert "24\u202f311 €" in theme.verdict
+    assert "24\u202f311\u00a0€" in theme.verdict
 
 
 async def test_the_verdict_is_the_commune_and_the_cell_of_2015_is_a_detail(

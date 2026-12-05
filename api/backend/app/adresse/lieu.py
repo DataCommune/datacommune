@@ -68,6 +68,7 @@ from app.logements.queries import copropriete_par_parcelle
 from app.resolve import telemetry
 from app.scope.dependencies import RouteHosting
 from app.transport.queries import transports_a_proximite
+from app.transport.regroupement import regrouper_arrets
 from app.urbanisme.client import query_urbanisme
 
 logger = logging.getLogger(__name__)
@@ -102,6 +103,9 @@ TITRE_COMMUNE = "Sur la commune (référence)"
 # a fourth one says the list of three is partial (final review API IN-01).
 RAYON_ARRETS_M = 1000
 ARRETS_MAX = 3
+# Rows read to fill ARRETS_MAX distinct stops: one stop is often several rows
+# (quays, station, regional stop place, app.transport.regroupement).
+ARRETS_LUS = 50
 
 # Reasons of a height without value (D-15 API CR-01): no building geometry
 # covers the BAN point, or more than one does (none is chosen).
@@ -924,7 +928,7 @@ async def _champs_transports(
             point.lat,
             point.lon,
             RAYON_ARRETS_M,
-            ARRETS_MAX + 1,
+            ARRETS_LUS,
             sources=sources,
         )
         deborde = await rayon_deborde(
@@ -936,14 +940,18 @@ async def _champs_transports(
     if lu.en_panne or lu.valeur is None:
         return [_champ(FIELD_ARRETS, **commun, etat="temporary_error", motif=lu.panne)]
     lignes, deborde = lu.valeur
+    arrets = [
+        ligne
+        for ligne in regrouper_arrets(lignes)
+        if isinstance(ligne.get("stop_name"), str) and ligne["stop_name"].strip()
+    ]
     elements = [
         ElementLieu(
             libelle=ligne["stop_name"].strip(),
             distance_m=round(ligne["distance_m"]),
             nature=ligne["type_transport"],
         )
-        for ligne in lignes[:ARRETS_MAX]
-        if isinstance(ligne.get("stop_name"), str) and ligne["stop_name"].strip()
+        for ligne in arrets[:ARRETS_MAX]
     ]
     if deborde and not elements:
         # No stop on the hosted side: never « aucun arrêt » (C16).
@@ -964,7 +972,10 @@ async def _champs_transports(
             etat="value",
             valeur=len(elements),
             elements=elements,
-            liste_incomplete=deborde or len(lignes) > ARRETS_MAX,
+            # A full read may hide further stops beyond its last row.
+            liste_incomplete=deborde
+            or len(arrets) > ARRETS_MAX
+            or len(lignes) >= ARRETS_LUS,
             # A stop beyond the hosted departements may be nearer (C16).
             motif=MOTIF_HORS_PERIMETRE if deborde else None,
             periode=await _periode(session, "transports"),

@@ -6,14 +6,22 @@ on the system clock, and a sale whose isolation cannot be established is
 withheld too. Nothing of a dwelling and no mutation identifier is served.
 """
 
+import dataclasses
 import json
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
-from app.adresse import ventes
-from app.adresse.schemas import CarteVente, MinimisationVente, VentesParcelle
+from app.adresse import relations, ventes
+from app.adresse.blocs import Bloc
+from app.adresse.relations import BatimentsParcelle, ParcelleDuBatimentRnb, PointBan
+from app.adresse.schemas import (
+    CarteVente,
+    MinimisationVente,
+    RelationParcelle,
+    VentesParcelle,
+)
 from app.common.schemas import DatasetHosting, OutOfCoverageReason
 from app.dvf.queries import POSITION_CONNUE_SQL
 from app.scope.dependencies import RouteHosting
@@ -622,3 +630,187 @@ def test_the_isolation_counts_the_positioned_mutations_only():
 
     assert "mutations_grain" in interieur
     assert POSITION_CONNUE_SQL in interieur
+
+
+# --- A3 alignment (D3 of the 2026-12-05 recipe) ---------------------------------
+# A point in no parcel whose RNB building is on a parcel within 15 m: the list
+# reads the parcel A3 retains, the one the « Ventes de la parcelle » theme
+# reads (Ianis, 2026-12-05 : « Aligner »). Martinet 85138_0118_00003 on CT 102:
+# point 0.63 m outside AD 130, one sale there in October 2025.
+
+MARTINET = "85138_0118_00003"
+AD130 = "85138000AD0130"
+POINT_MARTINET = PointBan(lon=-1.6748, lat=46.6636)
+HORS_PARCELLE = RelationParcelle(
+    etat="point_hors_parcelle", motif="point_hors_parcelle"
+)
+
+
+def _hosting_a3(**out: DatasetHosting) -> RouteHosting:
+    keys = ("ban", "cadastre", "dvf", "rnb", "batiments")
+    return RouteHosting({key: out.get(key, HEBERGE) for key in keys})
+
+
+class _Savepoint:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _Session:
+    def begin_nested(self):
+        return _Savepoint()
+
+
+def _ad130(raison="point_hors_parcelle", du_point=None) -> ParcelleDuBatimentRnb:
+    return ParcelleDuBatimentRnb(
+        id_parcelle=AD130,
+        id_rnb="FATWEFSS3VHT",
+        distance_m=0.63,
+        raison=raison,
+        parcelle_du_point=du_point,
+    )
+
+
+@pytest.fixture
+def lu(monkeypatch):
+    """The parcel the list reads, with the A3 reads faked below the rule."""
+    etat: dict = {"relation": HORS_PARCELLE, "rnb": _ad130(), "batiments": None}
+
+    async def point(session, ban_id):
+        return True, POINT_MARTINET
+
+    async def resoudre(session, point, hosting):
+        return etat["relation"]
+
+    async def batiment_rnb(session, ban_id, point, relation, raison):
+        rnb = etat["rnb"]
+        return None if rnb is None else dataclasses.replace(rnb, raison=raison)
+
+    async def batiments(session, id_parcelle):
+        return etat["batiments"]
+
+    async def bloc(session, sources, lecteur):
+        return Bloc(valeur=await lecteur())
+
+    async def page(session, id_parcelle, page, generation, par_page=10):
+        etat["lue"] = id_parcelle
+        return ventes.PageVentes(
+            generation="g1",
+            total=1,
+            pages=1,
+            cartes=[ventes.carte_vente(_ligne(date_mutation=date(2025, 10, 3)), None)],
+            faits=None,
+            lignes=[],
+        )
+
+    monkeypatch.setattr(ventes, "_point", point)
+    monkeypatch.setattr(ventes, "resoudre_parcelle", resoudre)
+    monkeypatch.setattr(ventes, "lire_bloc", bloc)
+    monkeypatch.setattr(ventes, "lire_page_parcelle", page)
+    monkeypatch.setattr(relations, "parcelle_du_batiment_rnb", batiment_rnb)
+    monkeypatch.setattr(relations, "batiments_sur_parcelle", batiments)
+    monkeypatch.setattr(relations, "lire_bloc", bloc, raising=False)
+    return etat
+
+
+async def _liste(hosting=None) -> VentesParcelle:
+    resultat = await ventes.lire_ventes_parcelle(
+        _Session(), MARTINET, 1, None, hosting or _hosting_a3()
+    )
+    assert resultat is not None
+    return resultat
+
+
+async def test_martinet_lists_the_sale_of_the_parcel_a3_retains(lu):
+    resultat = await _liste()
+    assert lu.get("lue") == AD130
+    assert resultat.etat == "value" and resultat.motif is None
+    assert resultat.total == 1 and len(resultat.ventes) == 1
+    assert resultat.ventes[0].date == date(2025, 10, 3)
+    # I-2: the list names the parcel it read, never the parcel of the point.
+    assert resultat.rattachement == "parcelle_du_batiment_rnb"
+
+
+async def test_the_list_and_the_theme_read_the_same_parcel(lu):
+    from app.adresse.schemas import CommuneRef, DepartementRef, IdentiteAdresse
+    from app.rapport import parcelle_rnb
+    from app.rapport.socle import ContexteRapport
+
+    contexte = ContexteRapport(
+        session=_Session(),  # type: ignore[arg-type]
+        identite=IdentiteAdresse(
+            ban_id=MARTINET,
+            libelle="3 Rue des Essais, 85150 Martinet",
+            numero="3",
+            nom_voie="Rue des Essais",
+            code_postal="85150",
+            commune=CommuneRef(code_insee="85138", nom="Martinet"),
+            departement=DepartementRef(code="85", nom="Vendée"),
+            parcelle=HORS_PARCELLE,
+        ),
+        point=POINT_MARTINET,
+        hosting=_hosting_a3(),
+        scope=None,  # type: ignore[arg-type]
+        as_of=FIN_DVF,
+        memo=None,  # type: ignore[arg-type]
+    )
+    theme = await parcelle_rnb.retenir(contexte)
+    liste = await _liste()
+    assert theme.parcelle_rnb is not None
+    assert lu.get("lue") == theme.identite.parcelle.id_parcelle == AD130
+    assert liste.rattachement == "parcelle_du_batiment_rnb"
+
+
+async def test_a_point_in_a_built_parcel_keeps_its_own_list(lu):
+    lu["relation"] = RelationParcelle(
+        etat="unique",
+        id_parcelle="85138000AD0129",
+        nombre_candidats=1,
+        rattachement="parcelle_du_point",
+    )
+    lu["batiments"] = BatimentsParcelle(total=1, hors_annexe=1)
+    resultat = await _liste()
+    assert lu.get("lue") == "85138000AD0129"
+    assert resultat.rattachement == "parcelle_du_point"
+
+
+async def test_a_point_on_a_parcel_without_building_reads_the_rnb_parcel(lu):
+    # Rezé 44143_2381_00010: the theme reads AD 211, so does the list.
+    lu["relation"] = RelationParcelle(
+        etat="unique",
+        id_parcelle="85138000AD0129",
+        nombre_candidats=1,
+        rattachement="parcelle_du_point",
+    )
+    lu["batiments"] = BatimentsParcelle(total=0, hors_annexe=0)
+    resultat = await _liste()
+    assert lu.get("lue") == AD130
+    assert resultat.rattachement == "parcelle_du_batiment_rnb"
+
+
+async def test_no_parcel_retained_is_still_a_point_outside_every_parcel(lu):
+    lu["rnb"] = None
+    resultat = await _liste()
+    assert "lue" not in lu
+    assert resultat.etat == "not_available"
+    assert resultat.motif == "point_hors_parcelle"
+    assert resultat.ventes == [] and resultat.total is None
+
+
+@pytest.mark.parametrize("cle", ["rnb", "cadastre"])
+async def test_without_the_rnb_or_the_cadastre_nothing_is_retained(lu, cle):
+    resultat = await _liste(_hosting_a3(**{cle: NON_HEBERGE}))
+    assert "lue" not in lu
+    assert resultat.etat in ("not_available", "out_of_coverage")
+    if cle == "rnb":
+        assert resultat.motif == "point_hors_parcelle"
+
+
+async def test_a_route_without_the_rnb_key_keeps_the_strict_list(lu):
+    # A caller that does not declare rnb (old hosting): strict, never a KeyError.
+    resultat = await _liste(_hosting())
+    assert "lue" not in lu
+    assert resultat.motif == "point_hors_parcelle"

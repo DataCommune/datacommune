@@ -545,6 +545,18 @@ describe('ventes — VEFA servies et marquées (04.5-07, C4)', () => {
 		for (const autre of [1, 'true', null]) expect(projeterCarteVente({ ...sansCle, hors_stats_vefa: autre }).hors_stats_vefa, String(autre)).toBe(false);
 	});
 
+	it('D3: the parcel the list read is kept, anything else is the parcel of the point', async () => {
+		const corps = VENTES_PARCELLE_44109_AVEC_VEFA.body as { donnees: Record<string, unknown> };
+		const lue = async (rattachement: unknown) => {
+			const issue = await getVentesParcelle(fetchRepondant(200, { ...corps, donnees: { ...corps.donnees, rattachement } }), BAN_ID_44109, '1', null);
+			if (issue.kind !== 'ok') throw new Error('served list expected');
+			return issue.ventes.rattachement;
+		};
+		expect(await lue('parcelle_du_batiment_rnb')).toBe('parcelle_du_batiment_rnb');
+		expect(await lue('parcelle_du_point')).toBe('parcelle_du_point');
+		for (const autre of [undefined, null, 'parcelle_errial', 1]) expect(await lue(autre), String(autre)).toBe('parcelle_du_point');
+	});
+
 	it('the cards of the parcel and of the similar sales keep the mark too', async () => {
 		const parcelle = await getVentesParcelle(fetchRepondant(200, VENTES_PARCELLE_44109_AVEC_VEFA.body), BAN_ID_44109, '1', null);
 		if (parcelle.kind !== 'ok') throw new Error('served list expected');

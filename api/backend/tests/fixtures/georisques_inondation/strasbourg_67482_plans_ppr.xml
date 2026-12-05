@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<msGMLOutput 
+	 xmlns:gml="http://www.opengis.net/gml"
+	 xmlns:xlink="http://www.w3.org/1999/xlink"
+	 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<PPRN_ZONE_INOND_layer>
+	<gml:name>Zonage réglementaire des PPR Inondation</gml:name>
+		<PPRN_ZONE_INOND_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>7.590186,48.444600 7.896307,48.692324</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<id_zone>23</id_zone>
+			<id_gaspar>67DREAL20120003</id_gaspar>
+			<nom_ppr>PPRi EMS</nom_ppr>
+			<etat>Approuvé</etat>
+			<date_prescription>17/01/2011</date_prescription>
+			<date_prorogation></date_prorogation>
+			<date_application_anticipee></date_application_anticipee>
+			<date_approbation>20/04/2018</date_approbation>
+			<libelle_zone>Zone jaune</libelle_zone>
+			<code_zone_reglement>Zone jaune</code_zone_reglement>
+			<libelle_reglement_standardise>Prescriptions</libelle_reglement_standardise>
+			<nom_reglement_zone></nom_reglement_zone>
+			<url_reglement_zone></url_reglement_zone>
+			<source_geometrie>Plan cadastral informatisé EMS</source_geometrie>
+			<date_source_geometrie>2015</date_source_geometrie>
+			<precision_position_estimee>Métrique</precision_position_estimee>
+		</PPRN_ZONE_INOND_feature>
+	</PPRN_ZONE_INOND_layer>
+	<PPRN_PERIMETRE_INOND_layer>
+	<gml:name>Périmètres des PPR Inondation</gml:name>
+		<PPRN_PERIMETRE_INOND_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>7.590190,48.444606 7.896307,48.692337</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<id_sup>67DREAL20120003_11_1</id_sup>
+			<id_gaspar>67DREAL20120003</id_gaspar>
+			<modelesProcedures>PPRN-I</modelesProcedures>
+			<lib_ppr>PPRi EMS</lib_ppr>
+			<libelle_sous_etat>Approuvé</libelle_sous_etat>
+			<dat_prescription>17/01/2011</dat_prescription>
+			<dat_appli_ant></dat_appli_ant>
+			<dat_proroga></dat_proroga>
+			<dat_approbation>20/04/2018</dat_approbation>
+			<num_risque>11</num_risque>
+			<code_alea>INOND</code_alea>
+			<zr_exists>t</zr_exists>
+		</PPRN_PERIMETRE_INOND_feature>
+	</PPRN_PERIMETRE_INOND_layer>
+</msGMLOutput>

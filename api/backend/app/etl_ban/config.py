@@ -1,5 +1,9 @@
 """BAN-specific configuration: URLs, expected columns, column mappings."""
 
+from collections.abc import Iterable
+from datetime import UTC
+from email.utils import parsedate_to_datetime
+
 import httpx
 
 # -- Download settings --------------------------------------------------------
@@ -18,6 +22,33 @@ def ban_base_url(millesime: str | None) -> str:
     if millesime is None:
         return BAN_BASE_URL
     return BAN_DATED_URL_TEMPLATE.format(millesime=millesime)
+
+
+def _utc_day(last_modified: str | None) -> str | None:
+    """UTC day of an HTTP ``Last-Modified`` value; None when unreadable."""
+    if not last_modified:
+        return None
+    try:
+        moment = parsedate_to_datetime(last_modified)
+    except (TypeError, ValueError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC).date().isoformat()
+
+
+def served_day(last_modified: Iterable[str | None]) -> str | None:
+    """Day the producer dated every downloaded file (KI-D6); else None.
+
+    `latest` is rebuilt every night and has no dated folder of its own (the
+    weekly folders hold other files): the ``Last-Modified`` of its files is
+    the only date the producer gives. No file, a file without a readable
+    date, or files of two days: unknown, never the import day.
+    """
+    days = {_utc_day(value) for value in last_modified}
+    if len(days) != 1 or None in days:
+        return None
+    return days.pop()
 
 
 DOWNLOAD_TIMEOUT = httpx.Timeout(60.0, read=300.0)

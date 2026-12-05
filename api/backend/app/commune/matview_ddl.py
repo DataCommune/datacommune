@@ -406,6 +406,32 @@ INTERMEDIATE_MATVIEWS: tuple[tuple[str, str], ...] = (
 _DEMOGRAPHIE_LATEST = """SELECT DISTINCT ON (code_insee) * FROM demographie
     ORDER BY code_insee, annee DESC NULLS LAST"""
 
+# D1 (KI-D7, migration 120): the sales are stored under the code of today
+# (``etl_dvf/codes_communes_actuels.csv``, dvf run 142) and the commune pages
+# start from the census codes. A census code whose commune changed code since
+# reads the sales of its code of today when it is the only census commune of
+# that code (a renumbering: Orée d'Anjou 49069 -> 49126) and that code has no
+# census row of its own. Two census communes merged since into one never share
+# its sales: their sum is an open question of Ianis (Q4), an absence until
+# then. Read only for a census code without sales of its own, so a base
+# imported before the recoding serves what it served.
+_VENTES_DU_RECENSEMENT = f"""ventes_du_recensement(code_insee, code_ventes) AS (
+    SELECT p.code_ancien, p.code_actuel
+    FROM {PASSAGE_TABLE} p
+    WHERE p.code_actuel IS NOT NULL
+      AND p.code_actuel <> p.code_ancien
+      AND EXISTS (SELECT 1 FROM demographie d WHERE d.code_insee = p.code_ancien)
+      AND NOT EXISTS (
+          SELECT 1 FROM demographie d WHERE d.code_insee = p.code_actuel
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM {PASSAGE_TABLE} autre
+          JOIN demographie d ON d.code_insee = autre.code_ancien
+          WHERE autre.code_actuel = p.code_actuel
+            AND autre.code_ancien <> p.code_ancien
+      )
+)"""
+
 CREATE_SQL = f"""
 CREATE MATERIALIZED VIEW v_commune_synthese AS
 -- Annual tables are unique on commune/year (rent: commune/type/year).
@@ -425,7 +451,7 @@ WITH demographie_latest AS (
 ), loyers_latest AS (
     SELECT DISTINCT ON (code_insee, type_habitat) * FROM indicateurs_loyers
     ORDER BY code_insee, type_habitat, annee DESC NULLS LAST
-)
+), {_VENTES_DU_RECENSEMENT}
 SELECT
     d.code_insee,
     d.nom_commune,
@@ -496,7 +522,13 @@ LEFT JOIN zonage_abc z ON z.code_insee = d.code_insee
 LEFT JOIN vacance_latest v ON v.code_commune = d.code_insee
 LEFT JOIN fiscalite_latest f ON f.code_insee = d.code_insee
 LEFT JOIN loyers_latest l ON l.code_insee = d.code_insee
-LEFT JOIN v_commune_dvf dvf ON dvf.code_insee = d.code_insee
+LEFT JOIN ventes_du_recensement vr ON vr.code_insee = d.code_insee
+LEFT JOIN v_commune_dvf dvf ON dvf.code_insee = CASE
+    WHEN vr.code_ventes IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM v_commune_dvf propre WHERE propre.code_insee = d.code_insee
+    ) THEN vr.code_ventes
+    ELSE d.code_insee
+END
 LEFT JOIN v_commune_dpe dpe ON dpe.code_insee = d.code_insee
 LEFT JOIN v_commune_equipements eq ON eq.code_insee = d.code_insee
 LEFT JOIN v_commune_scolaire sc ON sc.code_insee = d.code_insee
@@ -679,23 +711,35 @@ _ANNEES_CLOSES = f"""annees(debut, fin) AS (
 ANNUEL_CREATE_SQL = f"""
 CREATE MATERIALIZED VIEW v_commune_dvf_annuel AS
 WITH plm(code, commune_code) AS (VALUES {_PLM_CODES_SQL}),
-{_ANNEES_CLOSES}
-SELECT
-    code_commune AS code_insee,
-    classe_mutation,{_ANNUEL_AGGREGATES}
-FROM mutations_grain
--- PLM communes are the second select below, never a group of this one.
-WHERE {_ANNUEL_COMMUNE_SALES}
-GROUP BY code_commune, classe_mutation, date_part('year', date_mutation)
+{_ANNEES_CLOSES},
+{_VENTES_DU_RECENSEMENT},
+par_code AS (
+    SELECT
+        code_commune AS code_insee,
+        classe_mutation,{_ANNUEL_AGGREGATES}
+    FROM mutations_grain
+    -- PLM communes are the second select below, never a group of this one.
+    WHERE {_ANNUEL_COMMUNE_SALES}
+    GROUP BY code_commune, classe_mutation, date_part('year', date_mutation)
+    UNION ALL
+    -- Paris, Lyon, Marseille: the rule of the commune row of ``v_commune_dvf``.
+    SELECT
+        plm.commune_code AS code_insee,
+        g.classe_mutation,{_ANNUEL_AGGREGATES}
+    FROM mutations_grain g
+    JOIN plm ON plm.code = g.code_commune
+    WHERE {_ANNUEL_PLM_SALES}
+    GROUP BY plm.commune_code, g.classe_mutation, date_part('year', date_mutation)
+)
+SELECT code_insee, classe_mutation, annee, prix_m2_median, nb_ventes
+FROM par_code
 UNION ALL
--- Paris, Lyon, Marseille: the rule of the commune row of ``v_commune_dvf``.
-SELECT
-    plm.commune_code AS code_insee,
-    g.classe_mutation,{_ANNUEL_AGGREGATES}
-FROM mutations_grain g
-JOIN plm ON plm.code = g.code_commune
-WHERE {_ANNUEL_PLM_SALES}
-GROUP BY plm.commune_code, g.classe_mutation, date_part('year', date_mutation)
+-- D1: the series of the code of today, served at the census code too (the
+-- rule of the synthese, ``_VENTES_DU_RECENSEMENT``).
+SELECT vr.code_insee, p.classe_mutation, p.annee, p.prix_m2_median, p.nb_ventes
+FROM par_code p
+JOIN ventes_du_recensement vr ON vr.code_ventes = p.code_insee
+WHERE NOT EXISTS (SELECT 1 FROM par_code propre WHERE propre.code_insee = vr.code_insee)
 WITH DATA
 """
 

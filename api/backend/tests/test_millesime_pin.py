@@ -10,9 +10,11 @@ network nor database, by URL construction:
 - a malformed label is refused before any download;
 - a pinned pipeline downloads the dated URL of its declared mechanism and
   ``source_period_label`` names that label;
-- without ``--millesime`` the URL is unchanged and ``source_period_label``
-  stays None, which the provenance assembly renders ``inconnue``: an import
-  date is never a vintage.
+- without ``--millesime`` the URL is unchanged; with no file delivered (every
+  capture below answers 404), ``source_period_label`` stays None, which the
+  provenance assembly renders ``inconnue``: an import date is never a
+  vintage. The period read on delivered files (KI-D6) is proven by
+  ``tests/etl/test_served_millesime.py``.
 """
 
 from __future__ import annotations
@@ -285,8 +287,8 @@ PRODUCERS = {
         "BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D044_2025-12-15/"
         "BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D044_2025-12-15.7z",
         "https://data.geopf.fr/telechargement/download/BDTOPO/"
-        "BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D044_2025-12-15/"
-        "BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D044_2025-12-15.7z",
+        "BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D044_2026-09-15/"
+        "BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D044_2026-09-15.7z",
         ["2025-12", "2025-12-32", "latest"],
     ),
 }

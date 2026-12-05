@@ -21,7 +21,9 @@
 # What this overlay changes, and nothing else (no service duplicated without need):
 #   - db: PostgreSQL settings for 32 GB of RAM; no durability option is turned off;
 #   - api: the source archive (/opt/datacommune/sources, written by every import before it
-#     transforms anything) and CORS for both browser origins;
+#     transforms anything) and CORS for both browser origins; the disk cache of the map tiles
+#     repeats the base file on purpose (same target, merged by compose), so that the overlay
+#     alone says where the tiles live;
 #   - frontend: the PRE-PRODUCTION frontend (prod.datacommune.fr -> api-prod.datacommune.fr);
 #   - frontend-prod: the apex frontend (datacommune.fr -> api.datacommune.fr), built and run
 #     here, published only by plan 04.2-05;
@@ -67,9 +69,14 @@ services:
       # 350 GiB kept free: the DPE transient is ~360 GB (deduced from 04.1-DIMENSIONNEMENT.md § 3).
       SOURCE_ARCHIVE_MIN_FREE_BYTES: "375809638400"
       CORS_ORIGINS: '["https://datacommune.fr","https://prod.datacommune.fr"]'
+      # Disk cache of the Plan IGN tiles of the maps (04.11-04, D10 of 2026-11-12), as in the
+      # base file: 21 days, bounded by CARTE_FOND_CACHE_DISQUE_OCTETS (4 GiB by default).
+      CARTE_FOND_CACHE_DOSSIER: /var/cache/datacommune/carte-fond
     volumes:
       # Read-write on purpose: the import writes the archive.
       - /opt/datacommune/sources:/sources
+      # Named volume declared by the base file; kept across releases (D10).
+      - carte_fond_cache:/var/cache/datacommune/carte-fond
 
   frontend:
     # Pre-production frontend: https://prod.datacommune.fr, browser calls to api-prod.

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<msGMLOutput 
+	 xmlns:gml="http://www.opengis.net/gml"
+	 xmlns:xlink="http://www.w3.org/1999/xlink"
+	 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<PPRN_ZONE_INOND_layer>
+	<gml:name>Zonage réglementaire des PPR Inondation</gml:name>
+		<PPRN_ZONE_INOND_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-1.332019,46.327522 -1.318893,46.334896</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<id_zone>RNAT0000000004</id_zone>
+			<id_gaspar>85DDTM20150001</id_gaspar>
+			<nom_ppr>PPRL-Faute-sur-mer</nom_ppr>
+			<etat>Approuvé</etat>
+			<date_prescription>19/03/2015</date_prescription>
+			<date_prorogation></date_prorogation>
+			<date_application_anticipee></date_application_anticipee>
+			<date_approbation>28/04/2017</date_approbation>
+			<libelle_zone>Zones roses d’interdiction avec dérogations sous conditions Rc</libelle_zone>
+			<code_zone_reglement>Rc</code_zone_reglement>
+			<libelle_reglement_standardise>Interdiction</libelle_reglement_standardise>
+			<nom_reglement_zone>réglement</nom_reglement_zone>
+			<url_reglement_zone>http://www.vendee.gouv.fr/approbation-du-pprl-de-la-faute-sur-mer-du-28-a2675.html</url_reglement_zone>
+			<source_geometrie>Plan cadastral informatisé assemblé au 1:5000</source_geometrie>
+			<date_source_geometrie>2015</date_source_geometrie>
+			<precision_position_estimee>Décamétrique</precision_position_estimee>
+		</PPRN_ZONE_INOND_feature>
+	</PPRN_ZONE_INOND_layer>
+	<PPRN_ZONE_SUBMAR_layer>
+	<gml:name>Zonage réglementaire des PPR littoraux</gml:name>
+		<PPRN_ZONE_SUBMAR_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-1.332019,46.327522 -1.318893,46.334896</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<id_zone>RNAT0000000004</id_zone>
+			<id_gaspar>85DDTM20150001</id_gaspar>
+			<nom_ppr>PPRL-Faute-sur-mer</nom_ppr>
+			<etat>Approuvé</etat>
+			<date_prescription>19/03/2015</date_prescription>
+			<date_prorogation></date_prorogation>
+			<date_application_anticipee></date_application_anticipee>
+			<date_approbation>28/04/2017</date_approbation>
+			<libelle_zone>Zones roses d’interdiction avec dérogations sous conditions Rc</libelle_zone>
+			<code_zone_reglement>Rc</code_zone_reglement>
+			<libelle_reglement_standardise>Interdiction</libelle_reglement_standardise>
+			<nom_reglement_zone>réglement</nom_reglement_zone>
+			<url_reglement_zone>http://www.vendee.gouv.fr/approbation-du-pprl-de-la-faute-sur-mer-du-28-a2675.html</url_reglement_zone>
+			<source_geometrie>Plan cadastral informatisé assemblé au 1:5000</source_geometrie>
+			<date_source_geometrie>2015</date_source_geometrie>
+			<precision_position_estimee>Décamétrique</precision_position_estimee>
+		</PPRN_ZONE_SUBMAR_feature>
+	</PPRN_ZONE_SUBMAR_layer>
+	<PPRN_PERIMETRE_INOND_layer>
+	<gml:name>Périmètres des PPR Inondation</gml:name>
+		<PPRN_PERIMETRE_INOND_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-1.356175,46.288180 -1.279194,46.353135</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<id_sup>85DDTM20150001_11_1</id_sup>
+			<id_gaspar>85DDTM20150001</id_gaspar>
+			<modelesProcedures>PPRN-Multi</modelesProcedures>
+			<lib_ppr>PPRL-Faute-sur-mer</lib_ppr>
+			<libelle_sous_etat>Approuvé</libelle_sous_etat>
+			<dat_prescription>19/03/2015</dat_prescription>
+			<dat_appli_ant></dat_appli_ant>
+			<dat_proroga></dat_proroga>
+			<dat_approbation>28/04/2017</dat_approbation>
+			<num_risque>11</num_risque>
+			<code_alea>INOND</code_alea>
+			<zr_exists>t</zr_exists>
+		</PPRN_PERIMETRE_INOND_feature>
+	</PPRN_PERIMETRE_INOND_layer>
+	<PPRN_PERIMETRE_SUBMAR_layer>
+	<gml:name>Périmètres des PPR Littoraux</gml:name>
+		<PPRN_PERIMETRE_SUBMAR_feature>
+			<gml:boundedBy>
+				<gml:Box srsName="EPSG:4326">
+					<gml:coordinates>-1.356175,46.288180 -1.279194,46.353135</gml:coordinates>
+				</gml:Box>
+			</gml:boundedBy>
+			<id_sup>85DDTM20150001_117_1</id_sup>
+			<id_gaspar>85DDTM20150001</id_gaspar>
+			<modelesProcedures>PPRN-Multi</modelesProcedures>
+			<lib_ppr>PPRL-Faute-sur-mer</lib_ppr>
+			<libelle_sous_etat>Approuvé</libelle_sous_etat>
+			<dat_prescription>19/03/2015</dat_prescription>
+			<dat_appli_ant></dat_appli_ant>
+			<dat_proroga></dat_proroga>
+			<dat_approbation>28/04/2017</dat_approbation>
+			<num_risque>117</num_risque>
+			<code_alea>SUBMAR</code_alea>
+			<zr_exists>t</zr_exists>
+		</PPRN_PERIMETRE_SUBMAR_feature>
+	</PPRN_PERIMETRE_SUBMAR_layer>
+</msGMLOutput>

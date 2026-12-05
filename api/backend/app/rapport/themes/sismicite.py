@@ -5,12 +5,17 @@ read by INSEE code (``/zonage_sismique``), never through a parcel (04.7-04:
 the ERRIAL parcel could resolve a neighbouring commune). Zones 1 to 5. An
 answer for another commune, or none, is a gap; an outage is never a zone.
 
+An arrondissement of Paris is listed under its own code; those of Lyon and
+Marseille only under the commune (probe of 2026-12-02): an address there is
+read at its city (:func:`~app.rapport.partage.lignes_commune`), whose zone
+is set for the whole commune, and the details say so (``valeur_communale``).
+
 Tone rule: vigilance for zones 3 to 5 (construction rules apply to houses),
 neutre for zone 2, rassurant for zone 1; any other label is neutre.
 """
 
 from app.common.geo import normalize_code_insee
-from app.rapport.partage import LignesLues, lignes_commune
+from app.rapport.partage import LignesLues, lignes_commune, ville_lue
 from app.rapport.schemas import Theme, Ton
 from app.rapport.socle import (
     ContexteAmont,
@@ -69,12 +74,15 @@ async def lire(contexte: ContexteRapport) -> Theme:
         if libelle
         else f"Zone de sismicité de la commune : {zone}."
     )
+    details: dict[str, object] = {"zone": zone}
+    if ville_lue(contexte, lu.territoire):
+        details["valeur_communale"] = True
     return theme(
         THEME,
         etat="ok",
         ton=ton_sismicite(zone),
         verdict=verdict,
-        details={"zone": zone},
+        details=details,
         sources=sources,
     )
 

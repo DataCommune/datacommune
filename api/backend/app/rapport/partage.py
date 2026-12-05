@@ -46,6 +46,7 @@ from app.georisques.client import (
 from app.rapport.libelles import arrondi
 from app.rapport.schemas import NiveauGranularite, SourceTheme, Theme, Ton
 from app.rapport.socle import (
+    VILLES_PLM,
     ContexteAmont,
     ContexteRapport,
     DefinitionTheme,
@@ -424,10 +425,12 @@ async def get_georisques(chemin: str, params: dict) -> dict:
 @dataclass(frozen=True)
 class LignesLues:
     """Rows of a paginated Géorisques list; ``complet`` is False when pages
-    were left unread (bound reached) or the announced count is not met."""
+    were left unread (bound reached) or the announced count is not met.
+    ``territoire`` is the INSEE code read, when the list is the commune's."""
 
     lignes: list[dict]
     complet: bool
+    territoire: str | None = None
 
 
 async def lignes_georisques(
@@ -470,22 +473,59 @@ _LIGNES_CACHE = CacheAmont()
 async def lignes_commune(
     contexte: ContexteAmont, chemin: str, pages_max: int = 1
 ) -> LignesLues | lieu.PanneAmont | None:
-    """A Géorisques list by INSEE code of the address; None when not hosted."""
+    """A Géorisques list by INSEE code of the address; None when not hosted.
+
+    An arrondissement of Paris, Lyon or Marseille is read at its own code,
+    then at its parent commune when Géorisques lists nothing under it (probe
+    of 2026-12-02: catnat, AZI and TRI answer under the commune only, the
+    seismic zoning under the arrondissement in Paris and under the commune in
+    Lyon and Marseille). The empty list of an arrondissement is never an
+    absence; an outage of the commune is an outage. ``territoire`` says which
+    code was read (:func:`ville_lue`).
+    """
     if contexte.hosting.hostings["georisques"].etat != "heberge":
         return None
     code = contexte.identite.commune.code_insee
+    parent = normalize_code_insee(code)
+
+    async def lire_code(territoire: str) -> LignesLues:
+        lu = await _LIGNES_CACHE.obtenir(
+            (chemin, territoire),
+            lambda: lignes_georisques(chemin, {"code_insee": territoire}, pages_max),
+        )
+        return replace(lu, territoire=territoire)
 
     async def lire():
         try:
             async with asyncio.timeout(echeance_s()):
-                return await _LIGNES_CACHE.obtenir(
-                    (chemin, code),
-                    lambda: lignes_georisques(chemin, {"code_insee": code}, pages_max),
-                )
+                lu = await lire_code(code)
+                if parent != code and not lu.lignes and lu.complet:
+                    return await lire_code(parent)
+                return lu
         except _UPSTREAM_ERRORS as exc:
             return lieu._panne_amont("georisques", exc)
 
     return await contexte.memo.obtenir(f"georisques{chemin}", lire)
+
+
+def ville_lue(contexte: ContexteRapport, territoire: str | None) -> str | None:
+    """« Paris », « Lyon » or « Marseille » when the rows of an address in an
+    arrondissement were read at its parent commune: they are the whole
+    city's, and the verdict names it. None when read at the address's code."""
+    code = contexte.identite.commune.code_insee
+    if territoire is None or territoire == code:
+        return None
+    return VILLES_PLM[normalize_code_insee(code)][0]
+
+
+def ville_du_risque(
+    contexte: ContexteRapport, definition: DefinitionTheme, phenomene: str
+) -> str | None:
+    """:func:`ville_lue` of one communal phenomenon (GASPAR, radon, ICPE)."""
+    lu = contexte.amonts.get(definition.id)
+    if not isinstance(lu, risques.RisquesCommune):
+        return None
+    return ville_lue(contexte, lu.territoire.get(phenomene))
 
 
 async def lignes_au_point(
@@ -647,6 +687,9 @@ class AmontInondation:
     tri: object
     errial: object
     gaspar: object = None
+    # Quick 261203-a2: the maps at the BAN point (TRI surfaces, PPR zoning).
+    surfaces: object = None
+    plans: object = None
 
 
 @dataclass(frozen=True)
@@ -719,6 +762,8 @@ def risque_du_rapport(
     gaspar: object = None,
     libelles_gaspar: tuple[str, ...] = (),
     sources_preuve: list[SourceTheme] | None = None,
+    hors_zones_a_l_adresse: bool = False,
+    statut_adresse_lu: bool = True,
 ) -> Theme:
     """The common rule of a risk of the Géorisques risk report (04.7-04).
 
@@ -737,24 +782,33 @@ def risque_du_rapport(
     A proof of exposure at the address (``vigilance_a_l_adresse``, from
     *sources_preuve*) prevails over the fallback: it is never contradicted
     by the commune's list.
+
+    Quick 261203-a2: a risk read on maps at the point drops the report's
+    status at the address (``statut_adresse_lu=False``: it is a text status,
+    never a map read) and says ``hors_zones_a_l_adresse`` when the maps read
+    completely put the address outside their zones: ``phrases.hors_zone``,
+    neutral, at the address.
     """
     sources = [source("georisques", contexte.as_of.isoformat())]
     pannes = list(pannes_partielles or [])
     prealable = _sans_lecture_au_point(contexte, definition, sources)
     if prealable is not None:
         return prealable
-    if vigilance_a_l_adresse:
-        # A proof of exposure at the address is never contradicted, neither by
-        # the commune status of the report nor by the commune's list.
+    if vigilance_a_l_adresse or hors_zones_a_l_adresse:
+        # A read at the address is never contradicted, neither by the commune
+        # status of the report nor by the commune's list.
         return _preuve_a_l_adresse(
             contexte,
             definition,
-            phrases,
+            (phrases.adresse, "vigilance")
+            if vigilance_a_l_adresse
+            else (phrases.hors_zone, "neutre"),
             lu,
             cle,
             [*sources, *(sources_preuve or [])],
             details,
             pannes,
+            statut_adresse_lu,
         )
     if not isinstance(lu, RapportRisques):
         return _repli_gaspar(
@@ -767,7 +821,7 @@ def risque_du_rapport(
     statut = lu.statuts.get(cle)
     if statut is None:
         return sans_reponse(definition, "panne", "amont_indisponible", sources=sources)
-    tout = {**_statuts(lu, statut), **(details or {})}
+    tout = {**_statuts(lu, statut, statut_adresse_lu), **(details or {})}
     if not statut.present:
         return theme(
             definition,
@@ -779,7 +833,7 @@ def risque_du_rapport(
             sources=sources,
             pannes_partielles=pannes,
         )
-    adresse = statut.adresse if lu.adresse_concordante else None
+    adresse = statut.adresse if lu.adresse_concordante and statut_adresse_lu else None
     verdict, ton, niveau = _lecture_recensee(phrases, adresse)
     return theme(
         definition,
@@ -810,11 +864,14 @@ def _meme_commune(contexte: ContexteRapport, lu: RapportRisques) -> bool:
     return normalize_code_insee(lu.code_insee or "") == normalize_code_insee(code)
 
 
-def _statuts(lu: RapportRisques, statut: StatutRisque) -> dict:
+def _statuts(
+    lu: RapportRisques, statut: StatutRisque, adresse_lue: bool = True
+) -> dict:
+    adresse = statut.adresse if adresse_lue else None
     return {
         "statut_commune": statut.commune,
-        "statut_adresse": statut.adresse,
-        "niveau": _niveau(statut.adresse) or _niveau(statut.commune),
+        "statut_adresse": adresse,
+        "niveau": _niveau(adresse) or _niveau(statut.commune),
         "adresse_concordante": lu.adresse_concordante,
         "ecart_adresse_georisques_m": lu.distance_m,
     }
@@ -823,29 +880,32 @@ def _statuts(lu: RapportRisques, statut: StatutRisque) -> dict:
 def _preuve_a_l_adresse(
     contexte: ContexteRapport,
     definition: DefinitionTheme,
-    phrases: PhrasesRisque,
+    lecture: tuple[str, Ton],
     lu: object,
     cle: str,
     sources: list,
     details: dict | None,
     pannes: list[str],
+    statut_adresse_lu: bool = True,
 ) -> Theme:
-    """A proof of exposure at the address (``vigilance_a_l_adresse``).
+    """A read at the address (``vigilance_a_l_adresse``, or the maps read
+    outside their zones): *lecture* is its verdict and tone.
 
     The report read for the commune of the address keeps its statuses beside
     the proof; only the report down makes the status at the address an
     outage.
     """
+    verdict, ton = lecture
     tout = {**(details or {}), "statut_adresse": None}
     if not isinstance(lu, RapportRisques):
         pannes = [*pannes, "statut_adresse"]
     elif (statut := lu.statuts.get(cle)) is not None and _meme_commune(contexte, lu):
-        tout = {**_statuts(lu, statut), **(details or {})}
+        tout = {**_statuts(lu, statut, statut_adresse_lu), **(details or {})}
     return theme(
         definition,
         etat="ok",
-        ton="vigilance",
-        verdict=phrases.adresse,
+        ton=ton,
+        verdict=verdict,
         details=tout,
         granularite=granularite("adresse"),
         sources=sources,
@@ -958,13 +1018,15 @@ _TIMEOUT_TERRAIN = httpx.Timeout(4.0, connect=2.0)
 _TERRAIN_REESSAYABLES = (*_REESSAYABLES, httpx.ConnectError)
 
 
-async def _get_terrain(url: str, params: dict) -> httpx.Response:
+async def _get_terrain(
+    url: str, params: dict, entetes: dict | None = None
+) -> httpx.Response:
     """One GET to a terrain service, retried once on a dropped or refused
     connection."""
     for essai in (1, 2):
         try:
             async with httpx.AsyncClient(
-                verify=CONTEXTE_TLS, timeout=_TIMEOUT_TERRAIN
+                verify=CONTEXTE_TLS, timeout=_TIMEOUT_TERRAIN, headers=entetes
             ) as client:
                 reponse = await client.get(url, params=params)
         except _TERRAIN_REESSAYABLES as exc:
@@ -1129,6 +1191,321 @@ async def geologie_au_point(contexte: ContexteAmont) -> object:
             return lieu._panne_amont("geologie", exc)
 
     return await contexte.memo.obtenir("brgm.geologie", lire)
+
+
+# --- 261203-a2: flood zones at the BAN point (TRI surfaces, PPR zoning) --------
+
+TRI_WFS_URL = "https://www.georisques.gouv.fr/services"
+PPR_WMS_URL = "https://mapsref.brgm.fr/wxs/georisques/risques"
+# The TRI scenarios mapped per type of flood (01 overflow, 02 runoff, 03 marine
+# submersion); runoff has no climate-change layer (GetCapabilities of
+# 2026-12-03). The layers cover mainland France only (``_FXX``).
+_SCENARIOS_TRI = {
+    "01": ("01FOR", "02MOY", "03MCC", "04FAI"),
+    "02": ("01FOR", "02MOY", "04FAI"),
+    "03": ("01FOR", "02MOY", "03MCC", "04FAI"),
+}
+_COUCHES_TRI = tuple(
+    f"ms:{famille}_{t}_{s}_FXX"
+    for famille in ("ALEA_SYNT", "ISO_HT")
+    for t, scenarios in _SCENARIOS_TRI.items()
+    for s in scenarios
+)
+_COUCHE_TRI = re.compile(r"(ALEA_SYNT|ISO_HT)_(0[123])_(0[1-4][A-Z]{3})_FXX")
+_COUCHES_PPR = (
+    "PPRN_ZONE_INOND",
+    "PPRN_ZONE_SUBMAR",
+    "PPRN_PERIMETRE_INOND",
+    "PPRN_PERIMETRE_SUBMAR",
+)
+# One page each; an answer reaching it is never complete.
+TRI_PLAFOND = 100
+PPR_PLAFOND = 50
+# The upper bound the service writes for the open class (« more than 2 m »).
+_HAUTEUR_OUVERTE = 9999.0
+_WFS = "{http://www.opengis.net/wfs/2.0}"
+_MS = "{http://mapserver.gis.umn.edu/mapserver}"
+
+
+@dataclass(frozen=True)
+class ZoneInondable:
+    """One TRI flood surface at the point: type, scenario, water heights
+    (``(min, max)`` in metres, max None for the open class)."""
+
+    type_inondation: str
+    scenario: str
+    hauteurs: tuple[tuple[float, float | None], ...] = ()
+
+
+@dataclass(frozen=True)
+class SurfacesLues:
+    """The TRI surfaces at the point, read completely (empty: none)."""
+
+    zones: tuple[ZoneInondable, ...]
+
+
+@dataclass(frozen=True)
+class ZoneReglementaire:
+    """One zone of a prevention plan's regulatory zoning at the point."""
+
+    plan: str
+    id_gaspar: str
+    zone: str | None
+    code: str | None
+    reglement: str | None
+    etat: str | None
+
+
+@dataclass(frozen=True)
+class PerimetrePpr:
+    """One prevention plan whose perimeter holds the point;
+    ``zonage_publie`` says whether its zoning is drawn (None: unknown)."""
+
+    plan: str
+    id_gaspar: str
+    etat: str | None
+    zonage_publie: bool | None
+
+
+@dataclass(frozen=True)
+class PlansLus:
+    """The PPR zones and perimeters at the point, read completely."""
+
+    zones: tuple[ZoneReglementaire, ...]
+    perimetres: tuple[PerimetrePpr, ...]
+
+
+def _racine_xml(gml: bytes | str, nom: str) -> ElementTree.Element:
+    try:
+        return ElementTree.fromstring(gml)
+    except ElementTree.ParseError as exc:
+        raise UpstreamUnavailableError(nom, "malformed xml") from exc
+
+
+def _compte_xml(texte: str | None) -> int | None:
+    return int(texte) if texte is not None and texte.isdigit() else None
+
+
+def _collection_complete(collection: ElementTree.Element) -> int:
+    """The features a WFS collection returns, checked against what it says it
+    matched and the members it holds: any gap is a cut answer."""
+    retournes = _compte_xml(collection.get("numberReturned"))
+    trouves = collection.get("numberMatched")
+    membres = len(collection.findall(f"{_WFS}member"))
+    if (
+        retournes is None
+        or membres != retournes
+        or (trouves != "unknown" and _compte_xml(trouves) != retournes)
+    ):
+        raise UpstreamUnavailableError("Géorisques TRI", "incomplete answer")
+    return retournes
+
+
+def _hauteur(feature: ElementTree.Element) -> tuple[float, float | None]:
+    try:
+        mini = float(_texte(feature, f"{_MS}ht_min") or "")
+        maxi = float(_texte(feature, f"{_MS}ht_max") or "")
+    except ValueError as exc:
+        raise UpstreamUnavailableError("Géorisques TRI", "invalid height") from exc
+    return mini, None if maxi >= _HAUTEUR_OUVERTE else maxi
+
+
+def surfaces_tri_de(gml: bytes | str) -> SurfacesLues:
+    """The TRI surfaces of one WFS GetFeature answer (GML 3.2 of MapServer).
+
+    Raises :class:`UpstreamUnavailableError` on an exception report, a cut or
+    malformed answer, counts that disagree, or the page cap reached: an
+    outage, never an empty read kept in cache.
+    """
+    racine = _racine_xml(gml, "Géorisques TRI")
+    if racine.tag != f"{_WFS}FeatureCollection":
+        raise UpstreamUnavailableError("Géorisques TRI", "invalid answer")
+    if _collection_complete(racine) >= TRI_PLAFOND:
+        raise UpstreamUnavailableError("Géorisques TRI", "page cap reached")
+    for collection in racine.iter(f"{_WFS}FeatureCollection"):
+        _collection_complete(collection)
+    zones: dict[tuple[str, str], set] = {}
+    for feature in racine.iter():
+        nom = feature.tag.removeprefix(_MS)
+        lu = _COUCHE_TRI.fullmatch(nom) if nom != feature.tag else None
+        if lu is None:
+            continue
+        famille, type_inondation, scenario = lu.groups()
+        hauteurs = zones.setdefault((type_inondation, scenario), set())
+        if famille == "ISO_HT":
+            hauteurs.add(_hauteur(feature))
+    return SurfacesLues(
+        zones=tuple(
+            ZoneInondable(
+                t,
+                s,
+                tuple(
+                    sorted(h, key=lambda p: (p[0], math.inf if p[1] is None else p[1]))
+                ),
+            )
+            for (t, s), h in sorted(zones.items())
+        )
+    )
+
+
+def plans_au_point_de(gml: bytes | str) -> PlansLus:
+    """The PPR zones and perimeters of one GetFeatureInfo answer (GML of
+    MapServer). A zone drawn in the flood and the coastal layers is read once;
+    a plan drawn in both perimeters too. Raises
+    :class:`UpstreamUnavailableError` on an exception report, a cut answer, a
+    feature without its plan, or the feature cap reached.
+    """
+    racine = _racine_xml(gml, "BRGM PPR")
+    if racine.tag != "msGMLOutput":
+        raise UpstreamUnavailableError("BRGM PPR", "invalid answer")
+    lues = 0
+    zones: dict[tuple, ZoneReglementaire] = {}
+    for couche in ("PPRN_ZONE_INOND", "PPRN_ZONE_SUBMAR"):
+        for feature in racine.iter(f"{couche}_feature"):
+            lues += 1
+            plan, id_gaspar = _texte(feature, "nom_ppr"), _texte(feature, "id_gaspar")
+            if plan is None or id_gaspar is None:
+                raise UpstreamUnavailableError("BRGM PPR", "zone without its plan")
+            zone = ZoneReglementaire(
+                plan=plan,
+                id_gaspar=id_gaspar,
+                zone=_texte(feature, "libelle_zone"),
+                code=_texte(feature, "code_zone_reglement"),
+                reglement=_texte(feature, "libelle_reglement_standardise"),
+                etat=_texte(feature, "etat"),
+            )
+            zones.setdefault((id_gaspar, zone.code, zone.zone), zone)
+    perimetres: dict[str, PerimetrePpr] = {}
+    for couche in ("PPRN_PERIMETRE_INOND", "PPRN_PERIMETRE_SUBMAR"):
+        for feature in racine.iter(f"{couche}_feature"):
+            lues += 1
+            plan, id_gaspar = _texte(feature, "lib_ppr"), _texte(feature, "id_gaspar")
+            if plan is None or id_gaspar is None:
+                raise UpstreamUnavailableError("BRGM PPR", "perimeter without plan")
+            zonage = {"t": True, "f": False}.get(_texte(feature, "zr_exists") or "")
+            ancien = perimetres.get(id_gaspar)
+            if ancien is None or (zonage is True and ancien.zonage_publie is not True):
+                perimetres[id_gaspar] = PerimetrePpr(
+                    plan=plan,
+                    id_gaspar=id_gaspar,
+                    etat=_texte(feature, "libelle_sous_etat"),
+                    zonage_publie=zonage,
+                )
+    if lues >= PPR_PLAFOND:
+        raise UpstreamUnavailableError("BRGM PPR", "feature cap reached")
+    return PlansLus(zones=tuple(zones.values()), perimetres=tuple(perimetres.values()))
+
+
+def _gml_de(reponse: httpx.Response, nom: str) -> bytes | str:
+    """The body of a GML answer: decoded by its HTTP charset when it names
+    one (strictly), else the bytes in the encoding their declaration names."""
+    charset = reponse.charset_encoding
+    if not charset:
+        return reponse.content
+    try:
+        return reponse.content.decode(charset)
+    except (LookupError, UnicodeDecodeError) as exc:
+        raise UpstreamUnavailableError(nom, "undecodable") from exc
+
+
+_CARTES_INONDATION_CACHE = CacheAmont()
+
+
+def _cartes_lisibles(contexte: ContexteAmont) -> bool:
+    return (
+        contexte.hosting.hostings["georisques"].etat == "heberge"
+        and contexte.point is not None
+    )
+
+
+async def surfaces_tri_au_point(
+    contexte: ContexteAmont,
+) -> SurfacesLues | lieu.PanneAmont | None:
+    """The TRI flood surfaces and water heights at the BAN point (Géorisques
+    WFS, all layers in one request); None when not hosted, without a point,
+    or overseas (the layers are of mainland France only)."""
+    if not _cartes_lisibles(contexte) or normalize_code_insee(
+        contexte.identite.commune.code_insee
+    ).startswith("97"):
+        return None
+    assert contexte.point is not None
+    lon, lat = round(contexte.point.lon, 6), round(contexte.point.lat, 6)
+    e = 0.00001
+    params = {
+        "SERVICE": "WFS",
+        "VERSION": "2.0.0",
+        "REQUEST": "GetFeature",
+        "TYPENAMES": ",".join(_COUCHES_TRI),
+        # Lat, lon order in the URN of EPSG:4326.
+        "BBOX": f"{lat - e:.6f},{lon - e:.6f},{lat + e:.6f},{lon + e:.6f},"
+        "urn:ogc:def:crs:EPSG::4326",
+        # One group per type name, concatenated without separator (a comma
+        # between groups is refused).
+        "PROPERTYNAME": "".join(
+            "(typ_inond,scenario)" if c.startswith("ms:ALEA") else "(ht_min,ht_max)"
+            for c in _COUCHES_TRI
+        ),
+        "COUNT": TRI_PLAFOND,
+    }
+
+    async def lire_surfaces() -> SurfacesLues:
+        # Géorisques drops gzip requests (patterns): its headers go along.
+        reponse = await _get_terrain(TRI_WFS_URL, params, entetes=GEORISQUES_HEADERS)
+        return surfaces_tri_de(_gml_de(reponse, "Géorisques TRI"))
+
+    async def lire():
+        try:
+            async with asyncio.timeout(echeance_s()):
+                return await _CARTES_INONDATION_CACHE.obtenir(
+                    ("tri", lon, lat), lire_surfaces
+                )
+        except _UPSTREAM_ERRORS as exc:
+            return lieu._panne_amont("georisques", exc)
+
+    return await contexte.memo.obtenir("georisques.surfaces_tri", lire)
+
+
+async def plans_au_point(contexte: ContexteAmont) -> PlansLus | lieu.PanneAmont | None:
+    """The PPR flood and coastal zoning and perimeters at the BAN point
+    (GetFeatureInfo of the Géorisques WMS); None when not hosted or without a
+    point. The zoning layers answer below 1:100 000 only: a 110 m window."""
+    if not _cartes_lisibles(contexte):
+        return None
+    assert contexte.point is not None
+    lon, lat = round(contexte.point.lon, 6), round(contexte.point.lat, 6)
+    demi = 0.0005
+    couches = ",".join(_COUCHES_PPR)
+    params = {
+        "SERVICE": "WMS",
+        "VERSION": "1.1.1",
+        "REQUEST": "GetFeatureInfo",
+        "LAYERS": couches,
+        "QUERY_LAYERS": couches,
+        "SRS": "EPSG:4326",
+        "BBOX": f"{lon - demi:.6f},{lat - demi:.6f},{lon + demi:.6f},{lat + demi:.6f}",
+        "WIDTH": 101,
+        "HEIGHT": 101,
+        "X": 50,
+        "Y": 50,
+        "INFO_FORMAT": "application/vnd.ogc.gml",
+        "FEATURE_COUNT": PPR_PLAFOND,
+        "STYLES": "",
+    }
+
+    async def lire_plans() -> PlansLus:
+        reponse = await _get_terrain(PPR_WMS_URL, params)
+        return plans_au_point_de(_gml_de(reponse, "BRGM PPR"))
+
+    async def lire():
+        try:
+            async with asyncio.timeout(echeance_s()):
+                return await _CARTES_INONDATION_CACHE.obtenir(
+                    ("ppr", lon, lat), lire_plans
+                )
+        except _UPSTREAM_ERRORS as exc:
+            return lieu._panne_amont("georisques", exc)
+
+    return await contexte.memo.obtenir("brgm.plans_ppr", lire)
 
 
 # --- 04.7-05: noise (BD TOPO network, DGAC airport noise, PLU noise sectors) --
@@ -1869,25 +2246,35 @@ PRELEVEMENTS_MAX = 5000
 
 
 # Hub'Eau answers in 0.1 to 1 s, but one batch in 20 stalled beyond 4 s
-# (2026-10-30): a short wait, then one more try, within the report deadline.
+# (2026-10-30): a short wait, then another try, within the report deadline.
+# Its gateway also answers « 502 Proxy Error » in 0.1 s: on 2026-12-03, 2 to
+# 8 % of the calls stalled and 2 to 5 % got a 502, from the workstation and
+# from pve02 alike, parallel or not. With two tries and no retry of a 502,
+# one view in five said the water source unavailable: a gateway error is
+# tried again, and a third try bounds a call by three stalls (6.3 s), under
+# the end of the wait of a view (``suite.ECHEANCE_SUITE_S``).
 _TIMEOUT_HUBEAU = httpx.Timeout(2.0, connect=1.5)
 _HUBEAU_REESSAYABLES = (*_REESSAYABLES, httpx.TimeoutException)
+_HUBEAU_PASSERELLE = (502, 503, 504)
+ESSAIS_HUBEAU = 3
 
 
 async def _get_hubeau(chemin: str, params: dict) -> tuple[dict, bool]:
     """A Hub'Eau page and whether it holds every row (200) or a part (206)."""
-    for essai in (1, 2):
+    for essai in range(1, ESSAIS_HUBEAU + 1):
         try:
             async with httpx.AsyncClient(
                 verify=CONTEXTE_TLS, timeout=_TIMEOUT_HUBEAU
             ) as client:
                 reponse = await client.get(f"{HUBEAU_URL}/{chemin}", params=params)
         except _HUBEAU_REESSAYABLES as exc:
-            if essai == 2:
+            if essai == ESSAIS_HUBEAU:
                 raise UpstreamUnavailableError("Hub'Eau", "connexion coupée") from exc
             continue
         except httpx.HTTPError as exc:
             raise UpstreamUnavailableError("Hub'Eau", "request failed") from exc
+        if reponse.status_code in _HUBEAU_PASSERELLE and essai < ESSAIS_HUBEAU:
+            continue
         if reponse.status_code not in (200, 206):
             raise UpstreamUnavailableError("Hub'Eau", f"HTTP {reponse.status_code}")
         try:

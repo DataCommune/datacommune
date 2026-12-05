@@ -35,6 +35,7 @@ from app.etl.errors import BdTopoDepartementMissingError
 from app.etl.geo_gate import check_bounds_gate
 from app.etl.source_archive import SourceReplay
 from app.etl_bdtopo.config import (
+    BDTOPO_EDITION,
     COLUMNS_TO_SELECT,
     GPKG_LAYER,
     bdtopo_territory,
@@ -182,6 +183,9 @@ class BdTopoPipeline(BasePipeline):
     def restore_source_inputs(
         self, replay: SourceReplay, directory: Path
     ) -> list[Path]:
+        # The archived names (bdtopo_<dept>.7z) carry no edition: only the
+        # record's label can date a replay (C30, KI-D6).
+        self.restore_served_millesime(replay)
         return replay.link(directory)
 
     def validate_millesime(self, label: str) -> None:
@@ -297,6 +301,7 @@ class BdTopoPipeline(BasePipeline):
 
         paths: list[Path] = []
         timeout = httpx.Timeout(60.0, read=600.0)
+        self._served_millesime = None
 
         departements = self.expected_department_coverage
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -328,6 +333,10 @@ class BdTopoPipeline(BasePipeline):
                 logger.info("Downloaded %s (%d/%d)", dept, i + 1, len(departements))
 
         logger.info("Downloaded %d BD TOPO departments total", len(paths))
+        if paths:
+            # Every hosted department was delivered (D-122) from the URL of
+            # one edition, named in that URL (KI-D6).
+            self._served_millesime = self.pinned_millesime or BDTOPO_EDITION
         return paths
 
     async def _download_archive(

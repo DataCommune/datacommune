@@ -30,6 +30,7 @@ from app.etl_cadastre.config import (
     EXPECTED_PROPERTIES,
     MAX_RETRIES,
     cadastre_base_url,
+    served_folder,
 )
 
 logger = logging.getLogger(__name__)
@@ -139,21 +140,30 @@ class CadastrePipeline(BasePipeline):
         paths: list[Path] = []
         failed_depts: list[str] = []
         self._not_found_count = 0  # reset for idempotent re-runs
+        self._served_millesime = None
         total = len(departements)
         base_url = cadastre_base_url(self.pinned_millesime)
+        # URL each delivered body was finally read from (KI-D6).
+        final_urls: list[str] = []
 
         async with httpx.AsyncClient(timeout=DOWNLOAD_TIMEOUT) as client:
             for i, dept in enumerate(departements, 1):
                 output_path = raw_dir / f"cadastre-{dept}-parcelles.json.gz"
                 url = f"{base_url}/{dept}/cadastre-{dept}-parcelles.json.gz"
+                read_from: list[str] = []
 
                 try:
                     # Save gzip as-is (no decompression -- ogr2ogr reads /vsigzip/)
                     ok = await verified_download(
-                        client, url, output_path, max_retries=MAX_RETRIES
+                        client,
+                        url,
+                        output_path,
+                        max_retries=MAX_RETRIES,
+                        on_final_url=read_from.append,
                     )
                     if ok:
                         paths.append(output_path)
+                        final_urls.extend(read_from[-1:])
                     else:
                         # 404: no cadastre file for this department at the
                         # source.  Excluded from the success-ratio denominator.
@@ -171,6 +181,8 @@ class CadastrePipeline(BasePipeline):
                         len(failed_depts),
                     )
 
+        if len(final_urls) == len(paths):
+            self._served_millesime = served_folder(final_urls)
         if failed_depts or self._not_found_count:
             logger.warning(
                 "Cadastre download: %d/%d succeeded, %d failed, %d not found (404): %s",

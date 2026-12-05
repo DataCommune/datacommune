@@ -284,11 +284,13 @@ class BasePipeline(ABC):
 
         Optional contract (PROV-03): override only when the pipeline can read a
         real upstream period from the source. Default: the vintage pinned by
-        ``pin_millesime`` (the dated URL actually downloaded), else None so the
-        assembly layer yields an explicit ``unknown`` rather than a fabricated
-        period. Never derive from an internal import timestamp.
+        ``pin_millesime`` (the dated URL actually downloaded), else the one
+        the producer served without a pin (``_served_millesime``, KI-D6),
+        else None so the assembly layer yields an explicit ``unknown`` rather
+        than a fabricated period. Never derive from an internal import
+        timestamp.
         """
-        return self._pinned_millesime
+        return self._pinned_millesime or self._served_millesime
 
     # -- old-vintage targeting (plan 02-11, D-27) ------------------------------
 
@@ -298,6 +300,11 @@ class BasePipeline(ABC):
     #: parameter or version header). None: no vintage can be targeted.
     millesime_mechanism: str | None = None
     _pinned_millesime: str | None = None
+    #: Vintage of the files a run read without ``--millesime``, as the
+    #: producer named it (dated redirect, dated URL, file date), or as the
+    #: replayed record kept it (C30). Set by the download of the pipelines
+    #: that can read it; None stays an honest unknown (KI-D6).
+    _served_millesime: str | None = None
 
     @property
     def supports_millesime_pin(self) -> bool:
@@ -534,7 +541,29 @@ class BasePipeline(ABC):
         self, replay: "SourceReplay", directory: Path
     ) -> list[Path]:
         """Restore archived inputs and return only processing units."""
+        self.restore_served_millesime(replay)
         return replay.materialize(directory)
+
+    def restore_served_millesime(self, replay: "SourceReplay") -> None:
+        """Take the vintage the replayed record kept (C30), if well formed.
+
+        Only for a pipeline that can target a vintage: its label has the
+        producer's format. A record without label, or with one outside that
+        format, leaves no period: never the edition the code downloads today.
+        """
+        if not self.supports_millesime_pin:
+            return
+        from app.etl.errors import MalformedMillesimeError
+
+        label = replay.record.get("source_period_label")
+        self._served_millesime = None
+        if not isinstance(label, str):
+            return
+        try:
+            self.validate_millesime(label)
+        except MalformedMillesimeError:
+            return
+        self._served_millesime = label
 
     def scoped_min_rows(self, full_france_min: int) -> int:
         """Scale a full-France row floor for a local department subset.

@@ -1,0 +1,4 @@
+{
+ "content_type": "text/html; charset=iso-8859-1",
+ "body": "<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>502 Proxy Error</title>\n</head><body>\n<h1>Proxy Error</h1>\n<p>The proxy server received an invalid\r\nresponse from an upstream server.<br />\r\nThe proxy server could not handle the request <em><a href=\"/api/v1/qualite_eau_potable/communes_udi\">GET&nbsp;/api/v1/qualite_eau_potable/communes_udi</a></em>.<p>\nReason: <strong>Error reading from remote server</strong></p></p>\n</body></html>\n"
+}

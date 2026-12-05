@@ -72,6 +72,8 @@ class TestCommunesList:
             "code_insee",
             "nom",
             "departement",
+            "type_zone",
+            "commune_parent",
             "population",
             "population_annee",
             "population_source",

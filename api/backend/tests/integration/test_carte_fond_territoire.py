@@ -12,6 +12,8 @@ on ``geo_departements`` and the scope read by the real dependency:
 - the margin reaches a tile off the shore, and no further;
 - a kept tile reads the scope only; a failed read is a 503, never a tile.
 
+Zoom 5, the floor of the national map (04.11-04), keeps the same rule.
+
 No network: the IGN is replaced by respx.
 
 Run via the wrapper script, never directly:
@@ -75,6 +77,12 @@ AILLEURS = (TUILE[0], TUILE[1] + 60)
 MIXTE = (TUILE[0] + 60, TUILE[1] + 60)
 VOISINE_NON_HEBERGEE = (MIXTE[0] + 1, MIXTE[1])
 IMAGE = png_uni(256, 256)
+# 04.11-04: the national map shows the base map from zoom 5. The zoom-5 tile
+# holding TUILE (one zoom-5 index is 2**11 zoom-16 indices) touches the hosted
+# departement; the zoom-5 tile at the top left touches nothing drawn.
+Z_NATIONAL = 5
+TUILE_NATIONALE = (TUILE[0] >> 11, TUILE[1] >> 11)
+EN_MER_NATIONALE = (0, 0)
 
 
 @pytest.fixture(scope="module")
@@ -189,6 +197,36 @@ async def test_tracer_a_tile_of_the_hosted_territory_is_served_from_one_call(
         str(TUILE[1]),
     )
     assert len(lectures(api, "geo_departements")) == 1
+
+
+async def test_tracer_a_zoom_5_tile_of_the_hosted_territory_is_asked_at_zoom_5(
+    api, migrated, ign
+):
+    scope(migrated)
+    x, y = TUILE_NATIONALE
+
+    servie(await api.client.get(f"/v1/carte/fond/{Z_NATIONAL}/{x}/{y}.png"))
+
+    assert ign.call_count == 1
+    parametres = dict(ign.calls.last.request.url.params)
+    assert (parametres["TILEMATRIX"], parametres["TILECOL"], parametres["TILEROW"]) == (
+        str(Z_NATIONAL),
+        str(x),
+        str(y),
+    )
+
+
+async def test_a_zoom_5_tile_at_sea_is_the_same_refusal_without_any_call(
+    api, migrated, ign
+):
+    scope(migrated)
+    x, y = EN_MER_NATIONALE
+
+    national = refusee(await api.client.get(f"/v1/carte/fond/{Z_NATIONAL}/{x}/{y}.png"))
+    local = refusee(await fond(api, EN_MER))
+
+    assert ign.call_count == 0
+    assert national == local
 
 
 async def test_a_kept_tile_reads_the_scope_only(api, migrated, ign):

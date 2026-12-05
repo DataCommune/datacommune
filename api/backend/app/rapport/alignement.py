@@ -6,9 +6,9 @@ with the rules of the front (``adresse-rapport.ts``: ``accrocheDe``,
 the front reads them instead of computing them. Nothing is invented: a
 served theme without figure has no headline.
 
-``maillons`` holds one link (the attachment itself) until a theme declares
-its chain: the confidence stays the weakest link (UI-SPEC § 7, gap written
-in 04.7-17-PLAN).
+``maillons`` holds one link (the attachment itself) unless the theme
+served its chain (the parcel of the RNB building, A3): the confidence stays
+the weakest link (UI-SPEC § 7, gap written in 04.7-17-PLAN).
 """
 
 import re
@@ -19,6 +19,7 @@ from app.rapport.libelles import (
     LIBELLES_MOTIFS_COURTS,
     NBSP,
     SINGULIERS,
+    a_distance,
     libelle_code,
     libelle_court_motif,
     nombre_fr,
@@ -148,7 +149,8 @@ def aligner(theme: Theme) -> Theme:
         rattachement = rattachement.model_copy(
             update={
                 "alerte": alerte_du_theme(theme),
-                "maillons": [
+                "maillons": rattachement.maillons
+                or [
                     Maillon(lien=rattachement.entite, confiance=rattachement.confiance)
                 ],
             }
@@ -171,6 +173,22 @@ def libelle_parcelle(identifiant: str) -> str:
     return f"{m.group(1).removeprefix('0')} {int(m.group(2))}"
 
 
+def _phrase_rnb(rnb: dict, cle: str) -> str:
+    """Head sentence of a parcel retained through the RNB building (A3)."""
+    du_point = rnb.get("parcelle_du_point")
+    if rnb.get("raison") == "parcelle_sans_batiment" and du_point:
+        debut = (
+            "Le point de l\u2019adresse tombe sur une parcelle sans bâtiment "
+            f"({libelle_parcelle(du_point)})"
+        )
+    else:
+        debut = "Le point de l\u2019adresse ne tombe dans aucune parcelle"
+    return (
+        f"{debut} ; parcelle {libelle_parcelle(cle)} retenue : celle du bâtiment "
+        f"que le RNB rattache à l\u2019adresse, {a_distance(rnb['distance_m'])}."
+    )
+
+
 def phrase_rattachement(themes: Sequence[Theme]) -> str | None:
     """Attachment sentence of the head: the parcel of the point, or why
     there is none, then the alert of the DPE or of the building when their
@@ -180,7 +198,10 @@ def phrase_rattachement(themes: Sequence[Theme]) -> str | None:
     phrases: list[str] = []
     parcelle = par_id.get("parcelle")
     lien = parcelle.rattachement if parcelle is not None else None
-    if (
+    rnb = parcelle.details.get("rattachement_rnb") if parcelle is not None else None
+    if rnb and lien and lien.cle:
+        phrases.append(_phrase_rnb(rnb, lien.cle))
+    elif (
         parcelle is not None
         and parcelle.etat == "ok"
         and lien
@@ -192,6 +213,9 @@ def phrase_rattachement(themes: Sequence[Theme]) -> str | None:
     elif parcelle is not None and (texte := alerte(lien)):
         phrases.append(texte)
     for id_, sujet in SUJETS_ALERTE.items():
+        if rnb and id_ == "batiment":
+            # The sentence of the parcel already names the RNB building.
+            continue
         theme = par_id.get(id_)
         if theme is not None and (texte := alerte_du_theme(theme, sujet)):
             phrases.append(texte)

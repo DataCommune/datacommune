@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	CHEMIN_CONTEXTE,
 	CHEMIN_FOND,
+	FOND_ZOOM_MIN,
 	CHEMIN_TUILE_PARCELLES,
 	CHEMIN_VENTES_PARCELLE,
 	GABARIT_FOND,
@@ -52,6 +53,14 @@ const tuile = (fetchImpl: typeof fetch) => lireTuileParcelles(18, 128512, 91234,
 describe('bornes et chemins', () => {
 	it('zoom 16 to 19, opening at 18 (UI-SPEC § 2.3)', () => {
 		expect([ZOOM_MIN, ZOOM_MAX, ZOOM_OUVERTURE]).toEqual([16, 19, 18]);
+	});
+
+	it('the base map goes down to zoom 5, the minimum of `z` of its route in the contract (04.11-04)', () => {
+		expect(FOND_ZOOM_MIN).toBe(5);
+		const operation = (CONTRAT.paths[`/v1${CHEMIN_FOND}`] as any).get;
+		const z = operation.parameters.find((p: { name: string }) => p.name === 'z');
+		expect(z.schema.minimum).toBe(FOND_ZOOM_MIN);
+		expect(z.schema.maximum).toBe(ZOOM_MAX);
 	});
 
 	it('every constant path of the client is a `/v1/carte/…` path of the contract', () => {

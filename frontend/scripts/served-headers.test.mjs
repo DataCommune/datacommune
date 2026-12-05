@@ -230,3 +230,43 @@ test('P-4: a page and a file outside /fonts/ get no long cache from that rule', 
 		assert.doesNotMatch((await get(path)).headers.get('cache-control') ?? '', /max-age=2592000/, path);
 	}
 });
+
+// KI-P14 (Gemini P0-4): Cloudflare's JavaScript detections inject an inline script into every HTML
+// answer and give it the nonce of the CSP header; a prerendered page has its CSP in a <meta> tag
+// (hashes, no nonce), so the script was blocked there. Each prerendered page says `no-transform`,
+// which Cloudflare honours by injecting nothing; pages rendered at the request and the files keep
+// the edge free to work, and the prerendered page stays compressed by the origin.
+function prerenderedHtml(dir = join(FRONTEND, 'build', 'prerendered'), prefix = '') {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+		entry.isDirectory()
+			? prerenderedHtml(join(dir, entry.name), `${prefix}/${entry.name}`)
+			: entry.name.endsWith('.html')
+				? [`${prefix}/${entry.name.slice(0, -'.html'.length)}`.replace(/\/index$/, '') || '/']
+				: []
+	);
+}
+
+test('KI-P14: every prerendered page tells the CDN not to inject anything (no-transform)', async () => {
+	const pages = prerenderedHtml();
+	assert.ok(pages.includes('/') && pages.length > 1, `prerendered pages: ${pages}`);
+	for (const path of [...pages, '/?q=nantes']) {
+		const res = await get(path);
+		assert.equal(res.status, 200, path);
+		assert.match(res.headers.get('content-type') ?? '', /^text\/html/, path);
+		assert.match(res.headers.get('cache-control') ?? '', /\bno-transform\b/, path);
+		assertSecurityHeaders(res, path);
+	}
+});
+
+test('KI-P14: a page rendered at the request and a file keep the CDN free to inject', async () => {
+	for (const path of ['/une-page-qui-n-existe-pas', '/bien', '/robots.txt', '/favicon.svg', '/fonts/inter-latin.woff2']) {
+		assert.doesNotMatch((await get(path)).headers.get('cache-control') ?? '', /no-transform/, path);
+	}
+});
+
+test('KI-P14: the prerendered home page leaves the origin compressed, as the CDN asks for it', async () => {
+	const res = await fetch(`${origin}/`, { headers: { 'accept-encoding': 'br, gzip' } });
+	assert.equal(res.status, 200);
+	assert.match(res.headers.get('content-encoding') ?? '', /^(br|gzip)$/);
+	assert.match(res.headers.get('cache-control') ?? '', /\bno-transform\b/);
+});

@@ -56,8 +56,8 @@ def test_each_drom_has_its_own_url_token_and_epsg(dept, expected):
     assert bdtopo_territory(dept) == (token, epsg)
     url = bdtopo_url(dept, None)
     assert "LAMB93" not in url
-    assert f"_GPKG_{token}_D{dept}_2025-12-15/" in url
-    assert url.endswith(f"_GPKG_{token}_D{dept}_2025-12-15.7z")
+    assert f"_GPKG_{token}_D{dept}_2026-09-15/" in url
+    assert url.endswith(f"_GPKG_{token}_D{dept}_2026-09-15.7z")
 
 
 def test_table_covers_exactly_the_five_drom():

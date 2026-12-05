@@ -160,7 +160,9 @@ async def test_the_wmts_base_is_a_setting(monkeypatch):
 @pytest.mark.parametrize(
     ("z", "x", "y"),
     [
-        (15, 16598, 11273),
+        (4, 7, 5),
+        (5, 32, 11),
+        (5, 15, 32),
         (20, 531136, 360736),
         (16, 65536, 22546),
         (16, 33196, 65536),
@@ -181,15 +183,22 @@ async def test_a_tile_outside_the_grid_is_never_asked(ign, z, x, y):
 
 
 @pytest.mark.parametrize(
-    ("z", "x", "y"), [(16, 0, 0), (16, 65535, 65535), (19, 524287, 0)]
+    ("z", "x", "y"),
+    [(5, 0, 0), (5, 31, 31), (16, 0, 0), (16, 65535, 65535), (19, 524287, 0)],
 )
 async def test_the_edges_of_the_grid_are_asked(ign, z, x, y):
     assert await tuiles.telecharger_tuile(z, x, y) == TUILE
 
 
-def test_the_zoom_bounds_are_those_of_the_map_routes():
-    assert (tuiles.ZOOM_MIN, tuiles.ZOOM_MAX) == (router.ZOOM_MIN, router.ZOOM_MAX)
-    assert (tuiles.ZOOM_MIN, tuiles.ZOOM_MAX) == (16, 19)
+def test_the_zoom_bounds_are_those_of_the_base_map_route():
+    # 04.11-04: the base map goes down to zoom 5 for the national map; the
+    # parcels keep their own bounds (D-21, 4.10).
+    assert (tuiles.ZOOM_MIN, tuiles.ZOOM_MAX) == (
+        router.FOND_ZOOM_MIN,
+        router.ZOOM_MAX,
+    )
+    assert (tuiles.ZOOM_MIN, tuiles.ZOOM_MAX) == (5, 19)
+    assert (router.ZOOM_MIN, router.ZOOM_MAX) == (16, 19)
 
 
 # --- Acceptance of the IGN answer --------------------------------------------
@@ -688,6 +697,28 @@ async def test_the_route_serves_the_tile_with_its_headers(client, amont):
     assert parametres["LAYER"] == "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2"
 
 
+async def test_tracer_a_tile_at_zoom_5_is_asked_at_zoom_5(client, amont):
+    # 04.11-04: the national map shows the base map from zoom 5.
+    reponse = await client.get(_url(5, 15, 11))
+
+    assert reponse.status_code == 200
+    assert reponse.content == TUILE
+    assert amont.call_count == 1
+    parametres = dict(amont.calls.last.request.url.params)
+    assert (parametres["TILEMATRIX"], parametres["TILECOL"], parametres["TILEROW"]) == (
+        "5",
+        "15",
+        "11",
+    )
+
+
+async def test_a_parcel_tile_does_not_go_down_with_the_base_map(client, amont):
+    reponse = await client.get("/v1/carte/parcelles/15/16250/11500")
+
+    assert reponse.status_code == 422
+    assert amont.call_count == 0
+
+
 async def test_no_header_of_the_visitor_reaches_the_ign(client, amont):
     reponse = await client.get(_url(), headers=EN_TETES_VISITEUR)
 
@@ -731,7 +762,8 @@ async def test_the_query_string_of_the_visitor_is_ignored(client, amont):
 @pytest.mark.parametrize(
     ("chemin", "saisie"),
     [
-        ("15/16250/11500", "16250"),
+        ("4/7/5", "4/7/5"),
+        ("5/32/11", "5/32/11"),
         ("20/524287/524286", "524287"),
         ("16/65536/23000", "65536"),
         ("16/32500/65536", "65536"),
@@ -781,7 +813,9 @@ async def test_another_suffix_or_shape_is_no_route(client, amont, journal, chemi
     assert _routes_de(f"/v1/carte/fond/{chemin}") == []
 
 
-@pytest.mark.parametrize("chemin", ["16/65535/65535", "19/524287/0", "16/0/0"])
+@pytest.mark.parametrize(
+    "chemin", ["5/0/0", "5/31/31", "16/65535/65535", "19/524287/0", "16/0/0"]
+)
 async def test_the_edges_of_the_grid_are_served(client, amont, chemin):
     assert (await client.get(f"/v1/carte/fond/{chemin}.png")).status_code == 200
 
@@ -1173,7 +1207,7 @@ def test_the_route_is_public_and_documented_in_ascii():
     assert "security" not in operation
     assert {p["name"] for p in operation["parameters"]} == {"z", "x", "y"}
     bornes = {p["name"]: p["schema"] for p in operation["parameters"]}
-    assert (bornes["z"]["minimum"], bornes["z"]["maximum"]) == (16, 19)
+    assert (bornes["z"]["minimum"], bornes["z"]["maximum"]) == (5, 19)
 
 
 def test_the_route_is_in_the_published_contract():

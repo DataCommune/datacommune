@@ -1,0 +1,104 @@
+{
+ "count": 11,
+ "data": [
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2026"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2025"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2024"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2023"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2022"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2021"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2020"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2019"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2018"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2017"
+  },
+  {
+   "code_commune": "44143",
+   "nom_commune": "REZE",
+   "nom_quartier": "-",
+   "code_reseau": "044000115",
+   "nom_reseau": "SECTEUR-REZE",
+   "debut_alim": "2010-12-18",
+   "annee": "2016"
+  }
+ ]
+}

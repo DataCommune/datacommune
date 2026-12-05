@@ -29,6 +29,20 @@ from app.rapport.socle import (
     theme,
 )
 
+ZONE_MAX = 60
+
+
+def zone_courte(libelle: str) -> str:
+    """The zone label as the verdict carries it, at most ``ZONE_MAX``
+    characters: cut on the last word that fits and marked « … », so that
+    the meaning of the zone never ends in the middle of a word."""
+    if len(libelle) <= ZONE_MAX:
+        return libelle
+    tete = libelle[: ZONE_MAX - 1]
+    if libelle[ZONE_MAX - 1] != " ":
+        tete = tete.rpartition(" ")[0] or tete
+    return f"{tete.rstrip()}…"
+
 
 def ton_urbanisme(prescriptions: int) -> Ton:
     return "vigilance" if prescriptions > 0 else "neutre"
@@ -79,7 +93,7 @@ async def lire(contexte: ContexteRapport) -> Theme:
     }
     zone = libelles[0] if len(libelles) == 1 else None
     debut = (
-        f"Zone {zone[:60]} au point de l'adresse"
+        f"Zone {zone_courte(zone)} au point de l'adresse"
         if zone
         else f"{pluriel(len(libelles), 'zone')} au point de l'adresse"
     )

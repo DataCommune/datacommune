@@ -206,6 +206,14 @@ class Settings(BaseSettings):
     # (``carte_cache_ttl_secondes``). 64 MiB is the figure of the plan: about
     # 2 700 tiles of the weight of the one probed (24 272 bytes), not a measure.
     carte_fond_cache_octets: int = 64 * 1024 * 1024
+    # Disk cache of the tiles, second level after the memory (04.11-04, D10 of
+    # 2026-11-12, ``app/carte/cache_disque.py``): the folder, empty = off, the
+    # default; the deployments name a volume of their own. Same lifetime as the
+    # memory cache (``carte_cache_ttl_secondes``, the max-age of the IGN).
+    carte_fond_cache_dossier: str = ""
+    # Bound of that folder in bytes; past it, the least recently read tiles
+    # leave down to 90 %. 4 GiB is the figure of the plan, not a measure.
+    carte_fond_cache_disque_octets: int = 4 * 1024 * 1024 * 1024
     # Largest tile accepted, read as a stream and abandoned beyond: above an
     # uncompressed 256 x 256 RGBA image (262 144 bytes), twenty times the tile
     # probed. A choice of this plan, not a figure of the IGN.
