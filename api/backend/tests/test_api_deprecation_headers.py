@@ -37,7 +37,7 @@ pytestmark = pytest.mark.smoke
 # Constants of the decision, pinned literally: a header recomputed per request
 # (e.g. "now + 30 days") would drift away from these values.
 DEPRECATION_HEADER = "@1791244800"  # 2026-10-06T00:00:00Z
-SUNSET_HEADER = "Wed, 06 Jan 2027 00:00:00 GMT"
+SUNSET_HEADER = "Tue, 06 Apr 2027 00:00:00 GMT"
 BETA_MINIMUM_DELAY = timedelta(days=30)
 
 DEPRECATED_PATHS = ("/v1/bien/logements", "/v1/bien/dpe/document")
@@ -78,6 +78,16 @@ def assert_deprecated(response) -> None:
 def assert_not_deprecated(response) -> None:
     assert "deprecation" not in response.headers
     assert "sunset" not in response.headers
+
+
+def test_sunset_is_still_ahead_by_the_beta_minimum():
+    # A Sunset left in the past without a removal decision announces a removal
+    # that never comes; this fails 30 days ahead so the date gets decided.
+    sunset_at = _parse_sunset(SUNSET_HEADER)
+    assert sunset_at - datetime.now(UTC) >= BETA_MINIMUM_DELAY, (
+        "Sunset of the deprecated routes is less than 30 days away: remove the "
+        "routes or move the date (api/docs/api-deprecation-policy.md § 3)"
+    )
 
 
 def _document() -> DpeConsultedDocument:

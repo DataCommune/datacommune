@@ -73,8 +73,9 @@ _EMPTY_DISTRIBUTION = DpeInventoryDistribution.model_validate(
 # unchanged. Constant instants, never recomputed per request. The announcement
 # reaches clients only when deployed: Sunset keeps well over the 30-day beta
 # minimum (api/docs/api-deprecation-policy.md § 3) and is not a removal date.
+# Sunset moved from 2027-01-06 to 2027-04-06 on 2026-12-08: no removal decided.
 _DEPRECATED_AT = datetime(2026, 10, 6, tzinfo=UTC)
-_SUNSET_AT = datetime(2027, 1, 6, tzinfo=UTC)
+_SUNSET_AT = datetime(2027, 4, 6, tzinfo=UTC)
 _DEPRECATION_HEADERS = {
     # RFC 9745: structured-field date, epoch seconds.
     "Deprecation": f"@{int(_DEPRECATED_AT.timestamp())}",

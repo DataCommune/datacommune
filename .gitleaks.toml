@@ -435,3 +435,82 @@ condition = "AND"
 regexTarget = "secret"
 paths = ['''^frontend[\/]src[\/]hooks\.server\.test\.ts$''']
 regexes = ['''^8000/v1/communes/44109$''']
+
+# 2026-12-06: SHA-256 content fingerprints in the verification evidence of the 27/10 retouch (a3) and in the
+# provenance manifest of the 29/10 redesign. Each entry reads `"<file path>": "<sha256>"`; generic-api-key takes
+# the end of the path (tokens.css, auth.ts, admin-api-keys.ts, *-api.json...) for a key name. FALSE POSITIVE,
+# proved: 41 findings, every value 64 lowercase hex characters next to a file path, none a credential. Exact
+# paths, exact rule, exact values: another value in these files is still detected (checked on 06/12 with an
+# invented key and with one changed digit of a listed fingerprint).
+[[allowlists]]
+description = "Retouch a3 and redesign provenance: reviewed file content fingerprints"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T14\-09\-37\-936Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T14\-12\-50\-444Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T14\-21\-05\-568Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T14\-22\-16\-500Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T14\-37\-56\-327Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-31\-52\-150Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-34\-39\-200Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-37\-05\-877Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-38\-55\-863Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-39\-35\-463Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-41\-20\-850Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-45\-49\-006Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]attempt\-2026\-10\-28T21\-47\-19\-112Z\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]impeccable\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]report\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]scope\-before\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a3[\/]verification[\/]v5\-red\-report\.json$''',
+  '''^\.planning[\/]research[\/]2026\-10\-29\-refonte\-ux\-ui[\/]PROVENANCE\.json$''',
+]
+regexes = [
+  '''^068368b170bed568568119daff97d41f24cf76e9fe6bfdb840a30ba02e961411$''',
+  '''^0b61167d6f8073ff3a2b92c628dbd6cba1560f1d221fcc1854bd5a66e6419707$''',
+  '''^1ab531070d14215bd23e161e1141fd18c54090f4969799bf910fb20e2118a08f$''',
+  '''^27b524bb922fa82e3becd23ab0ab794299cacf605fd3c46425c016d63c376163$''',
+  '''^471ea42e1ad7b88988f7eb4789dc7d219bc24f09a449624f68edbda4ab33c599$''',
+  '''^4f5e0f4bf5cca01c661d487cc0a55151a835425d0bce5a15f170da1afcf7a434$''',
+  '''^5f15dd885f983a9b8212d103dbfe5b9c8e66896618b5e67e10a7c7fde3da9eb9$''',
+  '''^608de2bf9da0e1abd7c2fc91b268bd94480863c62931b24f1bb0477990f54a2e$''',
+  '''^69e639f9c8d6cf16b157a99ca32fea331f639abe5fe79ee86db5f84d0caaa9dc$''',
+  '''^825d8c8f18dddf0e7685f7863a588305c28ffab43ab6fd32752f694e63a99378$''',
+  '''^82b589e064cf3c59d90ce3fc47892c989a7d1623a2315618d756eaad73d6b13e$''',
+  '''^aaa0178849d943df1d356eb581cad73b28edfd9b69b43816815b514b0147c620$''',
+  '''^aab92425342128f4e55a2359db0932a7c0341988abcc1b2b3f55b656f3731eda$''',
+  '''^cd60a8d2388bf0ce7ec214e137ad2b7367e61fe97e252ba5a52615581971b2b9$''',
+  '''^ddd02c4649f929ce5eba94d965615960eb973865be05d8f6b3b93b49af514138$''',
+  '''^e63630095566fe0190f368b2126dcd0424725812335289e1654f3a5f35dc0d42$''',
+  '''^e872eff7c69b0ce21bb94dbb29bcbc41e8c85dfbe6bcadd39ed0677d6a3985cc$''',
+  '''^ee56d4afee286ed7a7432c75bcbdb0bd41338b6e26dab6d28c34aa5ef4b293c7$''',
+  '''^f3e9a3507335956b587f9736d07966b3b76c1106f4ea9f0ab8e79c4865b4bf47$''',
+]
+
+# 2026-12-06: two captures of the developer page (26/10) and the content source of the 27/10 retouch hold the
+# public curl example with the literal VOTRE_CLE placeholder, never a key. Exact paths, exact rule, exact secret.
+[[allowlists]]
+description = "Site captures and retouch content: literal VOTRE_CLE placeholder"
+targetRules = ["curl-auth-header"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^\.planning[\/]research[\/]2026\-10\-26\-refonte\-site[\/]captures\-site\-20261026[\/]d1440[\/]18\-developpeurs\-\-texte\.txt$''',
+  '''^\.planning[\/]research[\/]2026\-10\-26\-refonte\-site[\/]captures\-site\-20261026[\/]m375[\/]18\-developpeurs\-\-texte\.txt$''',
+  '''^\.planning[\/]research[\/]2026\-10\-27\-retouche[\/]a4[\/]content\.mjs$''',
+]
+regexes = ['''^VOTRE_CLE$''']
+
+# 2026-12-06: the raw log of the work-base deployment of b99af9fe names the Docker image by its tag, which is
+# the commit SHA of this repository (`git cat-file -t` says `commit`); generic-api-key reads `...-api:` as a key
+# name. FALSE POSITIVE, proved. The match target binds the image name and this exact SHA
+# (the rule keeps the space that follows the tag in the log line).
+[[allowlists]]
+description = "Work-base deploy log: Docker image tag equal to the deployed commit SHA"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+paths = ['''^\.planning[\/]phases[\/]04\.2\-mise\-en\-ligne\-france\-entiere[\/]mesures[\/]brut[\/]workbase\-deploy\-b99af9fe\.txt$''']
+regexes = ['''^datacommune\-work\-api:b99af9fe2c77e32fb4af46f85994c3f930ab3d4e ?$''']

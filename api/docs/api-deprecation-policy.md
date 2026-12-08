@@ -65,13 +65,16 @@ publication compris — porte les mêmes en-têtes constants :
 
 | Route | Remplacement | `Deprecation` (RFC 9745) | `Sunset` (RFC 8594) |
 |---|---|---|---|
-| `/v1/bien/logements` | `/v1/adresse/{ban_id}` | `@1791244800` (2026-10-06 00:00 UTC) | `Wed, 06 Jan 2027 00:00:00 GMT` |
-| `/v1/bien/dpe/document` | `/v1/dpe/{numero}` | `@1791244800` (2026-10-06 00:00 UTC) | `Wed, 06 Jan 2027 00:00:00 GMT` |
+| `/v1/bien/logements` | `/v1/adresse/{ban_id}` | `@1791244800` (2026-10-06 00:00 UTC) | `Tue, 06 Apr 2027 00:00:00 GMT` |
+| `/v1/bien/dpe/document` | `/v1/dpe/{numero}` | `@1791244800` (2026-10-06 00:00 UTC) | `Tue, 06 Apr 2027 00:00:00 GMT` |
 
-L'annonce n'atteint les clients qu'au déploiement : le `Sunset` laisse 92 jours après
-la décision pour que le délai bêta de 30 jours reste tenu même avec un déploiement
-tardif. Si le déploiement intervenait moins de 30 jours avant cette date, le `Sunset`
-serait repoussé, jamais le délai raccourci. Le `Sunset` autorise un retrait, il ne
+L'annonce n'atteint les clients qu'au déploiement : le `Sunset` initial (6 janvier 2027)
+laissait 92 jours après la décision pour que le délai bêta de 30 jours reste tenu même
+avec un déploiement tardif. Faute de décision de retrait avant cette date, il a été
+repoussé au 6 avril 2027 (le 8 décembre 2026) ; la date `Deprecation` ne change pas.
+Si le déploiement intervenait moins de 30 jours avant le `Sunset`, celui-ci serait
+repoussé, jamais le délai raccourci. Un `Sunset` passé sans retrait doit être repoussé :
+`tests/test_api_deprecation_headers.py` échoue dès qu'il reste moins de 30 jours. Le `Sunset` autorise un retrait, il ne
 l'impose pas : aucun retrait n'a lieu sans décision explicite.
 
 Restent non dépréciés : `/v1/bien/dpe/inventaire`, `/v1/bien/dpe/comparaison`

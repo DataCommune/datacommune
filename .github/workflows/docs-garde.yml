@@ -10,7 +10,8 @@ name: Docs Guard
 # touches docs/ (`!docs/**`, kept and guarded by test_stabilisation_ci_gate.py),
 # and a push that only touches prose is exactly the one this guard must see.
 #
-# Runner: `ubuntu-24.04`, GitHub-hosted, like every workflow here (REPO-04); a
+# Runner: `ubuntu-24.04`, GitHub-hosted, or the label of the repository variable
+# `CI_RUNNER`, like every workflow here (REPO-04, see ci-api.yml); a literal
 # self-hosted label stays refused. No secret, read-only token, standard library
 # only: the image's Python runs the script; pytest is pinned for its tests.
 # Online links are never checked here (`--en-ligne` is a manual step).
@@ -47,7 +48,7 @@ concurrency:
 
 jobs:
   figures-and-links:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     env:
       # The image's Python, never a downloaded interpreter.

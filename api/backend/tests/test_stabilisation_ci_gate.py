@@ -39,12 +39,21 @@ def _github_glob(pattern):
     return re.compile(out + r"\Z")
 
 
+# REPO-04, amended on 06/12/2026: the only expression a job may carry. The label
+# comes from the repository variable `CI_RUNNER`, which the private working
+# repository alone sets (to a runner it hosts, the account's hosted minutes being
+# spent); anywhere else, the public repository first, it is the pinned image.
+RUNS_ON = "${{ vars.CI_RUNNER || 'ubuntu-24.04' }}"
+
+
 def is_github_hosted_ubuntu(label):
-    """REPO-04: a GitHub-hosted Ubuntu image, never a self-hosted runner (once
-    the repository is public, any fork could run code on one through a pull
-    request). The image is pinned (`ubuntu-24.04`), not GitHub's moving
-    default, so a label list or anything naming `self-hosted` is refused."""
-    return (
+    """REPO-04: a GitHub-hosted Ubuntu image, never a self-hosted runner written
+    in a workflow (once the repository is public, any fork could run code on
+    one through a pull request). The image is pinned (`ubuntu-24.04`), not
+    GitHub's moving default, so a label list or anything naming `self-hosted`
+    is refused. `RUNS_ON` is accepted as it stands, and nothing near it: it
+    resolves to the pinned image wherever `CI_RUNNER` is not set."""
+    return label == RUNS_ON or (
         isinstance(label, str)
         and label.startswith("ubuntu-")
         and "self-hosted" not in label
@@ -86,6 +95,13 @@ def test_sources_trigger_their_postgis_gate(source):
     ("runs_on", "accepted"),
     [
         ("ubuntu-24.04", True),
+        ("${{ vars.CI_RUNNER || 'ubuntu-24.04' }}", True),
+        # The variable with another fallback, or another variable, is refused.
+        ("${{ vars.CI_RUNNER || 'self-hosted' }}", False),
+        ("${{ vars.CI_RUNNER || 'homelab' }}", False),
+        ("${{ vars.OTHER || 'ubuntu-24.04' }}", False),
+        ("${{ vars.CI_RUNNER }}", False),
+        ("homelab", False),
         ("self-hosted", False),
         ("[self-hosted, linux]", False),
         ("ubuntu-self-hosted", False),
@@ -99,11 +115,12 @@ def test_runner_rule_refuses_self_hosted_labels(runs_on, accepted):
 
 
 def test_every_workflow_job_runs_on_a_pinned_hosted_ubuntu():
-    # REPO-04 for all workflows, not only this gate's: the image is pinned.
+    # REPO-04 for all workflows, not only this gate's: the image is pinned, and
+    # `CI_RUNNER` is the single way around it.
     for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
         jobs = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
         for name, job in jobs["jobs"].items():
-            assert job["runs-on"] == "ubuntu-24.04", (path.name, name)
+            assert job["runs-on"] == RUNS_ON, (path.name, name)
 
 
 @pytest.mark.parametrize(

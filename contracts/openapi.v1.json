@@ -29587,7 +29587,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }
@@ -29664,7 +29664,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }
@@ -29741,7 +29741,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }
@@ -29818,7 +29818,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }
@@ -29895,7 +29895,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }
@@ -30349,7 +30349,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }
@@ -30426,7 +30426,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }
@@ -30496,7 +30496,7 @@
               "Sunset": {
                 "description": "Retrait possible à partir de cette date, jamais avant (RFC 8594).",
                 "schema": {
-                  "example": "Wed, 06 Jan 2027 00:00:00 GMT",
+                  "example": "Tue, 06 Apr 2027 00:00:00 GMT",
                   "type": "string"
                 }
               }

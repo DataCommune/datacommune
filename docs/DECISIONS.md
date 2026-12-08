@@ -456,6 +456,8 @@ Tous datés du **2026-09-20**.
 
 Note du 27/11/2026 : image épinglée sur `ubuntu-24.04` le 27/11/2026 après le passage d'`ubuntu-latest` à Ubuntu 26.04, que Playwright 1.58 ne prend pas en charge. Le garde des workflows refuse toujours un runner auto-hébergé.
 
+Note du 06/12/2026 (décision d'Ianis) : REPO-04 amendée. Chaque job porte `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}`. Le dépôt de travail privé règle la variable `CI_RUNNER` sur `homelab`, un runner hébergé sur l'hyperviseur (CT 9040, une seule instance), parce que les minutes hébergées du compte sont épuisées et que la CI ne démarrait plus. Le dépôt public n'a ni cette variable ni ce runner : il reste sur `ubuntu-24.04`. Le garde accepte cette expression exacte et refuse toujours tout libellé auto-hébergé écrit dans un workflow. Revenir à l'image hébergée : supprimer la variable. Avant de rendre ce dépôt public : supprimer la variable et désenregistrer le runner.
+
 ## Invariants
 
 Obligations de comportement dérivées d'erreurs réelles, pas des préférences d'architecture.
