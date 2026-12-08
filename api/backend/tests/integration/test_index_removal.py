@@ -56,6 +56,8 @@ TABLES = (
 )
 DVF_TABLES = ("mutations", "mutations_grain", "mutation_parcelles")
 PUBLIES = {"44", "85"}
+# Indexes a migration after 107 adds on these tables, with that migration.
+AJOUTES_APRES_107 = {"idx_dpe_numero_dpe_remplace": "121_dpe_remplacant_index"}
 # Kept indexes next to the retired DVF ones (registry of plan 04.1-23): the
 # unique (id_mutation, id_parcelle) serves the reads by id_mutation.
 KEPT_DVF = {
@@ -264,9 +266,10 @@ def test_a_107_is_in_the_single_chain_and_follows_106():
 def test_b_upgrade_drops_exactly_the_fixture_set(chaine):
     s106, s107 = chaine["s106"], chaine["s107"]
     assert set(s106) - set(s107) == {e["index"] for e in RETIRES}
-    assert set(s107) - set(s106) == set()
+    # The chain runs to head: only the indexes a later migration adds, named.
+    assert set(s107) - set(s106) == set(AJOUTES_APRES_107)
     # Every remaining index keeps its definition, validity and children.
-    changes = sorted(nom for nom in s107 if s107[nom] != s106[nom])
+    changes = sorted(nom for nom in s106 if nom in s107 and s107[nom] != s106[nom])
     assert changes == []
     for garde in GARDES:
         assert s107[garde["index"]]["table"] == garde["table"]

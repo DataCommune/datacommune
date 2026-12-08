@@ -6,11 +6,12 @@ current commune it now belongs to (« Ancenis » → 44003 Ancenis-Saint-Géréo
 merged in 2019). Read by ``app.ban.queries`` when no current commune ends the
 query (quick 261102-xaj).
 
-Input: three files of the Code officiel géographique, millésime 2026, from
-https://www.insee.fr/fr/statistiques/fichier/8740222/ :
-``v_commune_2026.csv`` (communes on 2026-01-01), ``v_commune_depuis_1943.csv``
-(every name and code since 1943, with its end date) and
-``v_mvt_commune_2026.csv`` (the events: mergers, name changes, splits).
+Input: three files of the Code officiel géographique, at the millésime of
+``app.etl_cog.config`` (2026: https://www.insee.fr/fr/statistiques/fichier/8740222/):
+``v_commune_<millésime>.csv`` (communes on its 1 January),
+``v_commune_depuis_1943.csv`` (every name and code since 1943, with its end
+date) and ``v_mvt_commune_<millésime>.csv`` (the events: mergers, name
+changes, splits).
 
 Kept: every name a commune bore until an end date since 2015-01-01, the
 wave of the communes nouvelles (merger, name change, association), unless a
@@ -38,10 +39,11 @@ from collections import defaultdict
 from pathlib import Path
 
 from app.ban.queries import ANCIENNES_COMMUNES_PATH, normalize_address_text
+from app.etl_cog.config import MILLESIME
 
-_COMMUNES = "v_commune_2026.csv"
+_COMMUNES = f"v_commune_{MILLESIME}.csv"
 _HISTORIQUE = "v_commune_depuis_1943.csv"
-_EVENEMENTS = "v_mvt_commune_2026.csv"
+_EVENEMENTS = f"v_mvt_commune_{MILLESIME}.csv"
 DEPUIS = "2015-01-01"
 
 

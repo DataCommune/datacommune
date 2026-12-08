@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from scalar_fastapi import get_scalar_api_reference
 from sqlalchemy import text
 
@@ -347,24 +348,50 @@ protected_router.include_router(recherche_router)
 app.include_router(protected_router)
 
 # Admin routes — require_admin dependency (is_admin=True + 50 req/min per admin)
-app.include_router(admin_users.router)
-app.include_router(admin_audit.router)
-app.include_router(admin_requests.router)
-app.include_router(admin_api_keys.router)
-app.include_router(admin_subscriptions.router)
-app.include_router(admin_overview.router)
-app.include_router(admin_etl.router)
-app.include_router(admin_system.router)
+app.include_router(admin_users.router, include_in_schema=False)
+app.include_router(admin_audit.router, include_in_schema=False)
+app.include_router(admin_requests.router, include_in_schema=False)
+app.include_router(admin_api_keys.router, include_in_schema=False)
+app.include_router(admin_subscriptions.router, include_in_schema=False)
+app.include_router(admin_overview.router, include_in_schema=False)
+app.include_router(admin_etl.router, include_in_schema=False)
+app.include_router(admin_system.router, include_in_schema=False)
 
 # Validation reports — admin-only, JWT auth at endpoint level
-app.include_router(validation_reports_router)
+app.include_router(validation_reports_router, include_in_schema=False)
 install_openapi_sources(app)
+
+
+# Scalar pinned to one version with its Subresource Integrity (review R-17):
+# the unversioned CDN URL ran whatever the CDN served that day. sha384 of
+# dist/browser/standalone.js 1.87.0, its sha256 checked against the hash
+# jsDelivr publishes for the file (2026-12-08). To move: change both together.
+SCALAR_JS_URL = (
+    "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.0"
+    "/dist/browser/standalone.js"
+)
+SCALAR_JS_INTEGRITY = (
+    "sha384-+sgZYb2eSTs2GLw3iFI0qYbCoogQntMNTpDj7r+JdL53zyrzVGjlh2zhF9SPmc7M"
+)
 
 
 @app.get("/docs", include_in_schema=False)
 async def scalar_html():
     """Serve Scalar API reference instead of the default Swagger UI."""
-    return get_scalar_api_reference(
+    page = get_scalar_api_reference(
         openapi_url=app.openapi_url,
         title="DataCommune API",
+        scalar_js_url=SCALAR_JS_URL,
+    )
+    balise = f'<script src="{SCALAR_JS_URL}">'
+    corps = bytes(page.body).decode()
+    if corps.count(balise) != 1:
+        # scalar_fastapi changed its markup: never serve the script unchecked.
+        raise RuntimeError("Scalar script tag not found")
+    return HTMLResponse(
+        corps.replace(
+            balise,
+            f'<script src="{SCALAR_JS_URL}" integrity="{SCALAR_JS_INTEGRITY}" '
+            'crossorigin="anonymous">',
+        )
     )

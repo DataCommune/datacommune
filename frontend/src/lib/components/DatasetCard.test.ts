@@ -179,7 +179,7 @@ describe('DatasetCard — identity and served facts of the chosen card', () => {
 		expect(text).toContain('22 septembre 2026');
 		const monuments = detail(carte(jeu('monuments'))).textContent ?? '';
 		expect(monuments).toContain('Non déclarée');
-		expect(monuments).toContain('Non renseignée dans le catalogue');
+		expect(monuments).toContain('Irrégulière ou non annoncée par le producteur');
 		expect(monuments).not.toContain('irrégulière');
 	});
 

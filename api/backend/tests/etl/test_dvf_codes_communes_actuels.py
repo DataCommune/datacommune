@@ -84,8 +84,13 @@ def test_the_table_is_one_to_one_in_the_same_departement_without_chain() -> None
     assert all(dep(a) == dep(b) for a, b in table.items())
 
 
-def test_the_table_names_its_source_and_vintage() -> None:
+def test_the_table_is_built_from_the_cog_millesime_of_the_passage() -> None:
+    # One millesime for the passage of the map (cog_passage) and the recoding
+    # of the DVF import: a new COG in app.etl_cog.config without this table
+    # rebuilt is refused here (docs/PASSAGE-COG.md).
+    from app.etl_cog import config as cog
+
     tete = CODES_COMMUNES_ACTUELS_PATH.read_text(encoding="utf-8").splitlines()[:4]
-    assert any(
-        "INSEE" in ligne and "2026" in ligne for ligne in tete if ligne.startswith("#")
-    )
+    source = next(ligne for ligne in tete if ligne.startswith("# Source"))
+    assert f"Code officiel géographique {cog.MILLESIME} " in source
+    assert f"v_mvt_commune_{cog.MILLESIME}.csv" in " ".join(tete)

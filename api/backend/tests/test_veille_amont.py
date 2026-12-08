@@ -49,6 +49,31 @@ DATASET_PM = {
         },
     ],
 }
+# data.gouv.fr API v1, GET /api/1/datasets/58c984b088ee386cdb1261f3/ (Insee
+# COG; two of its resources, read on 2026-12-08)
+DATASET_COG = {
+    "slug": "code-officiel-geographique-1",
+    "resources": [
+        {
+            "title": "Millésime 2026 : Liste des événements survenus aux communes, "
+            "arrondissements municipaux, communes associées et communes déléguées "
+            "depuis 1943",
+            "url": "https://www.insee.fr/fr/statistiques/fichier/8740222/"
+            "v_mvt_commune_2026.csv",
+            "last_modified": "2026-02-24T14:15:18.781000+00:00",
+            "filesize": None,
+        },
+        {
+            "title": "Millésime 2025 : Liste des événements survenus aux communes, "
+            "arrondissements municipaux, communes associées et communes déléguées "
+            "depuis 1943",
+            "url": "https://www.insee.fr/fr/statistiques/fichier/8377162/"
+            "v_mvt_commune_2025.csv",
+            "last_modified": "2025-03-04T14:27:57.573000+00:00",
+            "filesize": None,
+        },
+    ],
+}
 # Géoplateforme, GET /telechargement/resource/BDTOPO?zone=D001&format=GPKG
 ATOM_BDTOPO = """<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
 <feed xmlns="http://www.w3.org/2005/Atom">   <title>BD TOPO®</title>
@@ -245,11 +270,42 @@ def test_a_failed_read_is_unknown_and_the_other_probes_still_run():
 
 
 def test_a_served_dataset_without_probe_is_listed_not_hidden():
-    lignes = _run((), {"cog_passage": _row("cog_passage", label="2026")}, {})
+    lignes = _run((), {"sans_sonde": _row("sans_sonde", label="2026")}, {})
 
-    assert lignes[0]["dataset"] == "cog_passage"
+    assert lignes[0]["dataset"] == "sans_sonde"
     assert lignes[0]["verdict"] == "non_comparable"
     assert lignes[0]["preuve"] == "aucune sonde déclarée"
+
+
+def test_a_new_cog_millesime_is_seen_with_the_url_it_is_published_under():
+    # The URL of a millesime has a page number the code cannot derive: the
+    # watch says a new one is out and where (docs/PASSAGE-COG.md).
+    from app.etl_cog import config as cog
+
+    sonde = _sonde("cog_passage")
+    servi = {"cog_passage": _row("cog_passage", [("v_mvt_commune.csv", 1)], "2026")}
+    publie = json.loads(json.dumps(DATASET_COG))
+    # Constructed: a 2027 resource as the 2026 one was published.
+    publie["resources"].insert(
+        0,
+        {
+            **publie["resources"][0],
+            "title": "Millésime 2027 : Liste des événements",
+            "url": "https://www.insee.fr/fr/statistiques/fichier/9999999/"
+            "v_mvt_commune_2027.csv",
+            "last_modified": "2027-02-25T14:00:00+00:00",
+        },
+    )
+
+    a_jour = _run((sonde,), servi, {sonde.url: httpx.Response(200, json=DATASET_COG)})
+    nouveau = _run((sonde,), servi, {sonde.url: httpx.Response(200, json=publie)})
+
+    assert cog.DATAGOUV_DATASET_ID in sonde.url
+    assert a_jour[0]["verdict"] == "a_jour"
+    assert a_jour[0]["amont"]["edition"] == str(cog.MILLESIME)
+    assert nouveau[0]["verdict"] == "plus_recente"
+    assert nouveau[0]["amont"]["edition"] == "2027"
+    assert "Millésime 2027" in nouveau[0]["preuve"]
 
 
 def test_every_imported_catalogue_source_has_a_probe():

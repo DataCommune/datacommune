@@ -177,6 +177,9 @@ class StatutPublic(BaseModel):
     its successor, only when a single successor row is served (absent
     otherwise, decision n° 24: « Remplacé selon l'ADEME »).
     ``remplace``: the number this document declares it replaces, as is.
+    ``remplace_par_indisponible``: true when the successor could not be read
+    (database error or timeout), so that an outage is never served as a
+    replacement without successor (review R-11); absent otherwise.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -188,6 +191,7 @@ class StatutPublic(BaseModel):
     date: dt.date | None = None
     remplace_par: str | None = None
     remplace: str | None = None
+    remplace_par_indisponible: bool | None = None
 
 
 class AdresseBanDocument(BaseModel):
@@ -498,7 +502,10 @@ def remplacement_a_verifier(record: DpeInventoryRecord, as_of: dt.date) -> bool:
 
 
 def statut_validite(
-    record: DpeInventoryRecord, as_of: dt.date, remplacant: str | None
+    record: DpeInventoryRecord,
+    as_of: dt.date,
+    remplacant: str | None,
+    remplacant_illisible: bool = False,
 ) -> StatutPublic:
     """The status code of the three axes (exhaustive table, R02-05/6).
 
@@ -512,28 +519,46 @@ def statut_validite(
     """
     statut = statut_document(_document_adresse(record), as_of)
     remplace = record.replaced_dpe_number
-    axes = {"remplace": remplace, "validite": statut.validite}
+
+    def avec_axes(code: CodeStatut, **membres: Any) -> StatutPublic:
+        return StatutPublic(
+            code=code, remplace=remplace, validite=statut.validite, **membres
+        )
+
     if statut.validite == "inconsistent_dates":
-        return StatutPublic(code="dates_incoherentes", **axes)
+        return avec_axes("dates_incoherentes")
     if statut.validite == "future_establishment":
-        return StatutPublic(code="etablissement_futur", **axes)
+        return avec_axes("etablissement_futur")
     if remplacement_verifie(statut):
-        return StatutPublic(code="remplace", remplace_par=remplacant, **axes)
+        if remplacant_illisible:
+            return avec_axes("remplace", remplace_par_indisponible=True)
+        return avec_axes("remplace", remplace_par=remplacant)
     if statut.validite == "expired":
-        return StatutPublic(code="expire", date=record.date_fin_validite_dpe, **axes)
+        return avec_axes("expire", date=record.date_fin_validite_dpe)
     if remplacement_incertain(statut):
-        return StatutPublic(code="remplacement_non_verifie", **axes)
+        return avec_axes("remplacement_non_verifie")
     if statut.methode == "ancienne":
-        return StatutPublic(code="ancienne_methode", **axes)
+        return avec_axes("ancienne_methode")
     if not statut.eligible_valide:
-        return StatutPublic(code="validite_inconnue", **axes)
-    return StatutPublic(code="en_vigueur", **axes)
+        return avec_axes("validite_inconnue")
+    return avec_axes("en_vigueur")
+
+
+class RemplacantIndisponibleError(Exception):
+    """The successor read failed: an outage, not an absence (review R-11)."""
 
 
 async def lire_remplacant(
     session: AsyncSession, numero: str, departements: list[str]
 ) -> str | None:
-    """The single successor row of *numero*; None when absent, several or unread."""
+    """The single successor row of *numero*; None when absent or several.
+
+    Raises :class:`RemplacantIndisponibleError` when the read fails (timeout
+    included): the document is still served, its status says so.
+    """
+    # Raised after the try, detached from the database error, whose message
+    # can quote the number (C60): never ``from exc``.
+    numeros: list[str] | None = None
     try:
         async with session.begin_nested():
             result = await session.execute(
@@ -541,7 +566,9 @@ async def lire_remplacant(
             )
             numeros = list(result.scalars().all())
     except SQLAlchemyError:
-        return None
+        pass
+    if numeros is None:
+        raise RemplacantIndisponibleError
     return numeros[0] if len(numeros) == 1 else None
 
 
@@ -701,11 +728,13 @@ async def lire_document_public(
             disponibilite="retire",
             statut=StatutPublic(code="retire", remplace=record.replaced_dpe_number),
         )
-    remplacant = (
-        await lire_remplacant(session, record.dpe_number, departements)
-        if remplacement_a_verifier(record, as_of)
-        else None
-    )
+    remplacant: str | None = None
+    remplacant_illisible = False
+    if remplacement_a_verifier(record, as_of):
+        try:
+            remplacant = await lire_remplacant(session, record.dpe_number, departements)
+        except RemplacantIndisponibleError:
+            remplacant_illisible = True
     adresse_ban, identite, concordance = await rapprochement_ban(
         session, ligne, hosting
     )
@@ -720,7 +749,7 @@ async def lire_document_public(
     return DocumentDpePublic(
         **commun,
         disponibilite="disponible",
-        statut=statut_validite(record, as_of, remplacant),
+        statut=statut_validite(record, as_of, remplacant, remplacant_illisible),
         dates=DatesDocument(
             etablissement=record.date_etablissement_dpe,
             fin_validite=record.date_fin_validite_dpe,

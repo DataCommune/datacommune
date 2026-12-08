@@ -100,6 +100,7 @@ def _lookup_miss_session():
     mock_session = MagicMock()
     empty_result = MagicMock()
     empty_result.first = MagicMock(return_value=None)
+    empty_result.all = MagicMock(return_value=[])
     mock_session.execute = AsyncMock(return_value=empty_result)
 
     class _SavepointCM:

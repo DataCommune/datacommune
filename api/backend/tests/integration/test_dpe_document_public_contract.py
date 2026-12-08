@@ -671,3 +671,19 @@ async def test_refused_publication_is_a_no_store_503_on_the_mounted_app(
             conn.execute("DELETE FROM etl_publications WHERE dataset_name = 'dpe'")
         app.dependency_overrides.pop(get_db, None)
         await engine.dispose()
+
+
+def test_the_successor_lookup_reads_its_index_not_the_table(migrated):
+    """Review R-11: ``numero_dpe_remplace`` had no index; on the national
+    table each successor lookup scanned 16.7 M rows up to the timeout."""
+    from app.dpe.document_public import _REMPLACANTS
+
+    sql = _REMPLACANTS.text.replace(":numero", "'2485E0000009R'").replace(
+        ":departements", "'{44,85}'"
+    )
+    with psycopg.connect(migrated) as conn:
+        conn.execute("SET enable_seqscan = off")
+        plan = "\n".join(row[0] for row in conn.execute(f"EXPLAIN {sql}"))
+
+    assert "idx_dpe_numero_dpe_remplace" in plan, plan
+    assert "Seq Scan on diagnostics_dpe" not in plan, plan

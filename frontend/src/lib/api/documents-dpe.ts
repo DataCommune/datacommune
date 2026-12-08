@@ -62,7 +62,8 @@ export type CodeStatut =
 /**
  * The served status of the three axes (D-111): `validite` is the calendar axis as read, `date` the
  * end of validity of an expired document, `remplace_par` the verified successor, `remplace` the
- * number the document declares it replaces. A key outside the closed list is kept, never dropped.
+ * number the document declares it replaces, `remplace_par_indisponible` true when the successor
+ * could not be read (an outage, not an absence). A key outside the closed list is kept, never dropped.
  */
 export interface StatutDocument {
 	code: CodeStatut | string;
@@ -70,6 +71,7 @@ export interface StatutDocument {
 	date: string | null;
 	remplace_par: string | null;
 	remplace: string | null;
+	remplace_par_indisponible?: boolean;
 }
 
 /** BAN address the source attaches the document to (key equality, never verified). */
@@ -166,7 +168,8 @@ function projeterStatut(brut: Brut): StatutDocument {
 		validite: texte(brut?.validite),
 		date: texte(brut?.date),
 		remplace_par: numeroLien(brut?.remplace_par),
-		remplace: numeroLien(brut?.remplace)
+		remplace: numeroLien(brut?.remplace),
+		...(brut?.remplace_par_indisponible === true ? { remplace_par_indisponible: true } : {})
 	};
 }
 

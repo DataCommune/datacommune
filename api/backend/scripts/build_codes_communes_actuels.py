@@ -27,6 +27,7 @@ import hashlib
 import sys
 from pathlib import Path
 
+from app.etl_cog import config as cog
 from app.etl_dvf.transform import CODES_COMMUNES_ACTUELS_PATH
 from scripts.build_anciennes_communes import (
     _COMMUNES,
@@ -37,8 +38,10 @@ from scripts.build_anciennes_communes import (
     _lire,
 )
 
-SOURCE = "https://www.insee.fr/fr/statistiques/fichier/8740222/"
-MILLESIME = "2026"
+# The millesime of the passage (app.etl_cog.config): one COG for the map and
+# the DVF import.
+SOURCE = cog.DOWNLOAD_URL.rsplit("/", 1)[0] + "/"
+MILLESIME = str(cog.MILLESIME)
 
 
 def _departement(code: str) -> str:

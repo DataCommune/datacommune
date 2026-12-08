@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import DatasetCard from './DatasetCard.svelte';
-import DatasetDetail from './DatasetDetail.svelte';
+import DatasetDetail, { CADENCE_NON_PUBLIEE } from './DatasetDetail.svelte';
 import type { DatasetPublic } from '#lib/api/datasets.ts';
 import fixture from '#lib/data/__fixtures__/datasets-api.json';
 
@@ -148,10 +148,30 @@ function ecrireReference() {
 	writeFileSync(CHEMIN_REFERENCE, `${JSON.stringify(reference, null, '\t')}\n`);
 }
 
+/**
+ * Wordings changed on purpose since the reference was frozen, applied to it at reading: the file
+ * itself is never rewritten. Each amendment names its decision and rewrites one value of one term.
+ */
+const AMENDEMENTS: { origine: string; terme: string; avant: string; apres: string }[] = [
+	// Review R-13 (2026-11-10), wording chosen by the coordinator on 2026-12-08: the catalogue does
+	// declare a state for these sources, so « non renseignée » was false.
+	{ origine: 'R-13', terme: 'Cadence', avant: 'Non renseignée dans le catalogue', apres: CADENCE_NON_PUBLIEE }
+];
+
+function amender(inventaire: InventaireJeu): InventaireJeu {
+	return {
+		...inventaire,
+		faits: inventaire.faits.map((fait) => {
+			const amendement = AMENDEMENTS.find((a) => a.terme === fait.terme && a.avant === fait.valeur);
+			return amendement ? { ...fait, valeur: amendement.apres } : fait;
+		})
+	};
+}
+
 function reference(): Reference {
 	const lue = lireReference();
 	if (!lue) throw new Error('Missing catalogue-inventaire-reference.json');
-	return lue;
+	return { ...lue, entrees: Object.fromEntries(Object.entries(lue.entrees).map(([nom, jeu]) => [nom, amender(jeu)])) };
 }
 
 describe('catalogue — inventaire figé au SHA de départ (UI-029, D45-01)', () => {
@@ -226,5 +246,37 @@ describe('DatasetDetail — the rights come from `reutilisation`, never from `pr
 		expect(inventaire.faits.find((fait) => fait.terme === 'Licence')?.valeur).toBe('Non servie');
 		expect(inventaire.conditions).toBeNull();
 		expect(inventaire.restrictions).toBeNull();
+	});
+});
+
+describe('DatasetDetail — la cadence et la période se lisent sans jargon (revue R-13)', () => {
+	const detail = (jeu: DatasetPublic) => {
+		const { container, unmount } = render(DatasetDetail, { props: { jeu, departementsInstance: INSTANCE } });
+		const faits = Object.fromEntries(
+			[...container.querySelectorAll('dt')].map((dt) => [texte(dt), texte(dt.nextElementSibling)])
+		);
+		unmount();
+		return faits;
+	};
+
+	it('a declared irregular cadence is said, never « non renseignée »', () => {
+		const jeu = structuredClone(JEUX.find((item) => item.provenance?.cadence?.statut === 'non_publiee_ou_irreguliere')!);
+		expect(detail(jeu)['Cadence']).toBe('Irrégulière ou non annoncée par le producteur');
+	});
+
+	it('only a cadence the catalogue does not carry stays « Non renseignée dans le catalogue »', () => {
+		const jeu = structuredClone(JEUX.find((item) => item.provenance?.cadence)!);
+		jeu.provenance!.cadence = null as never;
+		expect(detail(jeu)['Cadence']).toBe('Non renseignée dans le catalogue');
+	});
+
+	it.each([
+		['Logements vacants : 2026 via pp_vacant_26 ; parc privé : 2025 via ff_pp_total_25', 'Logements vacants : 2026 ; parc privé : 2025'],
+		['2026_T2', 'T2 2026'],
+		['Millésime 2024', 'Millésime 2024']
+	])('the period %s is read %s', (label, attendu) => {
+		const jeu = structuredClone(JEUX.find((item) => item.provenance)!);
+		jeu.provenance!.periode = { statut: 'connue', label, debut: null, fin: null } as never;
+		expect(detail(jeu)['Période amont']).toBe(attendu);
 	});
 });

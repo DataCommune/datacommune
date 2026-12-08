@@ -54,6 +54,7 @@ from app.etl_ban import config as ban
 from app.etl_bdnb import config as bdnb
 from app.etl_bdtopo import config as bdtopo
 from app.etl_cadastre import config as cadastre
+from app.etl_cog import config as cog
 from app.etl_copropriete import config as copropriete
 from app.etl_demographie import config as demographie
 from app.etl_dvf import config as dvf
@@ -324,6 +325,17 @@ SONDES: tuple[Sonde, ...] = (
         DATAGOUV_RESOURCE.format(rid=_rid(permis.DOWNLOAD_URL)),
         fichier="sitadel_permis.csv",
         note="en quarantaine (COR-07)",
+    ),
+    Sonde(
+        "cog_passage",
+        "datagouv_dataset",
+        DATAGOUV_DATASET.format(ref=cog.DATAGOUV_DATASET_ID),
+        edition=_label,
+        motif=r"v_mvt_commune_([0-9]{4})\.csv",
+        note=(
+            "nouveau millésime : MILLESIME, DATE_MILLESIME et les deux URL de "
+            "app.etl_cog.config, puis les tables dérivées (docs/PASSAGE-COG.md)"
+        ),
     ),
     Sonde(
         "encadrement_communes",

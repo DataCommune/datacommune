@@ -522,7 +522,13 @@ describe('« Provenance et validité » : une ligne de statut, sans calcul de da
 		// A code served later: the neutral label, provisional.
 		[{ code: 'code_futur' }, [{ texte: LIBELLE_NON_AFFICHABLE }], true],
 		// Decision n° 24: no successor number served, the wording of the card.
-		[{ code: 'remplace', remplace_par: null }, [{ texte: "Remplacé selon l'ADEME" }], false]
+		[{ code: 'remplace', remplace_par: null }, [{ texte: "Remplacé selon l'ADEME" }], false],
+		// Review R-11: the successor read failed, an outage said as such, never a plain absence.
+		[
+			{ code: 'remplace', remplace_par: null, remplace_par_indisponible: true },
+			[{ texte: "Remplacé selon l'ADEME (document remplaçant momentanément indisponible)" }],
+			false
+		]
 	];
 	it.each(cas)('%o', (partiel, parties, provisoire) => {
 		const statut = { code: 'en_vigueur', validite: null, date: null, remplace_par: null, remplace: null, ...partiel };

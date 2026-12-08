@@ -74,6 +74,7 @@ class _Session:
             raise self.erreur
         result = MagicMock()
         result.first.return_value = None
+        result.all.return_value = []
         result.__iter__.return_value = iter([])
         result.scalar_one.return_value = "15s"
         return result
@@ -151,6 +152,7 @@ async def test_a_search_that_completes_is_aboutie(client):
         async def execute(self, statement, params=None):
             result = MagicMock()
             result.first.return_value = None
+            result.all.return_value = []
             result.__iter__.return_value = iter([])
             result.scalar_one.return_value = "15s"
             return result

@@ -25,6 +25,10 @@ DOWNLOAD_URL = (
     "https://www.insee.fr/fr/statistiques/fichier/8740222/v_mvt_commune_2026.csv"
 )
 PAGE_URL = "https://www.insee.fr/fr/information/8740222"
+# The same files on data.gouv.fr ("Code officiel géographique (COG)", Insee):
+# read by the upstream watch (scripts/veille_amont.py) to see a new millesime
+# and the URL it is published under, which the code cannot derive.
+DATAGOUV_DATASET_ID = "58c984b088ee386cdb1261f3"
 
 # -- Download -------------------------------------------------------------------
 

@@ -1540,6 +1540,14 @@ class DpePipeline(BasePipeline):
                 "ON diagnostics_dpe_staging (ban_id_adresse_brute) "
                 "WHERE ban_id_adresse_brute IS NOT NULL",
             ),
+            # Migration 121 (review R-11): the successor of a replaced
+            # document, looked up by the number it replaces; partial.
+            (
+                "idx_dpe_staging_numero_dpe_remplace",
+                "CREATE INDEX idx_dpe_staging_numero_dpe_remplace "
+                "ON diagnostics_dpe_staging (numero_dpe_remplace) "
+                "WHERE numero_dpe_remplace IS NOT NULL",
+            ),
         ]
 
         for name, ddl in indexes:

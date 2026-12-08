@@ -197,12 +197,17 @@ def _extract_numero(street_part: str) -> tuple[str, int | None, str | None]:
 # ---------------------------------------------------------------------------
 # City detection query -- fast equality check on unaccented nom_commune
 # ---------------------------------------------------------------------------
+# The exact name first; a name the candidate only starts (« paris » for
+# « paris 1er arrondissement ») is kept by _commune_en_fin only when every
+# such row is one commune (R-15: unordered, ``LIMIT 1`` took any « La … »).
 _DETECT_CITY = text("""
-    SELECT nom_commune, code_commune
+    SELECT nom_commune, code_commune,
+           nom_commune_norm = unaccent(lower(:candidate)) AS exacte
     FROM communes_lookup
     WHERE nom_commune_norm = unaccent(lower(:candidate))
        OR nom_commune_norm LIKE unaccent(lower(:candidate)) || ' %'
-    LIMIT 1
+    ORDER BY exacte DESC, code_commune
+    LIMIT 50
 """)
 
 # Second chance, only for a candidate typed with a hyphen or an apostrophe
@@ -404,10 +409,22 @@ async def _commune_en_fin(
     for n in range(1, max_city_tokens + 1):
         candidate = " ".join(tokens[-n:])
         result = await session.execute(_DETECT_CITY, {"candidate": candidate})
-        row = result.first()
+        row = _commune_sans_ambiguite(result.all())
         if row is not None:
             return n, row
     return await _commune_sans_ponctuation(session, tokens, max_city_tokens)
+
+
+def _commune_sans_ambiguite(lignes: Sequence[Row]) -> Row | None:
+    """The exact name when there is one; otherwise the prefixed names only
+    when they are all one commune once the arrondissements are folded
+    (« paris » for the 20 of Paris); None when they name several (R-15)."""
+    if not lignes:
+        return None
+    if lignes[0].exacte:
+        return lignes[0]
+    communes = {normalize_code_insee(ligne.code_commune) for ligne in lignes}
+    return lignes[0] if len(communes) == 1 else None
 
 
 def _commune_ancienne_en_fin(

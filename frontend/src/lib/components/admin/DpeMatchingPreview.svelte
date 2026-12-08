@@ -1,8 +1,7 @@
 <script lang="ts">
 	import CommuneSearch from '#lib/components/CommuneSearch.svelte';
-	import { getDpeDocument, getDpeInventory, type DpeConsultedDocument, type DpeInventoryPage } from '#lib/api/dpe-inventory.ts';
+	import { getDpeInventory, type DpeInventoryPage } from '#lib/api/dpe-inventory.ts';
 	import { resolveBienParAdresse } from '#lib/api/resolve.ts';
-	import DpeDocument from './DpeDocument.svelte';
 	import { createDpeMatchingClient, DpeMatchingRequestError, type DpeMatchResult, type DpeMatchTarget, type DpeSurfaceNature } from '#lib/api/dpe-matching.ts';
 	import type { ResultatRechercheAdresse } from '#lib/api/adresses.ts';
 	import { libelleCommune, libelleVoie } from '#lib/data/recherche-lieux.ts';
@@ -13,13 +12,12 @@
 	let contextRef=$state<string|null>(null);
 	let inventory=$state<DpeInventoryPage|null>(null);
 	let addressLabel=$state<string|null>(null);
+	// Documents are read on the public address page (`/v1/adresse/{ban_id}/dpe`, then `/v1/dpe/{numero}`):
+	// the opaque inventory never carries an ADEME number, so no row here can name its document.
+	let addressBanId=$state<string|null>(null);
 	let result=$state<DpeMatchResult|null>(null);
-	let document=$state<DpeConsultedDocument|null>(null);
-	let documentState=$state<'idle'|'loading'|'ready'|'error'|'refresh_required'>('idle');
-	let selectedRef=$state<string|null>(null);
-	let consultationTrigger = $state<HTMLElement | null>(null);
 	let requestId=0;
-	$effect(() => { requestId+=1; contextRef=initialContextRef; result=null; document=null; documentState='idle'; });
+	$effect(() => { requestId+=1; contextRef=initialContextRef; result=null; });
 	let typeBien=$state<''|'maison'|'appartement'>('');
 	let surface = $state<number | undefined>(undefined);
 	let nature=$state<DpeSurfaceNature>('habitable_dpe');
@@ -34,9 +32,6 @@
 	function invalidate() {
 		requestId += 1;
 		result = null;
-		document = null;
-		documentState = 'idle';
-		consultationTrigger = null;
 		error = null;
 		loading = false;
 		page = 1;
@@ -51,6 +46,7 @@
 		contextRef = null;
 		inventory = null;
 		addressLabel = label;
+		addressBanId = address.ban_id;
 		loading = true;
 
 		try {
@@ -119,34 +115,6 @@
 		invalidate();
 		await onReturnInventory();
 	}
-
-	function closeDocument() {
-		requestId += 1;
-		document = null;
-		documentState = 'idle';
-		selectedRef = null;
-		consultationTrigger = null;
-	}
-
-	async function consult(reference: string, trigger?: HTMLElement) {
-		if (!contextRef) return;
-		if (trigger) consultationTrigger = trigger;
-		const requestedContext = contextRef;
-		const current = ++requestId;
-		selectedRef = reference;
-		document = null;
-		documentState = 'loading';
-		try {
-			const nextDocument = await getDpeDocument(requestedContext, reference);
-			if (current !== requestId || selectedRef !== reference || contextRef !== requestedContext) return;
-			document = nextDocument;
-			documentState = 'ready';
-		} catch {
-			if (current === requestId && selectedRef === reference && contextRef === requestedContext) {
-				documentState = 'error';
-			}
-		}
-	}
 </script>
 
 {#if !enabled}
@@ -160,7 +128,7 @@
 </header>
 <div class="address">
 <p class="address-label">Adresse de test (44 ou 85)</p>
-<CommuneSearch types={['adresse']} onselectadresse={selectAddress} />{#if addressLabel}<p class="selected">Adresse sélectionnée : {addressLabel}</p>{/if}</div>
+<CommuneSearch types={['adresse']} onselectadresse={selectAddress} />{#if addressLabel}<p class="selected">Adresse sélectionnée : {addressLabel}</p>{/if}{#if addressBanId}<p><a href={`/adresse/${encodeURIComponent(addressBanId)}`}>Consulter les documents DPE de l’adresse</a></p>{/if}</div>
 <form aria-label="Critères de comparaison" onsubmit={(event)=>{event.preventDefault();void submit();}}>
 <label>Type de bien<select aria-label="Type de bien" bind:value={typeBien} onchange={invalidate} disabled={!contextRef}>
 <option value="">Non renseigné</option>
@@ -190,15 +158,11 @@
 <tr>
 <th scope="col">Document</th>
 <th scope="col">DPE</th>
-<th scope="col">Action</th>
 </tr>
 </thead>
 <tbody>{#each inventory.items as item,index (item.document_ref)}<tr>
 <th scope="row">Document {String(index+1).padStart(2,'0')}</th>
 <td>{item.etiquette_dpe??'non renseigné'}</td>
-<td>
-<button type="button" disabled={loading} onclick={(event)=>consult(item.document_ref,event.currentTarget)}>Consulter</button>
-</td>
 </tr>{/each}</tbody>
 </table>{/if}
 		{#if result}
@@ -221,21 +185,16 @@
 <th scope="col">Type</th>
 <th scope="col">Surface</th>
 <th scope="col">Réserves</th>
-<th scope="col">Action</th>
 </tr>
 </thead>
 <tbody>{#each result.comparisons as comparison,index (comparison.document_ref)}<tr>
 <th scope="row">Document {String(index+1).padStart(2,'0')}</th>{#each comparison.criteria as criterion}<td>
 <strong>{stateLabels[criterion.state]}</strong>{#if criterion.criterion==='surface'&&criterion.delta!==null}<span class="chiffre">Écart : {criterion.delta} m²</span>{/if}</td>{/each}<td>{comparison.blockers.length?comparison.blockers.map((blocker)=>blockerLabels[blocker]).join(' '):'Aucune réserve supplémentaire'}</td>
-<td>
-<button type="button" disabled={loading} onclick={(event)=>consult(comparison.document_ref,event.currentTarget)}>Consulter</button>
-</td>
 </tr>{/each}</tbody>
 </table>
 </div>
 			{#if result.inventory.has_more&&result.inventory.next_cursor}<button type="button" disabled={loading} onclick={()=>submit(result?.inventory.next_cursor??null)}>Page suivante</button>{/if}
 		{/if}
-		<DpeDocument {document} state={documentState} onRetry={()=>selectedRef?consult(selectedRef):undefined} onClose={closeDocument} returnFocusTo={consultationTrigger} />
 </section>
 {/if}
 
@@ -335,9 +294,6 @@ table {
 }
 .comparison-table {
 	min-width: 680px;
-}
-.comparison-table button {
-	white-space: nowrap;
 }
 caption {
 	text-align:left;

@@ -2,6 +2,9 @@
 	import { etatDuJeu, type DatasetPublic } from '#lib/api/datasets.ts';
 	import { libelleEtat } from '#lib/data/etats-libelles.ts';
 
+	/** Cadence of a source without an announced calendar (`non_publiee_ou_irreguliere`, R-13). */
+	export const CADENCE_NON_PUBLIEE = 'Irrégulière ou non annoncée par le producteur';
+
 	const LIBELLES_HEBERGES: Record<string, string> = {
 		disponible: 'Importé',
 		proxy_amont: 'Lu en direct',
@@ -37,6 +40,7 @@
 	// presented as available. The one rendering of these metadata: the row of the catalogue
 	// (DatasetCard) mounts it when its dataset is chosen. Its inventory is frozen at the starting SHA
 	// of the plan (`catalogue-inventaire-reference.json`).
+	import { libellePeriodeSource } from '#lib/data/commune-indicators.ts';
 	import { DEPARTEMENTS } from '#lib/data/departements.ts';
 	import { LIBELLES_MOTIFS, PHRASES_ETATS } from '#lib/data/etats-libelles.ts';
 
@@ -94,7 +98,8 @@
 	const periode = $derived.by(() => {
 		const p = provenance?.periode;
 		if (p?.statut === 'connue') {
-			if (p.label) return p.label;
+			// The served label read as a reader reads it: no column name, no producer code (R-13).
+			if (p.label) return libellePeriodeSource(p.label);
 			if (p.debut && p.fin) return `${p.debut} à ${p.fin}`;
 		}
 		if (p?.statut === 'glissante') {
@@ -106,6 +111,8 @@
 	const cadence = $derived.by(() => {
 		const c = provenance?.cadence;
 		if (c?.statut === 'official' && c.label) return `${c.label}, selon le producteur`;
+		// The catalogue does say something (review R-13): no published calendar, or an irregular one.
+		if (c?.statut === 'non_publiee_ou_irreguliere') return CADENCE_NON_PUBLIEE;
 		return 'Non renseignée dans le catalogue';
 	});
 

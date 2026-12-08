@@ -1,7 +1,6 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
-const getDpeDocumentMock = vi.hoisted(() => vi.fn());
 const getDpeInventoryMock = vi.hoisted(() => vi.fn());
 const searchAdressesMock = vi.hoisted(() => vi.fn());
 const resolveMock = vi.hoisted(() => vi.fn());
@@ -10,7 +9,6 @@ vi.mock('#lib/api/dpe-inventory.ts', async () => {
 	const actual = await vi.importActual<typeof import('#lib/api/dpe-inventory.ts')>('#lib/api/dpe-inventory.ts');
 	return {
 		...actual,
-		getDpeDocument: (...args: unknown[]) => getDpeDocumentMock(...args),
 		getDpeInventory: (...args: unknown[]) => getDpeInventoryMock(...args)
 	};
 });
@@ -97,19 +95,14 @@ describe('DpeMatchingPreview', () => {
 		expect(queryByText('dpe-factual-comparison-v1')).toBeNull();
 		expect(getByRole('button', { name: 'Comparer les documents' })).not.toBeDisabled();
 	});
-	it('ignores an old document response after another document is requested', async () => {
-		let releaseOld!: (value: unknown) => void;
-		getDpeDocumentMock
-			.mockReturnValueOnce(new Promise((resolve) => (releaseOld = resolve)))
-			.mockReturnValueOnce(new Promise(() => {}));
-		const { getAllByRole, getByRole, getByText } = render(DpeMatchingPreview, { props: { initialContextRef: 'ctx', compare: vi.fn().mockResolvedValue(result), isAdmin: true, isProduction: false } });
+	// Sunset of `/v1/bien/dpe/document` (06/04/2027): no row reads a document through an opaque
+	// reference any more; documents are read on the public address page, by their ADEME number.
+	it('offers no per-row document read on either table', async () => {
+		const { getByRole, queryAllByRole } = render(DpeMatchingPreview, { props: { initialContextRef: 'ctx', compare: vi.fn().mockResolvedValue(result), isAdmin: true, isProduction: false } });
 		await fireEvent.click(getByRole('button', { name: 'Comparer les documents' }));
-		await waitFor(() => expect(getAllByRole('button', { name: 'Consulter' })).toHaveLength(2));
-		await fireEvent.click(getAllByRole('button', { name: 'Consulter' })[0]);
-		await fireEvent.click(getAllByRole('button', { name: 'Consulter' })[1]);
-		releaseOld({ document_ref: 'doc-a' });
-		await Promise.resolve();
-		expect(getByText('Chargement du document…')).toBeVisible();
+		await waitFor(() => expect(getByRole('table', { name: 'Comparaison de tous les documents de la page' })).toBeVisible());
+		expect(queryAllByRole('button', { name: 'Consulter' })).toHaveLength(0);
+		expect(queryAllByRole('columnheader', { name: 'Action' })).toHaveLength(0);
 	});
 	// 04-12: the address is chosen in this instance's search field (`CommuneSearch`, addresses only,
 	// `/v1/adresses/recherche`), never by the former BAN client; the label sent to the resolver keeps
@@ -134,6 +127,7 @@ describe('DpeMatchingPreview', () => {
 		expect(searchAdressesMock.mock.calls[0][1]).toMatchObject({ departement: '44' });
 		await fireEvent.click(within(getByRole('listbox')).getAllByRole('option')[0]);
 		await waitFor(() => expect(getByText('Adresse sélectionnée : 7bis rue Synthétique, 44000 Nantes')).toBeVisible());
+		expect(getByRole('link', { name: 'Consulter les documents DPE de l’adresse' })).toHaveAttribute('href', '/adresse/44109_1234_00007');
 		expect(resolveMock).toHaveBeenCalledWith('7bis rue Synthétique, 44000 Nantes');
 		await waitFor(() => expect(getDpeInventoryMock).toHaveBeenCalledWith('ctx-embedded', null, 20));
 		await waitFor(() => expect(getByRole('button', { name: 'Comparer les documents' })).toBeEnabled());

@@ -21,7 +21,15 @@ from app.ban.queries import _detect_city
 
 pytestmark = pytest.mark.unit
 
-COMMUNES = {"la bachellerie": "24021", "la roche-sur-yon": "85191"}
+COMMUNES = {
+    "la bachellerie": "24021",
+    "la roche-sur-yon": "85191",
+    "la roche blanche": "63302",
+    "saint herblain": "44162",
+    "saint nazaire": "44184",
+    "paris 1er arrondissement": "75101",
+    "paris 2e arrondissement": "75102",
+}
 
 
 class _Lookup:
@@ -39,16 +47,21 @@ class _Lookup:
 
     async def execute(self, statement, params=None):
         result = MagicMock()
-        result.all.return_value = []
         candidat = (params or {}).get("candidate")
-        ligne = None
+        lignes = []
         if candidat is not None:
             self.candidats.append(candidat)
-            for nom, code in COMMUNES.items():
-                if nom == candidat or nom.startswith(candidat + " "):
-                    ligne = SimpleNamespace(nom_commune=nom, code_commune=code)
-                    break
-        result.first.return_value = ligne
+            lignes = sorted(
+                (
+                    SimpleNamespace(
+                        nom_commune=nom, code_commune=code, exacte=nom == candidat
+                    )
+                    for nom, code in COMMUNES.items()
+                    if nom == candidat or nom.startswith(candidat + " ")
+                ),
+                key=lambda ligne: (not ligne.exacte, ligne.code_commune),
+            )
+        result.all.return_value = lignes
         return result
 
 
@@ -68,3 +81,23 @@ async def test_a_commune_starting_with_an_article_is_still_detected():
 
     assert trouvee is not None
     assert trouvee[2] == ["85191"]
+
+
+async def test_a_prefix_shared_by_several_communes_names_none():
+    """« 12 rue de la roche » is not La Roche-Blanche nor La Roche-sur-Yon:
+    a prefix of several communes is a street being typed, never a draw."""
+    assert await _detect_city(_Lookup(), "12 rue saint") is None
+
+
+async def test_a_prefix_of_a_single_commune_is_still_detected():
+    trouvee = await _detect_city(_Lookup(), "12 rue verte la bachellerie")
+
+    assert trouvee is not None
+    assert trouvee[2] == ["24021"]
+
+
+async def test_the_arrondissements_of_one_commune_are_one_commune():
+    trouvee = await _detect_city(_Lookup(), "1 rue de la paix 75002 paris")
+
+    assert trouvee is not None
+    assert {"75101", "75102"} <= set(trouvee[2])

@@ -520,10 +520,14 @@ const LIBELLES_STATUT: Readonly<Record<string, { texte: string; phrase?: string 
 /**
  * The served status in one line (UI-SPEC point 6 and owner's wording of 2026-10-05): « Expiré le
  * {date} » (« Expiré » when no date is served), « Remplacé par le DPE n° {numéro} selon l'ADEME »,
- * « Remplacé selon l'ADEME » when no successor number is served (row 24, as on the card), then the
+ * « Remplacé selon l'ADEME » when no successor number is served (row 24, as on the card), followed by
+ * {@link REMPLACANT_INDISPONIBLE} when its read failed, then the
  * closed table above. A code served later is the neutral label, marked provisional. No date is
  * computed.
  */
+/** Said after « Remplacé selon l'ADEME » when the successor could not be read. */
+export const REMPLACANT_INDISPONIBLE = '(document remplaçant momentanément indisponible)';
+
 export function ligneStatut(document: DocumentDpePublic): LigneStatut {
 	const statut = document.statut;
 	if (statut.code === 'expire') {
@@ -539,6 +543,10 @@ export function ligneStatut(document: DocumentDpePublic): LigneStatut {
 			],
 			provisoire: false
 		};
+	}
+	if (statut.code === 'remplace' && statut.remplace_par_indisponible) {
+		// The successor read failed (review R-11): an outage, never said as an absence.
+		return { parties: [{ texte: `${LIBELLES_DOCUMENT_DPE.remplace.libelle} ${REMPLACANT_INDISPONIBLE}` }], provisoire: false };
 	}
 	if (statut.code === 'remplace') {
 		return { parties: [{ texte: LIBELLES_DOCUMENT_DPE.remplace.libelle }], provisoire: false };

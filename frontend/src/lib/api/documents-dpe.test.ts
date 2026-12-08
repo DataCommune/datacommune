@@ -140,6 +140,13 @@ describe('projeterDocument — seuls les membres rendus franchissent le modèle 
 		expect(projete.statut).toEqual({ code: 'remplace', validite: 'expired', date: null, remplace_par: null, remplace: null });
 	});
 
+	it('la panne de lecture du remplaçant n’est gardée que si l’API dit true (revue R-11)', () => {
+		const statut = (valeur: unknown) =>
+			projeterDocument({ ...DOCUMENT, statut: { code: 'remplace', remplace_par: null, remplace_par_indisponible: valeur } }).statut;
+		expect(statut(true).remplace_par_indisponible).toBe(true);
+		for (const valeur of [null, false, 'true', 1]) expect(statut(valeur)).not.toHaveProperty('remplace_par_indisponible');
+	});
+
 	it('adresse déclarée masquée : aucun texte ne franchit le modèle, même servi', () => {
 		const projete = projeterDocument({
 			...DOCUMENT,

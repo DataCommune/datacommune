@@ -21,6 +21,29 @@ export interface CommuneIndicatorRows {
 
 export const DPE_DATES_NOT_REPORTED = 'Dates des diagnostics non renseignées';
 
+/**
+ * The proven LOVAC pair of a vacancy period label, without its column names (« Logements vacants :
+ * 2026 ; parc privé : 2025 »); null when the label holds no proven pair.
+ */
+function paireLovacProuvee(label: string): string | null {
+	const proof = label.match(/(?:^|; )(Logements vacants : \d{4} via pp_vacant_\d{2} ; parc privé : \d{4} via (?:ff_)?pp_total_\d{2})$/)?.[1];
+	return proof ? proof.replace(/ via (?:pp_vacant|(?:ff_)?pp_total)_\d{2}/g, '') : null;
+}
+
+/** A producer quarter `2026_T2` said « T2 2026 »; any other label as served. */
+function trimestreLisible(label: string): string {
+	const quarter = label.match(/^(\d{4})_T([1-4])$/);
+	return quarter ? `T${quarter[2]} ${quarter[1]}` : label;
+}
+
+/**
+ * A served source period label as a reader reads it (review R-13): the vacancy pair without its
+ * column names, a producer quarter in words, any other label as served.
+ */
+export function libellePeriodeSource(label: string): string {
+	return paireLovacProuvee(label) ?? trimestreLisible(label);
+}
+
 /** A historical row's served period or explicit unknown, never its import timestamp. */
 export function flatCommunePeriod(
 	commune: CommuneSynthese,
@@ -38,16 +61,13 @@ export function flatCommunePeriod(
 		const vacantYear = commune.annee_vacance == null ? 'année non renseignée' : String(commune.annee_vacance);
 		if (fieldId === 'vacance.nb_vacants_plus_2ans') return `Vacants : ${vacantYear}`;
 		// Only a proven pair qualifies both vintages. Formatting removes column jargon, not facts.
-		const proof = label?.match(/(?:^|; )(Logements vacants : \d{4} via pp_vacant_\d{2} ; parc privé : \d{4} via (?:ff_)?pp_total_\d{2})$/)?.[1];
-		if (proof) return proof.replace(/ via (?:pp_vacant|(?:ff_)?pp_total)_\d{2}/g, '');
+		const proof = label ? paireLovacProuvee(label) : null;
+		if (proof) return proof;
 		return `Vacants : ${vacantYear} · année du parc privé non renseignée`;
 	}
 	if (fieldId === 'loyers.annee' && commune.annee_loyers != null) return `Millésime ${commune.annee_loyers}`;
 	if (vintage) return `Millésime ${vintage}`;
-	if (label) {
-		const quarter = label.match(/^(\d{4})_T([1-4])$/);
-		return `Période source : ${quarter ? `T${quarter[2]} ${quarter[1]}` : label}`;
-	}
+	if (label) return `Période source : ${trimestreLisible(label)}`;
 	if (period?.statut === 'connue' && period.debut && period.fin) return `Bornes source : ${period.debut} → ${period.fin}`;
 	if (dataset === 'scolaire') return 'Période de la sectorisation non renseignée';
 	return 'Période source non renseignée';

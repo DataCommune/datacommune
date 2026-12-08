@@ -976,3 +976,69 @@ def test_a_replaced_document_has_one_wording_on_card_selection_and_page(
     assert [b for b in badges if b.startswith("remplace")] == [carte]
     assert (choisi.etat, choisi.motif) == ("unique", selection)
     assert code == page
+
+
+# --- successor read failure (review R-11, 2026-11-10) ---------------------------
+
+
+class _SessionEnPanne:
+    """Fake session whose every statement fails inside its savepoint."""
+
+    def begin_nested(self):
+        class _Savepoint:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+        return _Savepoint()
+
+    async def execute(self, statement, params=None):
+        raise OperationalError(str(statement), params, Exception("timeout 2485E"))
+
+
+async def test_a_failed_successor_read_is_an_outage_never_an_absence():
+    with pytest.raises(document_public.RemplacantIndisponibleError) as raised:
+        await document_public.lire_remplacant(
+            _SessionEnPanne(), "2485E0000009R", ["44"]
+        )
+
+    # Detached from the database error, whose message can quote the number.
+    assert raised.value.__cause__ is None
+    assert raised.value.__context__ is None
+    assert "2485E" not in str(raised.value)
+
+
+def test_an_unread_successor_is_said_unavailable_beside_the_replacement():
+    record = queries._record_from_mapping(_row(lifecycle_facts=_facts("replaced")))
+
+    statut = document_public.statut_validite(record, AS_OF, None, True)
+
+    assert (statut.code, statut.remplace_par) == ("remplace", None)
+    assert statut.remplace_par_indisponible is True
+
+
+def test_a_read_successor_or_a_real_absence_carries_no_outage():
+    record = queries._record_from_mapping(_row(lifecycle_facts=_facts("replaced")))
+
+    for remplacant in ("2485E0000009R", None):
+        statut = document_public.statut_validite(record, AS_OF, remplacant)
+        assert statut.remplace_par == remplacant
+        assert statut.remplace_par_indisponible is None
+
+
+async def test_the_document_is_served_when_its_successor_read_fails(monkeypatch):
+    monkeypatch.setattr(
+        document_public,
+        "lire_remplacant",
+        AsyncMock(side_effect=document_public.RemplacantIndisponibleError()),
+    )
+    monkeypatch.setattr(document_public, "remplacement_a_verifier", lambda *_: True)
+
+    document = await _lire(_row(lifecycle_facts=_facts("replaced")))
+
+    assert document.statut.code == "remplace"
+    assert document.statut.remplace_par is None
+    assert document.statut.remplace_par_indisponible is True
+    assert document.reperes.etiquette_energie.classe.valeur == "D"
