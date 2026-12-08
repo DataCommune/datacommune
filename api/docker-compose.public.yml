@@ -28,7 +28,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-datacommune}
       POSTGRES_USER: ${POSTGRES_USER:-datacommune}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing from /opt/datacommune/.env}
-    # No `ports`: PostgreSQL is reachable on the compose network only.
+    # Published on one address only (default: the CT loopback, i.e. nowhere). The CT sets
+    # DB_LAN_BIND to its LAN address in its .env for one read-only reader (the maintainer's
+    # MCP host); pg_hba.conf in the data volume rejects every other LAN source and role.
+    ports:
+      - "${DB_LAN_BIND:-127.0.0.1}:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

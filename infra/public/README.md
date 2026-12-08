@@ -5,8 +5,10 @@
 ```
 visiteur -> Cloudflare (TLS) -> cloudflared -> caddy:80 -> frontend:3000 (datacommune.fr)
                                                         -> api:8000     (api.datacommune.fr)
-                                         db (PostGIS 17) : réseau compose seulement
+                                         db (PostGIS 17) : réseau compose, plus un lecteur du LAN
 ```
+
+**Lecteur en lecture seule du LAN.** Le port 5432 du db est publié sur `${DB_LAN_BIND}` (défaut `127.0.0.1` : nulle part hors du CT). Le CT met son adresse LAN dans `DB_LAN_BIND` de son `.env` pour un seul lecteur, le serveur MCP du mainteneur (rôle `mcp_readonly`, `SELECT` seulement). `pg_hba.conf` du volume de données n'accepte que ce rôle depuis cette seule adresse et refuse toute autre source hors des réseaux Docker. Ce rôle et ces lignes vivent dans la base : une restauration ou un reclonage (`public-db-restore.sh`) les remplace, il faut alors les reposer (procédure dans le dépôt d'infrastructure du mainteneur, runbook `mcp-hub`).
 
 Les scripts tournent sur le poste, joignent l'hyperviseur par ssh et le CT par `pct exec` (conventions des scripts privés de l'hyperviseur). Chacun accepte `--dry-run` (imprime ce qu'il ferait, n'exécute rien à distance) et ne manipule aucun secret : ceux-ci vivent dans `/opt/datacommune/.env` du CT (mode 600, root). Identifiants non secrets de la machine : `public.local.env`, ignoré par git (D-140), à remplir depuis `public.env.example` ; `PUBLIC_SETTINGS_FILE` en nomme un autre, et chaque valeur reste surchargeable par l'environnement. Un script refuse de démarrer (2) tant qu'une valeur manque.
 
