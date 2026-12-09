@@ -33,6 +33,13 @@ name: Security Audit
 #   - a missing tool output or malformed JSON is a FAIL (never "zero finding");
 #   - a single validation step renders the dependency verdict.
 
+# Mirror guard (plan 05.1-02, D-151): this file is copied into the private mirror
+# repository `app-datacommune-auto`, where an AI works and infra/auto/auto-sync.sh pushes
+# master. There, only a pull request runs a job: every job below carries the condition
+# `github.repository != '<mirror>' || github.event_name == 'pull_request'`, so a sync, a
+# schedule or a manual dispatch pays no minutes. Elsewhere it is always true, and
+# api/backend/tests/test_workflow_mirror_guard.py evaluates it on every trigger.
+
 on:
   # Manual trigger, added at plan 01-07. Every other workflow here runs on every
   # push that touches code; this one is paths-filtered (by design -- re-auditing
@@ -82,6 +89,7 @@ permissions:
 
 jobs:
   dependency-audit:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     name: Dependency audit (pip-audit + npm audit)
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20

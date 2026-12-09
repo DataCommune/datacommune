@@ -863,11 +863,10 @@ _REPONSES_NATIONALES: dict[int | str, dict[str, Any]] = {
 }
 
 
-# The four routes of the national map answer but stay out of the public schema
-# and /docs until the /carte page is published (Ianis, 2026-11-29: « Les
-# retirer de la doc »). Lift it here, then regenerate contracts/openapi.v1.json;
-# tests/test_carte_nationale.py holds the decision.
-NATIONALE_DANS_LE_SCHEMA = False
+# The four routes of the national map are published in the public schema and
+# /docs alongside the /carte page (lifted from Ianis's 2026-11-29 deferral;
+# tests/test_carte_nationale.py holds the decision).
+NATIONALE_DANS_LE_SCHEMA = True
 
 
 @carte_router.get(

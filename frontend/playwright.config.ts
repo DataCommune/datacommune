@@ -6,8 +6,8 @@ validateDistinctOrigins(E2E_APP_ORIGIN, E2E_SOURCE_ORIGIN);
 const appPort = new URL(E2E_APP_ORIGIN).port;
 const sourcePort = new URL(E2E_SOURCE_ORIGIN).port;
 
-/** Specs that also run on firefox and webkit (D-01, widened by plan 04.10-10). */
-const MOTEURS_CROISES = /(matrix-qualite|carte-parcelles(-[a-z]+)?)\.spec\.ts/;
+/** Specs that also run on firefox and webkit (D-01, widened by plan 04.10-10 and 04.11-08). */
+const MOTEURS_CROISES = /(matrix-qualite|carte-parcelles(-[a-z]+)?|carte-nationale(-[a-z]+)?)\.spec\.ts/;
 
 export default defineConfig({
 	testDir: './tests/e2e',

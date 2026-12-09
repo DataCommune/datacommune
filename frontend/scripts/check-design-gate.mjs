@@ -134,7 +134,26 @@ export const JETONS_CONTRAT = [
 	'bande',
 	'pied',
 	'pied-encre',
-	'pied-lien'
+	'pied-lien',
+	// 04.11: national map ramps and pattern tokens.
+	'carte-prix-1',
+	'carte-prix-2',
+	'carte-prix-3',
+	'carte-prix-4',
+	'carte-prix-5',
+	'carte-prix-6',
+	'carte-prix-7',
+	'carte-dpe-1',
+	'carte-dpe-2',
+	'carte-dpe-3',
+	'carte-dpe-4',
+	'carte-dpe-5',
+	'carte-dpe-6',
+	'carte-dpe-7',
+	'carte-hachure-fond',
+	'carte-hachure-trait',
+	'carte-hors-fond',
+	'carte-hors-trait'
 ];
 
 // Former names kept in app.css for the screens outside the public scope. Forbidden in it.

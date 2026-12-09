@@ -23,6 +23,9 @@ export interface CommuneListRow {
 	type_zone?: 'commune' | 'arrondissement';
 	/** INSEE code of the commune of an arrondissement (75112 -> 75056); null for a commune. */
 	commune_parent?: string | null;
+	/** Optional WGS 84 internal point coordinates returned by /v1/communes/search. */
+	lat?: number | null;
+	lon?: number | null;
 }
 
 /**
@@ -44,6 +47,9 @@ export interface CommuneSearchResult {
 	type_zone?: 'commune' | 'arrondissement';
 	/** INSEE code of the commune of an arrondissement (75112 -> 75056); null for a commune. */
 	commune_parent?: string | null;
+	/** Optional WGS 84 internal point coordinates returned by /v1/communes/search. */
+	lat?: number | null;
+	lon?: number | null;
 }
 
 /**
@@ -300,6 +306,9 @@ export interface CommuneAnnuaireRow {
 	type_zone?: 'commune' | 'arrondissement';
 	/** INSEE code of the commune of an arrondissement (75112 -> 75056); null for a commune. */
 	commune_parent?: string | null;
+	/** Optional WGS 84 internal point coordinates returned by /v1/communes/search. */
+	lat?: number | null;
+	lon?: number | null;
 }
 
 /** State of the price read of a directory page, said once for the whole page. */

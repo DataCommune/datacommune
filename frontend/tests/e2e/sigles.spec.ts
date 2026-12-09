@@ -14,6 +14,7 @@ import { DEPARTEMENT_44, DEPARTEMENTS_LISTE } from '../../src/lib/data/__fixture
 import { configureSsrSource, type SourceExpectation } from './fixtures/bien-ssr-source';
 import { COMMUNE_FLAT_85047_WITH_DVF_WINDOW, COMMUNE_INDICATORS_SYNTHETIC } from './fixtures/commune-indicators';
 import { DOCUMENT_REEL, REEL } from './fixtures/dpe-documents';
+import { installerRoutesCarteNationale } from './fixtures/carte-nationale';
 import { attendreAucuneCarteNonReconnue, repondreCarteStatique } from './fixtures/carte-parcelles';
 import { expectNoUnexpectedOffLocalRequest, installLocalNetworkGuard } from './fixtures/local-network';
 import { mockAuthAnonyme } from './fixtures/mocks-matrice';
@@ -414,5 +415,32 @@ test.describe('comparateur', () => {
 		await premiereOccurrenceDeveloppee(page, 'DPE', DPE_PLEIN);
 		expect(await page.locator('main table').first().innerText()).not.toContain(`(${DPE_PLEIN})`);
 		await expect(page).not.toHaveTitle(/\(diagnostic/);
+	});
+});
+
+test.describe('carte nationale', () => {
+	test('/carte : DPE, DVF, DGFiP, ANIL, IGN et ADEME développés une fois à leur première occurrence', async ({ page }) => {
+		await installerRoutesCarteNationale(page);
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto('/carte');
+		await expect(page.locator('aside.legende')).toBeVisible();
+
+		await premiereOccurrenceDeveloppee(page, 'DPE', DPE_PLEIN, 2);
+		await premiereOccurrenceDeveloppee(page, 'DVF', 'Demandes de valeurs foncières', 1);
+		await premiereOccurrenceDeveloppee(page, 'DGFiP', 'Direction générale des finances publiques', 1);
+
+		const plisFuturs = page.locator('details.couches-futures > summary');
+		await plisFuturs.click();
+		await premiereOccurrenceDeveloppee(page, 'ANIL', 'Agence nationale pour l’information sur le logement', 1);
+		await plisFuturs.click();
+
+		await page.getByRole('button', { name: /Détail.*sources et limites de la carte/ }).click();
+		const volet = page.getByRole('dialog', { name: 'Sources et limites de la carte' });
+		await expect(volet).toContainText('Plan IGN (Institut national de l’information géographique et forestière)');
+		await volet.getByRole('button', { name: 'Fermer' }).click();
+
+		await page.getByLabel('Part de DPE classés F ou G').check();
+		await expect(page.locator('aside.legende')).toContainText('ADEME');
+		await premiereOccurrenceDeveloppee(page, 'ADEME', 'Agence de la transition écologique', 1);
 	});
 });

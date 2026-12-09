@@ -21,6 +21,13 @@ name: CI API
 # which Playwright 1.58 does not support. Changing image is one `runs-on:`
 # line per job; a literal self-hosted label stays refused (REPO-04 guard).
 
+# Mirror guard (plan 05.1-02, D-151): this file is copied into the private mirror
+# repository `app-datacommune-auto`, where an AI works and infra/auto/auto-sync.sh pushes
+# master. There, only a pull request runs a job: every job below carries the condition
+# `github.repository != '<mirror>' || github.event_name == 'pull_request'`, so a sync, a
+# schedule or a manual dispatch pays no minutes. Elsewhere it is always true, and
+# api/backend/tests/test_workflow_mirror_guard.py evaluates it on every trigger.
+
 on:
   push:
     branches: [master]
@@ -67,6 +74,7 @@ concurrency:
 
 jobs:
   lint:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     defaults:
@@ -90,6 +98,7 @@ jobs:
       - run: uv run python scripts/mypy_ratchet.py
 
   test:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     defaults:

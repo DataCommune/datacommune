@@ -2,8 +2,10 @@
 
 One table, source by source: the edition served (last successful import, its
 source files and period label), what the producer publishes now (edition
-label, date, size), a verdict and the proof (URL and field read). Imports are
-manual (D-05, D-12): nothing else tells that a producer moved.
+label, date, size), a verdict and the proof (URL and field read). Imports run
+on their own on the work base CT 102 (D-146, infra/pve02/dc-import-auto.sh,
+which reads this watch every night) and stay manual towards production: this
+watch is what tells that a producer moved.
 
 Only light reads: HTTP HEAD, catalogue APIs (data.gouv.fr, ADEME data-fair,
 Géoplateforme Atom feed, Insee Melodi catalogue), never a source file. The

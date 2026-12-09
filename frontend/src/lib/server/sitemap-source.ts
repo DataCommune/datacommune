@@ -44,6 +44,7 @@ import {
 export const PAGES_STATIQUES: readonly string[] = [
 	'/',
 	'/communes',
+	'/carte',
 	'/datasets',
 	'/couverture',
 	'/departements',

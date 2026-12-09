@@ -130,7 +130,7 @@ carte_parcelles="$(requete "/carte/$cle/parcelles.png")"
 verifie "la couche parcelles est relayée de même" grep -q "^uri=/v1/carte/$cle/parcelles.png$" <<<"$carte_parcelles"
 
 # 3. The rest of the site never reaches the API: the frontend upstream answers it.
-for chemin in "/adresse/$cle" "/carte" "/cartes/$cle/plan.png" "/"; do
+for chemin in "/adresse/$cle" "/carte" "/carte?couche=prix" "/cartes/$cle/plan.png" "/"; do
 	autre="$(requete "$chemin")"
 	verifie "$chemin va au frontend" grep -q '^upstream=frontend$' <<<"$autre"
 	verifie "$chemin ne va pas à l'API" bash -c '! grep -q "^upstream=api$" <<<"$1"' _ "$autre"

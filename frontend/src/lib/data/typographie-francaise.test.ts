@@ -118,7 +118,16 @@ const FICHIERS = [
 	'src/lib/components/adresse/carte/ParcelList.svelte',
 	// 04.11-05: the map components common to the address fiche and the national map.
 	'src/lib/components/carte/ZoomControls.svelte',
-	'src/lib/components/carte/CarteCadre.svelte'
+	'src/lib/components/carte/CarteCadre.svelte',
+	// 04.11: national map texts and components.
+	'src/lib/data/carte-nationale.ts',
+	'src/lib/components/carte/MapFilters.svelte',
+	'src/lib/components/carte/MapLegend.svelte',
+	'src/lib/components/carte/NationalMap.svelte',
+	'src/lib/components/carte/PlacePanel.svelte',
+	'src/lib/components/carte/PlaceTable.svelte',
+	'src/lib/components/carte/ShareLink.svelte',
+	'src/routes/(marketing)/carte/+page.svelte'
 ] as const;
 
 /** One visible piece of text and the line it starts on. */

@@ -103,11 +103,11 @@ _LATEST_DEMOGRAPHIE = """
 # constant.
 _COMMUNES_ONLY = "geo_communes gc"
 _COMMUNES_AND_ARRONDISSEMENTS = """(
-            SELECT code, nom, departement_code, population,
+            SELECT code, nom, departement_code, population, geometry,
                    'commune'::text AS type_zone, NULL::text AS commune_parent
             FROM geo_communes
             UNION ALL
-            SELECT code, nom, departement_code, population,
+            SELECT code, nom, departement_code, population, geometry,
                    'arrondissement'::text, commune_code::text
             FROM geo_arrondissements
             WHERE departement_code = ANY(CAST(:arrondissement_departements AS text[]))
@@ -236,6 +236,12 @@ async def search_communes(
         SELECT m.code_insee, m.nom, m.departement, m.population,
                m.population_annee, m.population_source,
                m.type_zone, m.commune_parent,
+               CASE WHEN m.geometry IS NOT NULL THEN
+                   round(ST_Y(ST_PointOnSurface(m.geometry))::numeric, 4)::float8
+               END AS lat,
+               CASE WHEN m.geometry IS NOT NULL THEN
+                   round(ST_X(ST_PointOnSurface(m.geometry))::numeric, 4)::float8
+               END AS lon,
                {code_postal} AS code_postal
         FROM (
             SELECT
@@ -246,7 +252,8 @@ async def search_communes(
                 {annee} AS population_annee,
                 {source} AS population_source,
                 {zone_columns},
-                {_NORMALIZED_NOM} AS nom_normalise
+                {_NORMALIZED_NOM} AS nom_normalise,
+                gc.geometry AS geometry
             FROM {referentiel}{latest}
             WHERE {" AND ".join(where)}
             ORDER BY 4 DESC NULLS LAST, 9, 1

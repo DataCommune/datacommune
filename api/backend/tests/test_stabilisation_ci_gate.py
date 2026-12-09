@@ -12,6 +12,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github/workflows/ci-data-contracts.yml"
+MIRROR_GUARD = (
+    "github.repository != 'AnythingLegalConsidered/app-datacommune-auto'"
+    " || github.event_name == 'pull_request'"
+)
 SOURCES = (
     "api/backend/app/ban/queries.py",
     "api/backend/app/demographie/backfill.py",
@@ -274,7 +278,9 @@ def test_wrapper_enforces_required_test_gate():
 def test_final_job_rejects_skipped_or_failed_dependencies():
     workflow = yaml.load(WORKFLOW.read_text(), Loader=yaml.BaseLoader)
     gate = workflow["jobs"]["required-contracts"]
-    assert gate["if"] == "${{ always() }}"
+    # always(), so a skipped or failed dependency still reaches the check below; the
+    # only other term is the mirror guard (plan 05.1-02): no job on a mirror sync.
+    assert gate["if"] == "${{ always() && (" + MIRROR_GUARD + ") }}"
     assert set(gate["needs"]) == set(workflow["jobs"]) - {"required-contracts"}
     command = gate["steps"][0]["run"]
     for name in gate["needs"]:

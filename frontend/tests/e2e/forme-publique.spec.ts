@@ -20,6 +20,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { attendreAucuneCarteNonReconnue, repondreCarteStatique } from './fixtures/carte-parcelles';
 import { expectNoUnexpectedOffLocalRequest, installLocalNetworkGuard } from './fixtures/local-network';
 import { configureSsrSource } from './fixtures/bien-ssr-source';
+import { installerRoutesCarteNationale } from './fixtures/carte-nationale';
 import { PAGES_PUBLIQUES, type PagePublique } from './fixtures/pages-publiques';
 
 const LARGEURS = [1440, 1024, 768, 375, 320] as const;
@@ -31,6 +32,7 @@ async function ouvrir(page: Page, cible: PagePublique, largeur: number) {
 	// The map of the fiche comes from our own proxy under `/carte/`: a 1 × 1 grey PNG is enough for the frame
 	// of its two pictures; any other map path fails the scenario.
 	if (cible.carte) await repondreCarteStatique(page, { cote: 1 });
+	if (cible.carteNationale) await installerRoutesCarteNationale(page);
 	await page.setViewportSize({ width: largeur, height: HAUTEUR });
 	const hydratee = page.waitForResponse((reponse) => new URL(reponse.url()).pathname === '/auth/me');
 	await page.goto(cible.chemin);

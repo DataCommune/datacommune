@@ -1901,6 +1901,28 @@
         "title": "CodeHorsCouverture",
         "type": "object"
       },
+      "CollectionContours": {
+        "description": "The places whose contour touches the tile, ordered by level then code.",
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/EntiteContour"
+            },
+            "title": "Features",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "type": {
+            "const": "FeatureCollection",
+            "default": "FeatureCollection",
+            "title": "Type",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "title": "CollectionContours",
+        "type": "object"
+      },
       "CollectionParcelles": {
         "description": "GeoJSON collection, ordered by ``id_parcelle``, without any cap.",
         "properties": {
@@ -3020,6 +3042,92 @@
           "fond"
         ],
         "title": "ContexteCarte",
+        "type": "object"
+      },
+      "ContoursMetropole": {
+        "description": "The paths of metropolitan France for the shareable image (D-19).\n\nOne compact row per place (``colonnes`` names its cells): its code, its\nlevel and its SVG path in ``projection`` (Lambert-93), simplified to\n``tolerance_m`` metres and rounded to 100 m. SVG paths count their\nordinates downwards: a point of northing ``n`` is drawn at ``-n``.\nCommunes and arrondissements, and the departements for their boundaries.",
+        "properties": {
+          "colonnes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colonnes",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "emprise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmpriseImage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "lignes": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Lignes",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "projection": {
+            "title": "Projection",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "tolerance_m": {
+            "title": "Tolerance M",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "version",
+          "projection",
+          "tolerance_m",
+          "colonnes",
+          "lignes"
+        ],
+        "title": "ContoursMetropole",
+        "type": "object"
+      },
+      "ContoursSansValeur": {
+        "description": "Contours of the referential of the map without any row in the files,\nper level: drawn as not filled in, counted here.",
+        "properties": {
+          "arrondissement": {
+            "title": "Arrondissement",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "commune": {
+            "title": "Commune",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "departement": {
+            "title": "Departement",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "departement",
+          "commune",
+          "arrondissement"
+        ],
+        "title": "ContoursSansValeur",
         "type": "object"
       },
       "CorrespondanceNumeroRecherche": {
@@ -6957,6 +7065,71 @@
         "title": "EmpriseCarte",
         "type": "object"
       },
+      "EmpriseImage": {
+        "description": "Bounds of the paths of the image, in metres of its projection.",
+        "properties": {
+          "est": {
+            "title": "Est",
+            "type": "number",
+            "x-source": "datacommune"
+          },
+          "nord": {
+            "title": "Nord",
+            "type": "number",
+            "x-source": "datacommune"
+          },
+          "ouest": {
+            "title": "Ouest",
+            "type": "number",
+            "x-source": "datacommune"
+          },
+          "sud": {
+            "title": "Sud",
+            "type": "number",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "ouest",
+          "sud",
+          "est",
+          "nord"
+        ],
+        "title": "EmpriseImage",
+        "type": "object"
+      },
+      "EntiteContour": {
+        "description": "One place of a tile, whole, never cut to the tile; ``id`` is its code.",
+        "properties": {
+          "geometry": {
+            "$ref": "#/components/schemas/GeometrieContour",
+            "x-source": "datacommune"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/ProprietesContour",
+            "x-source": "datacommune"
+          },
+          "type": {
+            "const": "Feature",
+            "default": "Feature",
+            "title": "Type",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "EntiteContour",
+        "type": "object"
+      },
       "EntiteParcelle": {
         "description": "GeoJSON feature of one parcel; ``id`` is its ``id_parcelle``.",
         "properties": {
@@ -7427,6 +7600,149 @@
           "email"
         ],
         "title": "ForgotPasswordRequest",
+        "type": "object"
+      },
+      "GenerationCarte": {
+        "description": "Pointer of the national map: what the files of values are keyed on.\n\n``generation`` keys the three files of values: a UUID derived from every\ninput of their content (the generations of DVF, DPE and the census, the\nversion of the contours, the form of the files); any of them changes, it\nchanges. ``generation_dvf`` and ``generation_dpe`` are the generations of\nthe latest publication of each source (``etl_publications``), which\nsurvive a dump and a restore; ``publie_le_*`` is when that publication\ncompleted. ``version_contours``\nkeys the tiles of contours and the paths of the image: a fingerprint of the\nreferential as they serve it. ``periode_5ans``: the five closed calendar\nyears; ``periode_12m``: the twelve months up to the latest sale;\n``periode_dpe``: the dates of the documents read. ``rattachements``: the\nformer codes of merged communes counted in their commune of today;\n``orphelins``: the codes of value left without a contour, each with why.",
+        "properties": {
+          "contours_sans_valeur": {
+            "$ref": "#/components/schemas/ContoursSansValeur",
+            "x-source": "datacommune"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "generation_dpe": {
+            "title": "Generation Dpe",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "generation_dvf": {
+            "title": "Generation Dvf",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "orphelins": {
+            "items": {
+              "$ref": "#/components/schemas/OrphelinCarte"
+            },
+            "title": "Orphelins",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "periode_12m": {
+            "$ref": "#/components/schemas/PeriodeCarte",
+            "x-source": "datacommune"
+          },
+          "periode_5ans": {
+            "$ref": "#/components/schemas/PeriodeCarte",
+            "x-source": "datacommune"
+          },
+          "periode_dpe": {
+            "$ref": "#/components/schemas/PeriodeCarte",
+            "x-source": "datacommune"
+          },
+          "publie_le_dpe": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publie Le Dpe",
+            "x-source": "datacommune"
+          },
+          "publie_le_dvf": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publie Le Dvf",
+            "x-source": "datacommune"
+          },
+          "rattachements": {
+            "$ref": "#/components/schemas/RattachementsCarte",
+            "x-source": "datacommune"
+          },
+          "seuils": {
+            "$ref": "#/components/schemas/SeuilsCarte",
+            "x-source": "datacommune"
+          },
+          "sous_le_seuil": {
+            "$ref": "#/components/schemas/SousLeSeuil",
+            "x-source": "datacommune"
+          },
+          "version_contours": {
+            "title": "Version Contours",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "generation",
+          "generation_dvf",
+          "generation_dpe",
+          "version_contours",
+          "periode_5ans",
+          "periode_12m",
+          "periode_dpe",
+          "seuils",
+          "sous_le_seuil",
+          "rattachements",
+          "contours_sans_valeur"
+        ],
+        "title": "GenerationCarte",
+        "type": "object"
+      },
+      "GeometrieContour": {
+        "description": "The contour of a place, simplified for the zoom of its tile (WGS 84).",
+        "properties": {
+          "coordinates": {
+            "items": {
+              "items": {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "title": "Coordinates",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "type": {
+            "const": "MultiPolygon",
+            "default": "MultiPolygon",
+            "title": "Type",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "coordinates"
+        ],
+        "title": "GeometrieContour",
         "type": "object"
       },
       "GeometrieMultiPolygone": {
@@ -8863,6 +9179,56 @@
         "title": "NonComprisServi",
         "type": "object"
       },
+      "OrphelinCarte": {
+        "description": "A code of value without a contour in the referential of the map (D-06).\n\nServed in the files all the same; absent from the map, listed here.\n``nom`` is read in the referential, in the census or in the passage of the\nINSEE codes, null otherwise. ``motif`` says why it has no commune of the\nmap (D-23): ``hors_referentiel``, a level or a commune of today outside the\nreferential of the map; ``scission_ou_retablissement``, a split or a\nrestoration, never shared out; ``sans_passage``, no commune of today known\nto the INSEE for the millesime of the passage; ``passage_non_charge``, the\npassage of the INSEE codes was never loaded.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "motif": {
+            "enum": [
+              "hors_referentiel",
+              "scission_ou_retablissement",
+              "sans_passage",
+              "passage_non_charge"
+            ],
+            "title": "Motif",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "niveau": {
+            "enum": [
+              "departement",
+              "commune",
+              "arrondissement"
+            ],
+            "title": "Niveau",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "code",
+          "niveau",
+          "motif"
+        ],
+        "title": "OrphelinCarte",
+        "type": "object"
+      },
       "OutOfCoverageReason": {
         "description": "Why a dataset is « hors couverture » (D-24).\n\nA reason qualifies the existing ``out_of_coverage`` state; it is never a\nfifth state. Order of precedence when several apply: the order below.",
         "enum": [
@@ -9220,6 +9586,63 @@
           "annees"
         ],
         "title": "PeriodeAppliquee",
+        "type": "object"
+      },
+      "PeriodeCarte": {
+        "description": "Bounds of one period of the national map, as dates and years.\n\n``debut`` and ``fin`` are both included. ``annee_debut`` and ``annee_fin``\nare set for the closed calendar years only. All null when the base holds\nnothing to bound (no sale, no document): never invented.",
+        "properties": {
+          "annee_debut": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annee Debut",
+            "x-source": "datacommune"
+          },
+          "annee_fin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annee Fin",
+            "x-source": "datacommune"
+          },
+          "debut": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debut",
+            "x-source": "datacommune"
+          },
+          "fin": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin",
+            "x-source": "datacommune"
+          }
+        },
+        "title": "PeriodeCarte",
         "type": "object"
       },
       "Plage": {
@@ -10000,6 +10423,60 @@
         "title": "PropositionServie",
         "type": "object"
       },
+      "ProprietesContour": {
+        "description": "What a tile says of a place: no value, so no filter reloads a tile (D-08).\n\n``point`` is a point inside the contour, where its label goes.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "niveau": {
+            "enum": [
+              "departement",
+              "commune",
+              "arrondissement"
+            ],
+            "title": "Niveau",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom",
+            "x-source": "datacommune"
+          },
+          "point": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Point",
+            "type": "array",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "code",
+          "niveau",
+          "point"
+        ],
+        "title": "ProprietesContour",
+        "type": "object"
+      },
       "ProprietesParcelle": {
         "description": "What the map says of one parcel.\n\n``contenance``: the cadastral surface in square metres, null when the\ncadastre gives none (missing, never zero). ``etiquette``: a point inside\nthe parcel. ``ventes``: its number of distinct DVF sales over the period,\nzero included; null when it was not counted (the ``ventes`` state of the\nanswer is not ``value``, or DVF does not cover the departement of this\nparcel). Never a price, a date or a sale identifier.",
         "properties": {
@@ -10624,6 +11101,57 @@
         "title": "Rattachement",
         "type": "object"
       },
+      "RattachementCarte": {
+        "description": "A former code of a merged commune, counted in its commune of today.\n\n``n_5ans`` and ``n_12m`` are its retained sales of each period, ``n_dpe``\nits DPE documents of known class: what it adds to ``code_actuel`` and to\nits departement (never a median of its own).",
+        "properties": {
+          "code_actuel": {
+            "title": "Code Actuel",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "code_ancien": {
+            "title": "Code Ancien",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "n_12m": {
+            "title": "N 12M",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "n_5ans": {
+            "title": "N 5Ans",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "n_dpe": {
+            "title": "N Dpe",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "nom_ancien": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Ancien",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "code_ancien",
+          "code_actuel",
+          "n_5ans",
+          "n_12m",
+          "n_dpe"
+        ],
+        "title": "RattachementCarte",
+        "type": "object"
+      },
       "RattachementDpe": {
         "description": "Attachment-method breakdown of the DPE rows serving one fiche (Lot 0).\n\nInstrumentation, not display (PLAN-RATTACHEMENT-DPE-2026-08-05, item\n0.3): the spatial fallback is invisible from the outside today, so an\nattachment regression can only be caught by re-reading a fiche by hand\n(3 corrective PR in 24 h, 2026-08-04). Counted on the rows that survive\nthe street-number filter -- the SAME population as\n``diagnostics_charges`` -- so the buckets always sum to it.\n\nOrdered by strength of evidence. A fourth bucket ``preuve_batiment`` was\npublished between 2026-08-05 and 2026-08-06 for the Lot C2 building-proof\npath; both were removed after measurement (``app.logements.queries`` module\ndocstring). The rows it would have counted fall back under ``spatial``,\nwhich is where they were counted before Lot C2 -- so the three buckets\nstill sum to ``diagnostics_charges``, and no reader loses information.\n\nSINCE PHASE 51 ``spatial`` IS STRUCTURALLY 0: the fallback it counted is no\nlonger reachable from the public route (D-18). The bucket is kept published\nfor exactly that reason -- the sweep keeps diffing the same three keys, and\na non-zero value would be immediate, machine-visible evidence that a\ngeometric attachment path came back.",
         "properties": {
@@ -10650,6 +11178,84 @@
           }
         },
         "title": "RattachementDpe",
+        "type": "object"
+      },
+      "RattachementsCarte": {
+        "description": "What the passage of the INSEE codes attached on the map (D-23, I-4).\n\n``millesime`` of the events on the communes of the COG the view read (null\nwhen the passage was never loaded); ``generation`` and ``publie_le`` of its\nlatest publication. ``codes``, ``ventes_5ans``, ``ventes_12m`` and ``dpe``\nare the sums of ``liste``, one entry per former code, ordered by code.",
+        "properties": {
+          "codes": {
+            "title": "Codes",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "dpe": {
+            "title": "Dpe",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation",
+            "x-source": "datacommune"
+          },
+          "liste": {
+            "items": {
+              "$ref": "#/components/schemas/RattachementCarte"
+            },
+            "title": "Liste",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "millesime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Millesime",
+            "x-source": "datacommune"
+          },
+          "publie_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publie Le",
+            "x-source": "datacommune"
+          },
+          "ventes_12m": {
+            "title": "Ventes 12M",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "ventes_5ans": {
+            "title": "Ventes 5Ans",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "codes",
+          "ventes_5ans",
+          "ventes_12m",
+          "dpe"
+        ],
+        "title": "RattachementsCarte",
         "type": "object"
       },
       "RayonAChoisir": {
@@ -11623,6 +12229,36 @@
         "title": "ReponseApi[ContexteCarte]",
         "type": "object"
       },
+      "ReponseApi_ContoursMetropole_": {
+        "properties": {
+          "donnees": {
+            "$ref": "#/components/schemas/ContoursMetropole",
+            "x-source": "datacommune"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaReponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "statut": {
+            "default": "ok",
+            "title": "Statut",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "donnees"
+        ],
+        "title": "ReponseApi[ContoursMetropole]",
+        "type": "object"
+      },
       "ReponseApi_DocumentDpePublic_": {
         "properties": {
           "donnees": {
@@ -11741,6 +12377,36 @@
           "donnees"
         ],
         "title": "ReponseApi[FichesDepartement]",
+        "type": "object"
+      },
+      "ReponseApi_GenerationCarte_": {
+        "properties": {
+          "donnees": {
+            "$ref": "#/components/schemas/GenerationCarte",
+            "x-source": "datacommune"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaReponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "statut": {
+            "default": "ok",
+            "title": "Statut",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "donnees"
+        ],
+        "title": "ReponseApi[GenerationCarte]",
         "type": "object"
       },
       "ReponseApi_RapportAdresse_": {
@@ -12103,6 +12769,36 @@
         "title": "ReponseApi[ResultatUrbanisme]",
         "type": "object"
       },
+      "ReponseApi_TuileContours_": {
+        "properties": {
+          "donnees": {
+            "$ref": "#/components/schemas/TuileContours",
+            "x-source": "datacommune"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaReponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "statut": {
+            "default": "ok",
+            "title": "Statut",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "donnees"
+        ],
+        "title": "ReponseApi[TuileContours]",
+        "type": "object"
+      },
       "ReponseApi_TuileParcelles_": {
         "properties": {
           "donnees": {
@@ -12175,6 +12871,36 @@
           "donnees"
         ],
         "title": "ReponseApi[Union[list[ResultatResolution], list[ResultatMultiResolution]]]",
+        "type": "object"
+      },
+      "ReponseApi_ValeursCarte_": {
+        "properties": {
+          "donnees": {
+            "$ref": "#/components/schemas/ValeursCarte",
+            "x-source": "datacommune"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaReponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-source": "datacommune"
+          },
+          "statut": {
+            "default": "ok",
+            "title": "Statut",
+            "type": "string",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "donnees"
+        ],
+        "title": "ReponseApi[ValeursCarte]",
         "type": "object"
       },
       "ReponseApi_VentesAdresse_": {
@@ -14102,6 +14828,32 @@
           "hebergement": {
             "$ref": "#/components/schemas/DatasetHosting",
             "description": "Hebergement de la fiche de cette commune par l'instance (cle commune), identique a meta.hebergement.commune de /v1/commune",
+            "x-source": "datacommune"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latitude WGS 84 d'un point interne à la commune ou l'arrondissement",
+            "title": "Lat",
+            "x-source": "datacommune"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longitude WGS 84 d'un point interne à la commune ou l'arrondissement",
+            "title": "Lon",
             "x-source": "datacommune"
           },
           "nom": {
@@ -20073,6 +20825,27 @@
         "title": "SelectionPlusRecent",
         "type": "object"
       },
+      "SeuilsCarte": {
+        "description": "Published thresholds: no median under ``ventes`` sales, no share under\n``dpe`` documents of known class. A visitor may raise them, never lower.",
+        "properties": {
+          "dpe": {
+            "title": "Dpe",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "ventes": {
+            "title": "Ventes",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "ventes",
+          "dpe"
+        ],
+        "title": "SeuilsCarte",
+        "type": "object"
+      },
       "SignalDetection": {
         "description": "One MVP detection signal -- copro/DPE/DVF (D-01/D-03).\n\n``presence``/``absence_reason`` reuse the resolve taxonomy verbatim\n(``app.resolve.schemas.RESOLUTION_RAISONS``): ``absence_reason`` must be\none of its keys, never a new invented word of truth.",
         "properties": {
@@ -20405,6 +21178,27 @@
           "url"
         ],
         "title": "SourceValeur",
+        "type": "object"
+      },
+      "SousLeSeuil": {
+        "description": "Communes and arrondissements of metropolitan France with at least one\nbut fewer than ``seuils.ventes`` retained sales, per period (all\ndwellings). A commune without any sale or out of coverage is not counted.",
+        "properties": {
+          "periode_12m": {
+            "title": "Periode 12M",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "periode_5ans": {
+            "title": "Periode 5Ans",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "periode_5ans",
+          "periode_12m"
+        ],
+        "title": "SousLeSeuil",
         "type": "object"
       },
       "StatistiquesFenetreDvf": {
@@ -21073,6 +21867,44 @@
         "title": "TriServi",
         "type": "object"
       },
+      "TuileContours": {
+        "description": "One tile of contours of the national map, immutable for its version.\n\nZooms 5 to 9: the departements. Zooms 10 to 13: the communes and\narrondissements, and the departements they lie in as their boundaries\n(``niveau: departement``). A tile at sea is an empty collection.",
+        "properties": {
+          "collection": {
+            "$ref": "#/components/schemas/CollectionContours",
+            "x-source": "datacommune"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "z": {
+            "title": "Z",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "version",
+          "z",
+          "x",
+          "y",
+          "collection"
+        ],
+        "title": "TuileContours",
+        "type": "object"
+      },
       "TuileParcelles": {
         "description": "Every parcel of our base that touches one tile, each one whole.\n\nA parcel astride two tiles is served by both, with the same geometry: the\nreader of several tiles deduplicates on ``id``. An empty collection under\n``parcelles.etat`` ``value`` is a place without any parcel.",
         "properties": {
@@ -21453,6 +22285,77 @@
           "etat"
         ],
         "title": "ValeurTheme",
+        "type": "object"
+      },
+      "ValeursCarte": {
+        "description": "One file of values of the national map: one compact row per code.\n\n``colonnes`` names the cells of each row of ``lignes``, in order. A row\ngives the code, its level and, per type, the state, the value and the\ncount it was computed on: the count always travels with the value. The\nstates are ``valeur``, ``insuffisant`` (fewer than ``seuil``, no value),\n``zero`` (no sale or document) and ``hors_couverture`` (the source does\nnot cover the departement, ``motif`` says why; value and count null).",
+        "properties": {
+          "bornes": {
+            "$ref": "#/components/schemas/PeriodeCarte",
+            "x-source": "datacommune"
+          },
+          "colonnes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colonnes",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "lignes": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Lignes",
+            "type": "array",
+            "x-source": "datacommune"
+          },
+          "periode": {
+            "enum": [
+              "5ans",
+              "12m",
+              "dpe"
+            ],
+            "title": "Periode",
+            "type": "string",
+            "x-source": "datacommune"
+          },
+          "seuil": {
+            "title": "Seuil",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "generation",
+          "periode",
+          "bornes",
+          "seuil",
+          "colonnes",
+          "lignes"
+        ],
+        "title": "ValeursCarte",
         "type": "object"
       },
       "ValidationError": {
@@ -27517,6 +28420,1026 @@
           }
         },
         "summary": "Fond de la carte : une tuile du Plan IGN (image)",
+        "tags": [
+          "Adresse"
+        ]
+      }
+    },
+    "/v1/carte/nationale/contours/{version}/metropole.json": {
+      "get": {
+        "description": "Chemins SVG de la France metropolitaine pour l'image partageable de la carte : une ligne compacte par lieu (code, niveau, chemin), communes, arrondissements et departements pour leurs limites, en Lambert-93 (`projection`), simplifies a `tolerance_m` metres et arrondis a 100 m ; l'ordonnee d'un chemin SVG compte vers le bas. `emprise` contient tous les chemins. Aucune valeur. Reponse immuable pour la version des contours donnee par le pointeur ; une version qui n'est plus la courante est refusee (404). Route publique, sans cle, avec sa propre limite par visiteur.",
+        "operationId": "lire_contours_metropole_v1_carte_nationale_contours__version__metropole_json_get",
+        "parameters": [
+          {
+            "description": "Version des contours, donnee par le pointeur",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version des contours, donnee par le pointeur",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseApi_ContoursMetropole_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 problem of the national map with a constant ``code``.\n\n``generation_perimee``: the asked generation is not the current one of its\nsource; ``version_perimee``: the asked version of the contours is not the\ncurrent one. The pointer gives the current ones. Nothing of the input is\nreflected.",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "generation_perimee",
+                        "version_perimee"
+                      ],
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "title": "ProblemeCarte",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Version des contours inconnue ou qui n'est plus la courante (`version_perimee`) : relire le pointeur."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Version mal formee."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Trop de demandes (par visiteur) ; en-tete Retry-After."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Contours illisibles : aucun contour ; en-tete Retry-After."
+          }
+        },
+        "summary": "Carte nationale : chemins de la France metropolitaine (image)",
+        "tags": [
+          "Adresse"
+        ]
+      }
+    },
+    "/v1/carte/nationale/contours/{version}/{z}/{x}/{y}.json": {
+      "get": {
+        "description": "Contours des lieux dont la geometrie simplifiee pour le zoom touche la tuile `z/x/y` (grille Web Mercator), chacun entier : departements aux zooms 5 a 9 ; communes et arrondissements aux zooms 10 a 13, avec les departements ou ils se trouvent comme limites. Chaque lieu porte son code, son nom, son niveau et un point d'etiquette, jamais une valeur. Tuile en mer : collection vide. Reponse immuable pour la version des contours donnee par le pointeur ; une version qui n'est plus la courante est refusee (404). Route publique, sans cle, avec sa propre limite par visiteur.",
+        "operationId": "lire_contours_tuile_v1_carte_nationale_contours__version___z___x___y__json_get",
+        "parameters": [
+          {
+            "description": "Version des contours, donnee par le pointeur",
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "Version des contours, donnee par le pointeur",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Zoom de la tuile, 5 a 13",
+            "in": "path",
+            "name": "z",
+            "required": true,
+            "schema": {
+              "description": "Zoom de la tuile, 5 a 13",
+              "maximum": 13,
+              "minimum": 5,
+              "title": "Z",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Colonne, inferieure a 2^z",
+            "in": "path",
+            "name": "x",
+            "required": true,
+            "schema": {
+              "description": "Colonne, inferieure a 2^z",
+              "minimum": 0,
+              "title": "X",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Ligne, inferieure a 2^z",
+            "in": "path",
+            "name": "y",
+            "required": true,
+            "schema": {
+              "description": "Ligne, inferieure a 2^z",
+              "minimum": 0,
+              "title": "Y",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseApi_TuileContours_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 problem of the national map with a constant ``code``.\n\n``generation_perimee``: the asked generation is not the current one of its\nsource; ``version_perimee``: the asked version of the contours is not the\ncurrent one. The pointer gives the current ones. Nothing of the input is\nreflected.",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "generation_perimee",
+                        "version_perimee"
+                      ],
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "title": "ProblemeCarte",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Version des contours inconnue ou qui n'est plus la courante (`version_perimee`) : relire le pointeur."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Version mal formee, zoom hors de 5 a 13 ou indice hors grille."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Trop de demandes (par visiteur) ; en-tete Retry-After."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Contours illisibles : aucun contour ; en-tete Retry-After."
+          }
+        },
+        "summary": "Carte nationale : contours d'une tuile (GeoJSON)",
+        "tags": [
+          "Adresse"
+        ]
+      }
+    },
+    "/v1/carte/nationale/generation": {
+      "get": {
+        "description": "Pointeur de la carte nationale : `generation`, cle des trois fichiers de valeurs, qui change avec chacune de leurs entrees (publications DVF, DPE et du recensement, table des codes de l'Insee, version des contours) ; la generation de la derniere publication DVF et DPE et leur date ; la version des contours, cle des tuiles ; les bornes des periodes en dates et en annees, les seuils publies (pas de mediane sous 5 ventes, pas de part sous 30 documents de classe connue), le nombre de communes de metropole qui ont des ventes mais moins que le seuil, les anciens codes de communes fusionnees comptes dans leur commune actuelle (`rattachements` : millesime des evenements sur les communes du Code officiel geographique de l'Insee, generation de leur publication, ventes et DPE rattaches, liste ancien code vers code actuel), les codes de valeur sans contour (listes, avec leur nom quand une table le donne, et leur `motif` : `hors_referentiel`, `scission_ou_retablissement`, `sans_passage`, `passage_non_charge`) et le nombre de contours sans valeur par niveau. Route publique, sans cle, avec sa propre limite par visiteur ; reponse publique pour une minute. Publication non validee ou valeurs illisibles : 503 sans valeur.",
+        "operationId": "lire_generation_nationale_v1_carte_nationale_generation_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseApi_GenerationCarte_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Instance qui n'heberge aucune des sources de la carte (DVF, DPE, recensement) : aucune lecture, aucune valeur."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Trop de demandes (par visiteur) ; en-tete Retry-After."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Publication DVF ou DPE non validee, ou valeurs illisibles : aucune valeur ; en-tete Retry-After."
+          }
+        },
+        "summary": "Carte nationale : generation courante des valeurs",
+        "tags": [
+          "Adresse"
+        ]
+      }
+    },
+    "/v1/carte/nationale/valeurs/{generation}/{periode}.json": {
+      "get": {
+        "description": "Fichier national des valeurs d'une periode, cle par la `generation` donnee par le pointeur : une ligne compacte par code (commune, arrondissement, Paris, Lyon et Marseille entiers, departement), dont les cellules sont nommees par `colonnes`. Chaque valeur voyage avec son effectif et son etat : `valeur`, `insuffisant` (effectif sous le seuil, valeur nulle), `zero`, `hors_couverture` (avec son `motif`). Derniere cellule, `n_rattaches` : ventes de la periode ou DPE de classe connue de la ligne venus d'anciens codes de communes fusionnees (nulle hors couverture). Un contour sans ligne n'est pas dans le fichier. Reponse immuable pour sa cle ; une cle qui n'est plus la courante est refusee (404), jamais servie avec les donnees d'une autre. Route publique, sans cle, avec sa propre limite par visiteur.",
+        "operationId": "lire_valeurs_nationales_v1_carte_nationale_valeurs__generation___periode__json_get",
+        "parameters": [
+          {
+            "description": "Cle des fichiers (`generation` du pointeur)",
+            "in": "path",
+            "name": "generation",
+            "required": true,
+            "schema": {
+              "description": "Cle des fichiers (`generation` du pointeur)",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "title": "Generation",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Periode du fichier",
+            "in": "path",
+            "name": "periode",
+            "required": true,
+            "schema": {
+              "description": "Periode du fichier",
+              "enum": [
+                "5ans",
+                "12m",
+                "dpe"
+              ],
+              "title": "Periode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseApi_ValeursCarte_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 problem of the national map with a constant ``code``.\n\n``generation_perimee``: the asked generation is not the current one of its\nsource; ``version_perimee``: the asked version of the contours is not the\ncurrent one. The pointer gives the current ones. Nothing of the input is\nreflected.",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "generation_perimee",
+                        "version_perimee"
+                      ],
+                      "title": "Code",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "title": "ProblemeCarte",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Generation inconnue ou qui n'est plus la courante (`generation_perimee`) : relire le pointeur. Sans code : instance qui n'heberge aucune des sources de la carte, aucune lecture."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Generation mal formee ou periode inconnue."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Trop de demandes (par visiteur) ; en-tete Retry-After."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "RFC 9457 Problem Details for HTTP APIs.",
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Detail"
+                    },
+                    "instance": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "title": "Instance"
+                    },
+                    "status": {
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "type": {
+                      "default": "about:blank",
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Publication DVF ou DPE non validee, ou valeurs illisibles : aucune valeur ; en-tete Retry-After."
+          }
+        },
+        "summary": "Carte nationale : valeurs de tous les lieux pour une periode",
         "tags": [
           "Adresse"
         ]

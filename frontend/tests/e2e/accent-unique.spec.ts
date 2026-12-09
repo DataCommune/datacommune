@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { configureSsrSource } from './fixtures/bien-ssr-source';
+import { installerRoutesCarteNationale } from './fixtures/carte-nationale';
 import { expectNoUnexpectedOffLocalRequest, installLocalNetworkGuard } from './fixtures/local-network';
 import { ROUTES_PHASE4, type RoutePhase4 } from './fixtures/surfaces-phase4';
 
@@ -20,7 +21,8 @@ import { ROUTES_PHASE4, type RoutePhase4 } from './fixtures/surfaces-phase4';
 
 // 04.8-07 (UI-SPEC § 6.6): the v4 h1 of the home; its one plain button is the large field's.
 const ACCUEIL: RoutePhase4 = { id: 'accueil', chemin: '/', source: () => [], titre: 'Une adresse, en clair' };
-const ROUTES = [ACCUEIL, ...ROUTES_PHASE4];
+const CARTE: RoutePhase4 = { id: 'carte', chemin: '/carte', source: () => [], titre: 'Carte des prix et des ventes' };
+const ROUTES = [ACCUEIL, CARTE, ...ROUTES_PHASE4];
 const AVEC_UNE_ACTION_PRIMAIRE = new Set(['accueil', 'adresse']);
 
 async function ouvrir(page: Page, route: RoutePhase4) {
@@ -28,6 +30,7 @@ async function ouvrir(page: Page, route: RoutePhase4) {
 		r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ detail: 'Non authentifié' }) })
 	);
 	const source = await configureSsrSource(page.request, route.source());
+	if (route.id === 'carte') await installerRoutesCarteNationale(page);
 	const hydrated = page.waitForResponse((response) => new URL(response.url()).pathname === '/auth/me');
 	await page.goto(route.chemin);
 	await hydrated;

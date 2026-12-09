@@ -13,6 +13,9 @@ public_excludes=(
   'CLAUDE.md'
   # Scripts and settings of the maintainer's own Proxmox host: private (D-140).
   'infra/pve02/**'
+  # Scripts and settings of the maintainer's private automation chain (mirror repository sync,
+  # acceptance of an AI branch): private (D-140, plan 05.1-02).
+  'infra/auto/**'
   # Ansible inventories of the maintainer's hosts (container ids, host names): private (D-140).
   'infra/inventory/**'
   # Backend-suite wrapper of infra/pve02/tests/test-workbase-deploy.sh: it goes with the
@@ -27,7 +30,7 @@ public_excludes=(
 )
 
 # Paths whose presence in a public tree is refused outright, whatever the list above says.
-public_forbidden_paths=(.planning commercial infra/pve02 infra/inventory CLAUDE.md)
+public_forbidden_paths=(.planning commercial infra/pve02 infra/inventory infra/auto CLAUDE.md)
 
 # public_pathspecs: the exclusions as git pathspecs, in the array `pathspecs`.
 public_pathspecs() {

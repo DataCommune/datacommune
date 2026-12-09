@@ -116,6 +116,25 @@
   --color-pied: #1c312a;
   --color-pied-encre: #e8efeb;
   --color-pied-lien: #d9e2d0;
+  /* 04.11: national map ramps and pattern tokens (never overridden under .public-site). */
+  --color-carte-prix-1: #c9e2f2;
+  --color-carte-prix-2: #a4c3d6;
+  --color-carte-prix-3: #81a4b9;
+  --color-carte-prix-4: #5e869e;
+  --color-carte-prix-5: #3c6983;
+  --color-carte-prix-6: #174d69;
+  --color-carte-prix-7: #003350;
+  --color-carte-dpe-1: #f6dccf;
+  --color-carte-dpe-2: #e1bba9;
+  --color-carte-dpe-3: #cb9b84;
+  --color-carte-dpe-4: #b47b61;
+  --color-carte-dpe-5: #9d5c40;
+  --color-carte-dpe-6: #853d20;
+  --color-carte-dpe-7: #6c1d00;
+  --color-carte-hachure-fond: #e4e1d8;
+  --color-carte-hachure-trait: #807a6d;
+  --color-carte-hors-fond: #d6d9d6;
+  --color-carte-hors-trait: #6f7a73;
 
   --radius-panel: 8px;
   --radius-control: 4px;

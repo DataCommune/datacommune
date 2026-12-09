@@ -99,6 +99,18 @@ class ResultatCommuneSearch(BaseModel):
             "commune), identique a meta.hebergement.commune de /v1/commune"
         ),
     )
+    lat: float | None = Field(
+        default=None,
+        description=(
+            "Latitude WGS 84 d'un point interne à la commune ou l'arrondissement"
+        ),
+    )
+    lon: float | None = Field(
+        default=None,
+        description=(
+            "Longitude WGS 84 d'un point interne à la commune ou l'arrondissement"
+        ),
+    )
 
 
 _DERNIERE_IMPORTATION = (

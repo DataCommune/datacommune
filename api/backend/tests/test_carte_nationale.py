@@ -153,12 +153,7 @@ def _routes_de(chemin: str) -> list[str]:
 
 
 def _securite(route: APIRoute) -> list[dict]:
-    """The ``security`` FastAPI would publish for the route, read as it does.
-
-    The routes are out of the schema (``NATIONALE_DANS_LE_SCHEMA``), so the
-    absence of a key is read from the dependencies the schema is built from,
-    never from ``app.openapi()``.
-    """
+    """The ``security`` FastAPI publishes for the route, read as it does."""
     flat = get_flat_dependant(route.dependant, skip_repeats=True)
     return get_openapi_security_definitions(flat_dependant=flat)[1]
 
@@ -1030,12 +1025,9 @@ def test_the_meta_of_a_file_is_its_source_and_the_passage(periode):
     ]
 
 
-# --- Out of the public schema (decision of Ianis, 2026-11-29) ---------------------
+# --- In the public schema (lifted for /carte publication) -----------------------
 #
-# « Les retirer de la doc » : the four routes answer but are absent from
-# app.openapi(), /docs and contracts/openapi.v1.json. Lifted when the /carte page
-# is published: set router.NATIONALE_DANS_LE_SCHEMA to True, regenerate the
-# contract (python -m scripts.export_openapi) and turn these tests around.
+# The four routes are in app.openapi(), /docs and contracts/openapi.v1.json.
 
 GABARITS_NATIONAUX = (
     GABARIT_POINTEUR,
@@ -1059,17 +1051,17 @@ async def test_the_national_routes_answer(client):
 
 
 @pytest.mark.parametrize("gabarit", GABARITS_NATIONAUX)
-def test_the_national_routes_stay_out_of_the_public_schema(gabarit):
+def test_the_national_routes_are_in_the_public_schema(gabarit):
     contrat = json.loads(
         (Path(__file__).resolve().parents[3] / "contracts/openapi.v1.json").read_text(
             encoding="utf-8"
         )
     )
 
-    assert router.NATIONALE_DANS_LE_SCHEMA is False
-    assert _route(gabarit).include_in_schema is False
-    assert gabarit not in app.openapi()["paths"]
-    assert gabarit not in contrat["paths"]
+    assert router.NATIONALE_DANS_LE_SCHEMA is True
+    assert _route(gabarit).include_in_schema is True
+    assert gabarit in app.openapi()["paths"]
+    assert gabarit in contrat["paths"]
 
 
 def test_the_parcel_map_stays_documented():
@@ -1077,8 +1069,8 @@ def test_the_parcel_map_stays_documented():
         chemin for chemin in app.openapi()["paths"] if chemin.startswith("/v1/carte/")
     }
 
-    assert documentees == GABARITS_PARCELLES
-    assert all(_route(gabarit).include_in_schema for gabarit in GABARITS_PARCELLES)
+    assert documentees == GABARITS_PARCELLES | set(GABARITS_NATIONAUX)
+    assert all(_route(gabarit).include_in_schema for gabarit in documentees)
 
 
 def test_a_key_required_by_a_hidden_route_is_still_seen():

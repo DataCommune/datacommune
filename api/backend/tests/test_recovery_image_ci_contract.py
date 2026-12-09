@@ -13,6 +13,10 @@ from tests.integration.test_l11_recovery_image import ROOT, evidence_directory
 from tests.test_stabilisation_ci_gate import is_github_hosted_ubuntu, push_triggers
 
 WORKFLOW = ROOT / ".github/workflows/ci-data-contracts.yml"
+MIRROR_GUARD = (
+    "github.repository != 'AnythingLegalConsidered/app-datacommune-auto'"
+    " || github.event_name == 'pull_request'"
+)
 IMAGE = "sha256:" + "a" * 64
 
 
@@ -45,7 +49,10 @@ def test_recovery_job_builds_candidate_before_disposable_test():
     # the GitHub-hosted Ubuntu image, so the build below needs no self-hosted box.
     assert is_github_hosted_ubuntu(job["runs-on"])
     assert "environment" not in job
-    assert "if" not in job and "continue-on-error" not in job
+    # No condition may skip the recovery proof, except the mirror guard (plan 05.1-02):
+    # in the mirror repository a sync push runs no job, a pull request runs them all.
+    assert job.get("if", MIRROR_GUARD) == MIRROR_GUARD
+    assert "continue-on-error" not in job
     assert job["defaults"]["run"]["working-directory"] == "api/backend"
     steps = job["steps"]
     assert steps[0]["uses"].startswith("actions/checkout@")

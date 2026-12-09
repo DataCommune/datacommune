@@ -113,8 +113,8 @@ export default defineConfig({
 				}
 			},
 			// Header map of the address fiche (04.7-17): Caddy relays `/carte/*` to `/v1/carte/*` on the
-			// site's own origin; the dev server does the same.
-			'/carte': {
+			// site's own origin; the dev server does the same. Trailing slash keeps `/carte` and `/carte?…` on SvelteKit.
+			'/carte/': {
 				target: apiProxyTarget,
 				changeOrigin: true,
 				secure: false,

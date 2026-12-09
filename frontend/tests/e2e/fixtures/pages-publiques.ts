@@ -33,6 +33,8 @@ export interface PagePublique {
 	source: () => LecturePublique[];
 	/** The address fiche asks for its map on our own proxy, served by the spec. */
 	carte?: boolean;
+	/** The national map `/carte` fetches `/carte/nationale/**` and `/carte/fond/**`, served by its fixture. */
+	carteNationale?: boolean;
 }
 
 const LECTURES = 12;
@@ -157,6 +159,7 @@ const sourceRecherche = () => [
 
 export const PAGES_PUBLIQUES: readonly PagePublique[] = [
 	{ id: 'accueil', chemin: '/', source: aucune },
+	{ id: 'carte', chemin: '/carte', source: aucune, carteNationale: true },
 	{ id: 'adresse', chemin: `/adresse/${FICHE_43.banId}`, source: sourceFiche43, carte: true },
 	{ id: 'commune', chemin: `/commune/${CODE_COMMUNE}`, source: sourceCommune },
 	{ id: 'annuaire', chemin: '/communes', source: sourceAnnuaire },

@@ -16,6 +16,13 @@ name: Docs Guard
 # only: the image's Python runs the script; pytest is pinned for its tests.
 # Online links are never checked here (`--en-ligne` is a manual step).
 
+# Mirror guard (plan 05.1-02, D-151): this file is copied into the private mirror
+# repository `app-datacommune-auto`, where an AI works and infra/auto/auto-sync.sh pushes
+# master. There, only a pull request runs a job: every job below carries the condition
+# `github.repository != '<mirror>' || github.event_name == 'pull_request'`, so a sync, a
+# schedule or a manual dispatch pays no minutes. Elsewhere it is always true, and
+# api/backend/tests/test_workflow_mirror_guard.py evaluates it on every trigger.
+
 on:
   push:
     branches: [master]
@@ -48,6 +55,7 @@ concurrency:
 
 jobs:
   figures-and-links:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     env:

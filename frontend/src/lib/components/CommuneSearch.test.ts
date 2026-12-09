@@ -1037,4 +1037,30 @@ describe('CommuneSearch — variante « grand » (E6)', () => {
 		const view = render(CommuneSearch, { props: { variante: 'grand', types: ['commune'] } });
 		expect(view.getByRole('combobox', { name: 'Rechercher une commune' })).toBeTruthy();
 	});
+
+	it('inclureDepartements propose les départements statiques sans requête dédiée (04.11-07)', async () => {
+		mockSearch.mockResolvedValueOnce(envelope([]));
+		const onselectdepartement = vi.fn();
+		const view = render(CommuneSearch, {
+			props: {
+				types: ['commune'],
+				sansDepartement: true,
+				inclureDepartements: true,
+				onselectdepartement,
+				etiquette: 'Chercher une commune ou un département',
+				placeholder: 'Commune ou département'
+			}
+		});
+		const input = view.getByRole('combobox', { name: 'Chercher une commune ou un département' }) as HTMLInputElement;
+
+		await type(input, 'Gironde');
+		await vi.advanceTimersByTimeAsync(200);
+		await flush();
+
+		expect(mockSearch).toHaveBeenCalledTimes(1);
+		const option = view.getByRole('option', { name: /Département.*Gironde.*33/ });
+		await fireEvent.click(option);
+		expect(onselectdepartement).toHaveBeenCalledWith({ code: '33', nom: 'Gironde' });
+		expect(mockGoto).not.toHaveBeenCalled();
+	});
 });

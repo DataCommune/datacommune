@@ -41,7 +41,7 @@ import {
 // Namespace import for the ratchet API (D-29): each test that needs it fails on its own when an
 // export is missing, instead of the whole file failing to link.
 import * as designGate from './check-design-gate.mjs';
-import { verifierAccueil } from './check-marketing-prerender.mjs';
+import { verifierAccueil, verifierCarte } from './check-marketing-prerender.mjs';
 
 // ---------------------------------------------------------------------------
 // check-e2e-manifest.mjs
@@ -2479,6 +2479,17 @@ const PROPRIETAIRES_048 = {
 	],
 	// The map components common to the address fiche and the national map, drawn out of 04.10 (04.11-05).
 	'04.11-05': ['src/lib/components/carte/CarteCadre.svelte', 'src/lib/components/carte/ZoomControls.svelte'],
+	// The national map UI components (04.11-06).
+	'04.11-06': [
+		'src/lib/components/carte/MapFilters.svelte',
+		'src/lib/components/carte/MapLegend.svelte',
+		'src/lib/components/carte/NationalMap.svelte',
+		'src/lib/components/carte/PlacePanel.svelte',
+		'src/lib/components/carte/PlaceTable.svelte',
+		'src/lib/components/carte/ShareLink.svelte'
+	],
+	// The national map route (04.11-07).
+	'04.11-07': ['src/routes/(marketing)/carte/+page.svelte'],
 	// The search of communes by criteria (phase 04.14), born after 04.8.
 	'04.14-04': [
 		'src/routes/(marketing)/recherche/+page.svelte',
@@ -2669,4 +2680,10 @@ test('verifierAccueil: the SearchAction must target the absolute /communes?q= of
 		const manques = verifierAccueil(accueil({ jsonLd: [ldJson(objet)] }));
 		assert.ok(manques.some((m) => m.includes('SearchAction')), nom);
 	}
+});
+
+test('verifierCarte: accepts prerendered /carte with its h1 and rejects any served price value', () => {
+	assert.deepEqual(verifierCarte('<html><body><main><h1>Carte des prix et des ventes</h1></main></body></html>'), []);
+	const fuite = verifierCarte('<html><body><main><h1>Carte des prix et des ventes</h1><p>2 345 €</p></main></body></html>');
+	assert.ok(fuite.some((m) => m.includes('DVF price')));
 });

@@ -53,7 +53,7 @@
 	} from '#lib/api/adresses.ts';
 	import { EXEMPLE_SAISIE } from '#lib/data/accueil.ts';
 	import { mentionArrondissement } from '#lib/data/arrondissements.ts';
-	import { DEPARTEMENTS } from '#lib/data/departements.ts';
+	import { DEPARTEMENTS, type DepartementOption } from '#lib/data/departements.ts';
 	import { LIBELLE_HORS_COUVERTURE, MOTIFS_HORS_COUVERTURE } from '#lib/data/etats-libelles.ts';
 	import { detailPanne, type DetailPanne } from '#lib/data/panne.ts';
 	import {
@@ -94,6 +94,14 @@
 		inclureArrondissements?: boolean;
 		/** Selection mode (comparator): receives the chosen commune instead of opening its fiche. */
 		onselect?: (result: CommuneSearchResult) => void;
+		/** Selection mode for departements (national map, 04.11-07): receives a static departement. */
+		onselectdepartement?: (departement: DepartementOption) => void;
+		/** Includes static French departements in the suggestions (no extra API request). */
+		inclureDepartements?: boolean;
+		/** Optional placeholder override for the input. */
+		placeholder?: string;
+		/** Disables the input and submit button (e.g. before hydration on prerendered /carte). */
+		disabled?: boolean;
 		/** Selection mode for addresses (comparator, 04-07): receives the chosen address instead of opening its page. */
 		onselectadresse?: (result: ResultatRechercheAdresse) => void;
 		submitLabel?: string;
@@ -126,6 +134,10 @@
 		initialDepartement = '',
 		inclureArrondissements = true,
 		onselect,
+		onselectdepartement,
+		inclureDepartements = false,
+		placeholder: placeholderProp,
+		disabled = false,
 		onselectadresse,
 		submitLabel,
 		types = ['commune', 'adresse'],
@@ -174,6 +186,7 @@
 	// The large label names an address search: a communes-only field keeps its own.
 	const libelleChamp = $derived(etiquette ?? (grand && lieux ? 'Adresse, commune ou code postal' : libelles.champ));
 	const libelleBouton = $derived(submitLabel ?? (grand ? 'Rechercher' : libelles.bouton));
+	const placeholderChamp = $derived(placeholderProp ?? libelles.placeholder);
 
 	const MIN_LENGTH = 2;
 	const DEBOUNCE_MS = 200;
@@ -202,6 +215,7 @@
 	// a null message keeps the outage text.
 	let erreur = $state<DetailPanne | null>(null);
 	let suggestions = $state<SearchSuggestion[]>([]);
+	let deptSuggestions = $state<DepartementOption[]>([]);
 	// The query the displayed suggestions answer: the « see all » label names it.
 	let answered = $state('');
 	// Coverage of the answered postal-code search (null for a name or a hosted answer).
@@ -238,9 +252,10 @@
 				: null
 	);
 	const decalage = $derived(lignePanne ? 1 : 0);
-	// The outage line, the options, then the « see all » entry: one index space for the keyboard.
-	const optionCount = $derived(listed ? decalage + suggestions.length + 1 : 0);
-	const seeAllIndex = $derived(decalage + suggestions.length);
+	const deptCount = $derived(deptSuggestions.length);
+	// The outage line, the departement options, the options, then the « see all » entry: one index space for the keyboard.
+	const optionCount = $derived(listed ? decalage + deptCount + suggestions.length + 1 : 0);
+	const seeAllIndex = $derived(decalage + deptCount + suggestions.length);
 	// A postal code out of coverage with nothing listed keeps the phase 3 contract (C22): its own
 	// notice and title, never the address one, even when the address search answers out of coverage.
 	const codePostalHorsCouverture = $derived(
@@ -353,6 +368,19 @@
 			: LIBELLE_HORS_COUVERTURE;
 	}
 
+	function normaliserRecherche(s: string): string {
+		return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+	}
+
+	function filtrerDepartements(q: string): DepartementOption[] {
+		if (!inclureDepartements) return [];
+		const nq = normaliserRecherche(q.trim());
+		if (nq.length < MIN_LENGTH) return [];
+		return DEPARTEMENTS.filter(
+			(d) => normaliserRecherche(d.nom).includes(nq) || normaliserRecherche(d.code).startsWith(nq)
+		).slice(0, 3);
+	}
+
 	/** Drops the pending and in-flight requests: their answer can no longer be rendered. */
 	function cancel() {
 		clearTimeout(timer);
@@ -374,6 +402,7 @@
 		if (q.length < MIN_LENGTH) {
 			status = 'idle';
 			suggestions = [];
+			deptSuggestions = [];
 			open = false;
 			return;
 		}
@@ -382,9 +411,11 @@
 		controller = request;
 		status = 'loading';
 		suggestions = [];
+		deptSuggestions = [];
 		open = false;
 		activeIndex = -1;
 		const filtre = departement || undefined;
+		const depts = filtrerDepartements(q);
 		try {
 			// Both searches in parallel, aborted together; each answer or failure is kept typed.
 			const [communes, adresses] = await Promise.all([
@@ -401,11 +432,12 @@
 			]);
 			if (current !== sequence) return;
 			const echecs = [communes, adresses].filter((reponse) => reponse !== null && !reponse.ok);
-			if (echecs.length === [communes, adresses].filter((reponse) => reponse !== null).length) {
+			if (echecs.length === [communes, adresses].filter((reponse) => reponse !== null).length && depts.length === 0) {
 				const premier = echecs[0];
 				erreur = premier && !premier.ok ? premier.panne : detailPanne(null);
 				status = 'error';
 				suggestions = [];
+				deptSuggestions = [];
 				couverture = null;
 				return;
 			}
@@ -416,6 +448,7 @@
 				adresses?.ok ? adresses.valeur.resultats : [],
 				ordre
 			);
+			deptSuggestions = depts;
 			compte = {
 				communes: communes?.ok ? suggestions.filter((s) => s.kind === 'commune').length : null,
 				// Not searched to the end (R-08): not counted, never a zero.
@@ -443,6 +476,7 @@
 		erreur = null;
 		annonceVoie = '';
 		suggestions = [];
+		deptSuggestions = [];
 		couverture = null;
 		open = false;
 		activeIndex = -1;
@@ -474,7 +508,15 @@
 			goto(resultsHref(answered, departement));
 			return;
 		}
-		const suggestion = suggestions[index - decalage];
+		if (index >= decalage && index < decalage + deptCount) {
+			const dept = deptSuggestions[index - decalage];
+			if (!dept) return;
+			close();
+			if (onselectdepartement) onselectdepartement(dept);
+			else goto(`/departement/${encodeURIComponent(dept.code)}`);
+			return;
+		}
+		const suggestion = suggestions[index - decalage - deptCount];
 		if (!suggestion) return;
 		close();
 		if (suggestion.kind === 'commune') {
@@ -632,7 +674,8 @@
 			role="combobox"
 			autocomplete="off"
 			spellcheck="false"
-			placeholder={libelles.placeholder}
+			placeholder={placeholderChamp}
+			{disabled}
 			aria-autocomplete="list"
 			aria-expanded={listed}
 			aria-controls={listId}
@@ -679,8 +722,25 @@
 						<span class="cs-option-relancer">{RELANCER}</span>
 					</li>
 				{/if}
-				{#each suggestions as suggestion, rang (cle(suggestion, rang))}
+				{#each deptSuggestions as dept, rang (`dept-${dept.code}`)}
 					{@const index = rang + decalage}
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
+					<li
+						id={optionId(index)}
+						class="cs-option"
+						class:cs-option-active={index === activeIndex}
+						role="option"
+						aria-selected={index === activeIndex}
+						onmousedown={(event) => event.preventDefault()}
+						onclick={() => choose(index)}
+					>
+						<span class="cs-type">Département</span>
+						<span class="cs-option-name">{dept.nom}</span>
+						<span class="cs-option-meta">{dept.code}</span>
+					</li>
+				{/each}
+				{#each suggestions as suggestion, rang (cle(suggestion, rang))}
+					{@const index = rang + decalage + deptCount}
 					<!-- Options are never focused: the keyboard stays on the combobox input, which moves
 					     aria-activedescendant (ARIA 1.2 combobox). The click is the pointer path only. -->
 					<!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -760,7 +820,7 @@
 			{@render filtreDepartement()}
 		{/if}
 
-		{#if !grand}<button type="submit" class="cs-submit">{libelleBouton}</button>{/if}
+		{#if !grand}<button type="submit" class="cs-submit" {disabled}>{libelleBouton}</button>{/if}
 	</div>
 	{#if messageNumero && !listed}
 		{@render noticeNumero(messageNumero, true)}
@@ -777,7 +837,7 @@
 			<p>{erreur?.message ?? 'La recherche est momentanément indisponible. Réessayez dans un instant.'}</p>
 			<button type="button" class="cs-button" onclick={retry}>Relancer la recherche</button>
 		</div>
-	{:else if status === 'ready' && suggestions.length === 0 && couverture?.kind === 'hors-couverture'}
+	{:else if status === 'ready' && suggestions.length === 0 && deptSuggestions.length === 0 && couverture?.kind === 'hors-couverture'}
 		<div class="cs-notice cs-notice-warn">
 			<p class="cs-notice-title">{TITRE_CODE_POSTAL_HORS_COUVERTURE}</p>
 			<p>{couverture.phrase ?? `${LIBELLE_HORS_COUVERTURE}.`} {CONSEIL_RECHERCHE_PAR_NOM}</p>
@@ -788,7 +848,7 @@
 				</button>
 			{/if}
 		</div>
-	{:else if status === 'ready' && suggestions.length === 0 && !adressesHorsCouverture}
+	{:else if status === 'ready' && suggestions.length === 0 && deptSuggestions.length === 0 && !adressesHorsCouverture}
 		<div class="cs-notice">
 			<p class="cs-notice-title">{titreAucunResultat(compte.communes, compte.adresses, answered)}</p>
 			{#if couverture?.kind === 'bornee'}

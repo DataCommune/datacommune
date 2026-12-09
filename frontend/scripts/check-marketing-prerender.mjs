@@ -15,15 +15,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = fileURLToPath(new URL(".", import.meta.url));
-const homepage = join(
-	scriptDir,
-	"..",
-	".svelte-kit",
-	"output",
-	"prerendered",
-	"pages",
-	"index.html"
-);
+const prerenderedDir = join(scriptDir, '..', '.svelte-kit', 'output', 'prerendered', 'pages');
+const homepage = join(prerenderedDir, 'index.html');
+const cartePage = join(prerenderedDir, 'carte.html');
 
 /** Value of `name` in an opening tag, or null (quotes as emitted by the SSR renderer). */
 function attribute(tag, name) {
@@ -145,6 +139,22 @@ function verifierWebSite(html, origin, missing) {
 	}
 }
 
+/**
+ * What the prerendered `/carte` page lacks or leaks (04.11-06, D-20): must carry <main>, one <h1>
+ * titled « Carte des prix et des ventes », and zero served DVF price value (`<digits> €`).
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function verifierCarte(html) {
+	const missing = [];
+	if (!/<main[\s>]/i.test(html)) missing.push('<main>');
+	const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
+	if (h1s.length !== 1) missing.push(`exactly one <h1> (found ${h1s.length})`);
+	else if (!h1s[0][1].includes('Carte des prix et des ventes')) missing.push('<h1> Carte des prix et des ventes');
+	if (/\d[\d\s\u00a0\u202f]*€/.test(html)) missing.push('served DVF price value in prerendered HTML');
+	return missing;
+}
+
 function isMain() {
 	if (!process.argv[1]) return false;
 	try {
@@ -176,4 +186,19 @@ if (isMain()) {
 	console.log(
 		`[prerender] OK - homepage has <main>, one <h1>, the GET /communes form (q), its canonical and the WebSite JSON-LD; ${html.length} bytes.`
 	);
+
+	let carteHtml;
+	try {
+		carteHtml = readFileSync(cartePage, 'utf8');
+	} catch (error) {
+		console.error(`[prerender] Missing generated /carte page: ${cartePage}`);
+		console.error(error);
+		process.exit(1);
+	}
+	const carteMissing = verifierCarte(carteHtml);
+	if (carteMissing.length > 0) {
+		console.error(`[prerender] /carte failed prerender check: ${carteMissing.join(', ')}.`);
+		process.exit(1);
+	}
+	console.log(`[prerender] OK - /carte has <main>, its <h1> and zero served DVF values; ${carteHtml.length} bytes.`);
 }

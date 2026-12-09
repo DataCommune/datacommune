@@ -28,6 +28,13 @@ name: CI Data Contracts
 # live secret, no protected environment — everything here is either fully
 # offline or a fresh throwaway container destroyed at the end of the job.
 
+# Mirror guard (plan 05.1-02, D-151): this file is copied into the private mirror
+# repository `app-datacommune-auto`, where an AI works and infra/auto/auto-sync.sh pushes
+# master. There, only a pull request runs a job: every job below carries the condition
+# `github.repository != '<mirror>' || github.event_name == 'pull_request'`, so a sync, a
+# schedule or a manual dispatch pays no minutes. Elsewhere it is always true, and
+# api/backend/tests/test_workflow_mirror_guard.py evaluates it on every trigger.
+
 on:
   push:
     branches: [master]
@@ -113,6 +120,7 @@ concurrency:
 
 jobs:
   resource-ownership:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
@@ -131,6 +139,7 @@ jobs:
           path: reports/reliability-lot0/
 
   offline-backend:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     defaults:
@@ -166,6 +175,7 @@ jobs:
           DEBUG: "true"
 
   offline-frontend:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     defaults:
@@ -195,6 +205,7 @@ jobs:
   # refuses every live option itself. No `needs:` on purpose — this is a leak
   # gate, it must run even when another suite fails.
   audit-artifacts:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     defaults:
@@ -211,6 +222,7 @@ jobs:
           --frontend-fixture ../../frontend/src/lib/data/__fixtures__/golden-cases.ts
 
   postgis-integration:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     needs: [resource-ownership, offline-backend, offline-frontend]
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     # 45, not 30: this job provisions a disposable PostGIS container and replays
@@ -393,6 +405,7 @@ jobs:
           tests/test_golden_cases_contract.py::test_lifecycle_source_sql_executes_independently_on_091_facts
 
   recovery-image:
+    if: github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request'
     needs: [resource-ownership, offline-backend]
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
@@ -457,7 +470,7 @@ jobs:
             ${{ runner.temp }}/l11-recovery-${{ github.run_id }}-${{ github.run_attempt }}/recovery.xml
 
   required-contracts:
-    if: ${{ always() }}
+    if: ${{ always() && (github.repository != 'AnythingLegalConsidered/app-datacommune-auto' || github.event_name == 'pull_request') }}
     needs: [resource-ownership, offline-backend, offline-frontend, audit-artifacts, postgis-integration, recovery-image]
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
