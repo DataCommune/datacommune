@@ -141,6 +141,7 @@ export const COVERED_FIELD_IDS = [
 	'dpe.indicateurs.part_fg_pct',
 	'dpe.dpe_passoires_pct',
 	'dpe.dpe_median',
+	'dpe.construction.effectif',
 	'dpe.annee_construction_mediane',
 	'equipements.nb_equipements',
 	'scolaire.nb_etablissements_scolaires',
@@ -454,9 +455,13 @@ const EXPLICATIONS = {
 		definition:
 			'Classe énergie du milieu quand les diagnostics de performance énergétique (DPE) de la commune dont la classe est connue sont rangés de A (très performant) à G (très énergivore).'
 	},
+	'dpe.construction.effectif': {
+		definition:
+			"Nombre de diagnostics de performance énergétique (DPE) qui renseignent l'année de construction. Un même logement peut avoir plusieurs diagnostics."
+	},
 	'dpe.annee_construction_mediane': {
 		definition:
-			"Année de construction médiane des logements ayant fait l'objet d'un DPE (diagnostic de performance énergétique) : la moitié ont été construits avant, l'autre moitié après. Elle ne décrit que les logements ayant un DPE, pas tout le bâti de la commune."
+			"Année de construction médiane des bâtiments ayant fait l'objet d'un DPE (diagnostic de performance énergétique). Seuls les diagnostics avec une année de construction renseignée entrent dans le calcul. Un même logement peut avoir plusieurs diagnostics."
 	},
 
 	// --- équipements, scolaire, patrimoine, foncier, réseaux ---

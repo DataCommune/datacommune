@@ -203,6 +203,22 @@ describe('Commune themes (D-46) — one theme per field, served states, no empty
 	const periodRows = (commune: CommuneSynthese = HISTORICAL_85191, sources: SourceAttribution[] = PERIOD_SOURCES) =>
 		themesCommune(commune, sources).flatMap(theme => theme.lignes);
 
+	it('keeps distinct DPE populations in the energy panel and exports', () => {
+		const classe = { effectif: 1200, date_etablissement_min: '2021-07-01', date_etablissement_max: '2026-11-24', dates_etablissement_inconnues: 0 };
+		const construction = { ...classe, effectif: 870, date_etablissement_min: '2022-10-10' };
+		const rows = periodRows({ ...HISTORICAL_85191, contexte_dpe: { classe, construction } });
+		for (const field of ['dpe.dpe_median', 'dpe.dpe_passoires_pct']) {
+			const row = rows.find(item => item.fieldId === field)!;
+			expect(row.periode).toBe('du 1er juillet 2021 au 24 novembre 2026');
+			expect(row.volet).toContainEqual({ terme: 'Effectif', valeur: '1 200 diagnostics de classe connue' });
+			expect(row.contexteExport).toContain('1 200 diagnostics de classe connue');
+			expect(row.contexteExport).toContain(row.periode);
+		}
+		const year = rows.find(item => item.fieldId === 'dpe.annee_construction_mediane')!;
+		expect(year.periode).toBe('du 10 octobre 2022 au 24 novembre 2026');
+		expect(year.contexteExport).toContain('870 diagnostics avec année de construction');
+	});
+
 	it('keeps source periods distinct from imports on the historical 85191 rows', () => {
 		const rows = periodRows();
 		const find = (field: string) => rows.find(row => row.fieldId === field)!;

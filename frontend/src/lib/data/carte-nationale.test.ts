@@ -46,6 +46,12 @@ describe('classes à seuils fixes (D-11)', () => {
 });
 
 describe('accords et formats de périodes', () => {
+	it('uses the actual closed years covered by an October delivery', () => {
+		const periode = formaterPeriodeDvf('5ans', { debut: '2022-01-01', fin: '2025-12-31', annee_debut: 2022, annee_fin: 2025 });
+		const texte = remplirGabarit('T-07', { n_12m: '21', n_5ans: '12', periode: periode.phrase });
+		expect(texte).toContain('de 2022 à 2025');
+		expect(texte).not.toContain('cinq ans');
+	});
 	it('accords singulier / pluriel de T-59, T-62, T-70', () => {
 		expect(accordVentes(1)).toBe('1 vente');
 		expect(accordVentes(1234)).toBe('1\u202f234 ventes');

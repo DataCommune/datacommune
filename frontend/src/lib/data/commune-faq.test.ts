@@ -34,6 +34,21 @@ describe('faqCommune — computed answers (04.7-15 T4)', () => {
 		expect(reponse(COMMUNE_DPE_15, 'classe-frequente')).toBe('La classe E est la plus fréquente parmi les 3 456 diagnostics de classe connue.');
 	});
 
+	it('answers with a median, dates and count when the public flat context is complete', () => {
+		const classe = { effectif: 1278, date_etablissement_min: '2022-07-01', date_etablissement_max: '2026-11-24', dates_etablissement_inconnues: 0 };
+		const commune: CommuneSynthese = { ...COMMUNE_DPE_15, indicateurs_dpe: null, dpe_median: 'C', dpe_passoires_pct: 4.3,
+			contexte_dpe: { classe, construction: classe } };
+		const text = reponse(commune, 'classe-mediane')!;
+		expect(text).toContain('classe médiane est C');
+		expect(text).toContain('1 278 diagnostics de classe connue');
+		expect(text).toContain('du 1er juillet 2022 au 24 novembre 2026');
+		expect(text).toContain('4,3 %');
+		expect(text).not.toContain('plus fréquente');
+		expect(reponse({ ...commune, contexte_dpe: null }, 'classe-mediane')).toBeUndefined();
+		expect(reponse({ ...commune, contexte_dpe: { classe: { ...classe, dates_etablissement_inconnues: 1 }, construction: classe } }, 'classe-mediane')).toBeUndefined();
+		expect(JSON.stringify(faqJsonLd(faqCommune(commune, null, NOM)))).toContain(text);
+	});
+
 	it('the population answer cites the served figure and its year', () => {
 		const commune = { ...COMMUNE_DPE_15, population: 21500, annee_demographie: 2022 } as CommuneSynthese;
 		expect(reponse(commune, 'population')).toBe('Challans compte 21 500 habitants (2022, INSEE).');

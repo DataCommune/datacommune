@@ -67,6 +67,21 @@ Le manifeste et les logs serveur sont sous `%TEMP%/dc-test-runs/<run>/`. Chaque 
 
 ## Imports
 
+**DVF du premier semestre 2026.** Le choix par défaut et `--millesime 2026-06` visent la même
+[livraison du 20 octobre 2026](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees).
+Le millésime désigne le dernier mois couvert. Le producteur corrige aussi les ventes passées et
+ses identifiants changent entre deux livraisons. Remplacer ensemble les six références et leurs
+empreintes dans `api/backend/app/etl_dvf/annual.py` à la livraison suivante. Conserver les anciens
+imports par le rejeu de leur archive. Les anciens millésimes par département restent accessibles
+via le chemin historique si le producteur les conserve.
+
+Chaque import télécharge les fichiers nationaux, même pour une instance restreinte. Il vérifie
+le format gzip et le SHA-256 avant de décompresser, puis répartit les lignes des départements
+hébergés dans `raw/AAAA/dept.csv`. Ces fichiers de traitement servent au rejeu. Ils gardent les
+colonnes, les valeurs et l'ordre des lignes de chaque département. Le conteneur gzip national
+est temporaire. Un fichier manquant, une empreinte différente, un département manquant dans
+une année ou un écart de lignes au chargement interrompt la publication.
+
 **Reprise après interruption.** Le checkpoint v2 lie les fichiers et leurs empreintes à la source, au millésime et aux départements. Un ancien checkpoint, des entrées différentes, une table temporaire absente ou un stock incohérent déclenchent une reconstruction du candidat temporaire. Une interruption pendant un chargement ou un filtre laisse une intention persistée : la reprise reconstruit aussi ce candidat, afin de ne pas répéter un chargement déjà commité. Le stock publié reste soumis aux gates habituelles. `total_rows_loaded` et les gates comptent le stock candidat après filtre ; les étapes `stage:*` décrivent les chargements de la seule invocation. Ces contrôles ajoutent une relecture des fichiers et des recomptages ; leurs coûts aux volumes nationaux restent à mesurer.
 
 **Génération précédente.** La candidate est créée journalisée et publiée telle quelle, sans réécriture ; les tables plates sont non journalisées et, pour ARCEP, BD TOPO, cadastre et DPE, supprimées avant la construction des index. Après une publication réussie, la table `<table>_old` du jeu est supprimée dans la même transaction que la réparation des vues matérialisées ; si cette réparation échoue, rien n'est supprimé et la publication reste acquise. Il n'y a donc plus de retour arrière instantané par `_old` : on revient à une génération antérieure en rejouant son import (`run_etl --from-archive` pour les pipelines qui l'acceptent, sinon téléchargement du millésime nommé). Les `_old` laissées par du code antérieur se purgent par `python -m app.scheduler.run_job purge-old-tables` (sans délai, même règle de transaction).

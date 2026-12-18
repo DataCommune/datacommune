@@ -19,6 +19,7 @@ export type ColonnePlate = Exclude<
 	| 'code_region'
 	| 'indicateurs_dvf'
 	| 'indicateurs_dpe'
+	| 'contexte_dpe'
 	| 'loyers_appartement'
 	| 'loyers_maison'
 	| 'etats'

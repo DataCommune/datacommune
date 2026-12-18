@@ -24,7 +24,7 @@ export const GABARITS = {
 	'T-06': 'Période',
 	'T-06-v1': '{annees}',
 	'T-06-v2': '12 derniers mois',
-	'T-07': `Sur 12${NB}mois, {n_12m} communes de métropole ont moins de 5 ventes${NNB}; sur cinq ans, {n_5ans}.`,
+	'T-07': `Sur 12${NB}mois, {n_12m} communes de métropole ont moins de 5 ventes. On en compte {n_5ans} {periode}.`,
 	'T-08': `Mêmes seuils partout et à toute date${NB}: une couleur veut dire la même chose d’une région à l’autre.`,
 	'T-09': 'Une médiane exige au moins 5 ventes. On peut relever ce seuil, jamais le baisser.',
 	'T-09-v1': `Seuil relevé par vous${NNB}; la règle publiée reste 5.`,
@@ -285,7 +285,10 @@ export function formaterDateLongue(iso: string | null): string {
 }
 
 export function formaterPeriodeDvf(periode: Extract<PeriodeFichier, '5ans' | '12m'>, bornes: PeriodeCarte): { puce: string; phrase: string } {
-	if (periode === '5ans' && bornes.annee_debut !== null && bornes.annee_fin !== null) {
+	if (periode === '5ans') {
+		if (bornes.annee_debut === null || bornes.annee_fin === null) {
+			return { puce: 'Années complètes', phrase: 'sur les années complètes' };
+		}
 		const vars = { annee_debut: bornes.annee_debut, annee_fin: bornes.annee_fin };
 		return { puce: remplirGabarit('T-84', vars), phrase: remplirGabarit('T-85', vars) };
 	}

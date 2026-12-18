@@ -93,13 +93,13 @@
 	const periodeFichierActive = $derived<PeriodeFichier>(etat.couche === 'dpe' ? 'dpe' : etat.periode);
 
 	const periodeLabel = $derived.by(() => {
-		if (!pointeur) return etat.periode === '12m' ? GABARITS['T-06-v2'] : '2021 à 2025';
+		if (!pointeur) return etat.periode === '12m' ? GABARITS['T-06-v2'] : 'Années complètes';
 		return formaterPeriodeDvf(etat.periode, etat.periode === '5ans' ? pointeur.periode_5ans : pointeur.periode_12m)
 			.puce;
 	});
 
 	const periodePhrase = $derived.by(() => {
-		if (!pointeur) return etat.periode === '12m' ? '12 derniers mois' : 'de 2021 à 2025';
+		if (!pointeur) return etat.periode === '12m' ? '12 derniers mois' : 'sur les années complètes';
 		return formaterPeriodeDvf(etat.periode, etat.periode === '5ans' ? pointeur.periode_5ans : pointeur.periode_12m)
 			.phrase;
 	});

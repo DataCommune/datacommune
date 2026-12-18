@@ -38,6 +38,7 @@ import {
 	AUCUNE_VENTE,
 	dateEnLettres,
 	flatCommunePeriod,
+	flatDpeEffectif,
 	jourEnLettres,
 	LIBELLE_PERIODE_ENTAMEE,
 	LIBELLE_TENDANCE,
@@ -510,15 +511,16 @@ function lireDpe(commune: CommuneSynthese, sources: Sources): Lecture {
 	if (block) return lireBlocDpe(block, idModes, idMediane);
 	const etat = etatColonne(commune, 'dpe_median', 'dpe.dpe_median');
 	const classe = etat.kind === 'valeur' && CLASSES_DPE.includes(etat.texte) ? [etat.texte as EnergyClass] : undefined;
-	// Only the median is served: the marker says so in its title (03-17 V27, F36), and its line says
-	// that no size nor period is published (M-7), a text of absence, not a value.
+	const fieldId = 'dpe.dpe_median';
+	const periode = flatCommunePeriod(commune, sources, 'dpe', null, fieldId);
+	const effectif = flatDpeEffectif(commune, fieldId) ?? 'Effectif non renseigné';
 	return {
 		libelle: 'Classe DPE médiane',
 		definition: DEFINITIONS.dpeMediane,
-		lignes: [ligne({ id: 'dpe_median', fieldId: 'dpe.dpe_median', libelle: null, etat,
-			effectif: 'Effectif non renseigné', fenetre: flatCommunePeriod(commune, sources, 'dpe'), classes: classe }, valeurBrute(commune, 'dpe_median'))],
+		lignes: [ligne({ id: 'dpe_median', fieldId, libelle: null, etat,
+			effectif, fenetre: periode, classes: classe }, valeurBrute(commune, 'dpe_median'))],
 		provenance: provenanceColonne(sources, 'dpe'), methode: null, limites: LIMITES_DPE,
-		periode: flatCommunePeriod(commune, sources, 'dpe')
+		periode
 	};
 }
 

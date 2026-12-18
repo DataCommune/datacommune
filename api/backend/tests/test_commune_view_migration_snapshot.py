@@ -36,13 +36,13 @@ MIGRATION = (
     / "118_carte_passage_cog.py"
 )
 # The latest snapshot migration: its frozen chain is the application DDL.
-LATEST = MIGRATION.with_name("120_synthese_cog_courant.py")
+LATEST = MIGRATION.with_name("122_dvf_dpe_context.py")
 _NEW_MIGRATION = (
     "The application DDL of the commune view chain "
     "(app/commune/matview_ddl.py) differs from the frozen copy of migration "
-    "120. Every change of that DDL needs a NEW migration shipping the new "
+    "122. Every change of that DDL needs a NEW migration shipping the new "
     "snapshot (see the matview_ddl.py docstring); never edit 098, 106, 111, "
-    "112, 115, 117, 118 nor 120 once it left its branch."
+    "112, 115, 117, 118, 120 nor 122 once it left its branch."
 )
 # The statements of the view of values in the map: its DROP, CREATE, index.
 _VALEURS = slice(0, 3)
@@ -65,6 +65,10 @@ def _migration_117():
 
 def _latest():
     return _module(LATEST, "migration_latest")
+
+
+def _migration_120():
+    return _module(MIGRATION.with_name("120_synthese_cog_courant.py"), "m120")
 
 
 def test_frozen_statements_equal_the_application_ddl():
@@ -101,7 +105,7 @@ def test_only_the_view_of_values_differs_from_migration_117():
     ]
     assert len(differents) == 1
     (index,) = differents
-    assert apres[index] == _latest().STATEMENTS[index]
+    assert apres[index] == _migration_120().STATEMENTS[index]
     assert (
         apres[index]
         .lstrip()
@@ -111,10 +115,12 @@ def test_only_the_view_of_values_differs_from_migration_117():
 
 def test_the_upgrade_rebuilds_the_view_of_values_only():
     valeurs = _migration().VALEURS_STATEMENTS
-    assert tuple(carte_statements()[_VALEURS]) == valeurs
+    before = _migration_120().STATEMENTS
+    offset = before.index(carte_statements()[0])
+    assert before[offset : offset + 3] == valeurs
     assert valeurs == (
         f"DROP MATERIALIZED VIEW IF EXISTS {CARTE_VALEURS_VIEW}",
-        matview_ddl.CARTE_VALEURS_CREATE_SQL,
+        before[offset + 1],
         "CREATE UNIQUE INDEX idx_carte_valeurs_code_niveau "
         f"ON {CARTE_VALEURS_VIEW} (code, niveau)",
     )
@@ -159,7 +165,7 @@ def _locked(migration, *statements: str) -> list[str]:
 def test_upgrade_sends_the_lock_the_table_then_the_view_of_values():
     migration = _migration()
     assert _sent(migration, migration.upgrade) == _locked(
-        migration, *migration.PASSAGE_TABLE_SQL, *carte_statements()[_VALEURS]
+        migration, *migration.PASSAGE_TABLE_SQL, *migration.VALEURS_STATEMENTS
     )
 
 
@@ -200,7 +206,7 @@ def test_no_statement_of_the_migration_holds_a_percent_sign():
 
 def test_120_changes_the_synthese_and_the_yearly_series_only():
     """D1: every other view is that of 118, text for text."""
-    avant, apres = _migration().STATEMENTS, _latest().STATEMENTS
+    avant, apres = _migration().STATEMENTS, _migration_120().STATEMENTS
     assert len(avant) == len(apres)
     differents = {
         b.lstrip().split(" AS")[0] for a, b in zip(avant, apres, strict=True) if a != b
@@ -209,18 +215,23 @@ def test_120_changes_the_synthese_and_the_yearly_series_only():
         "CREATE MATERIALIZED VIEW v_commune_synthese",
         "CREATE MATERIALIZED VIEW v_commune_dvf_annuel",
     }
-    assert _latest().down_revision == "119_recherche_rayon"
-    assert _latest().revision == "120_synthese_cog_courant"
+    assert _migration_120().down_revision == "119_recherche_rayon"
+    assert _migration_120().revision == "120_synthese_cog_courant"
 
 
 def test_120_upgrade_rebuilds_both_views_and_downgrade_restores_118():
-    latest = _latest()
-    synthese = matview_ddl.CREATE_SQL
+    latest = _migration_120()
+    synthese = next(
+        s
+        for s in latest.STATEMENTS
+        if s.lstrip().startswith("CREATE MATERIALIZED VIEW v_commune_synthese AS")
+    )
+    yearly = latest.STATEMENTS.index(matview_ddl.annuel_statements()[0])
     attendus = [
         matview_ddl.DROP_SQL,
         synthese,
         *matview_ddl.INDEX_SQLS,
-        *matview_ddl.annuel_statements(),
+        *latest.STATEMENTS[yearly : yearly + 3],
     ]
     assert _sent(latest, latest.upgrade) == _locked(latest, *attendus)
     avant = _migration().STATEMENTS
@@ -231,6 +242,38 @@ def test_120_upgrade_rebuilds_both_views_and_downgrade_restores_118():
     assert len(restaures) == len(attendus) + 2
     assert not [s for s in restaures if "%" in s]
     assert not [s for s in _sent(latest, latest.upgrade) if "%" in s]
+
+
+def test_122_rebuilds_only_the_four_changed_views_and_restores_120():
+    latest, previous = _latest(), _migration_120()
+    assert latest.down_revision == "121_dpe_remplacant_index"
+    assert latest.revision == "122_dvf_dpe_context"
+    changed = [
+        new.lstrip().split(" AS")[0]
+        for old, new in zip(previous.STATEMENTS, latest.STATEMENTS, strict=True)
+        if old != new
+    ]
+    assert changed == [
+        "CREATE MATERIALIZED VIEW v_commune_dpe",
+        "CREATE MATERIALIZED VIEW v_commune_synthese",
+        "CREATE MATERIALIZED VIEW v_commune_dvf_annuel",
+        "CREATE MATERIALIZED VIEW v_carte_valeurs",
+    ]
+    for step, snapshot in ((latest.upgrade, latest), (latest.downgrade, previous)):
+        statements = snapshot.STATEMENTS
+        expected = [matview_ddl.DROP_SQL]
+        for view in changed:
+            i = next(
+                i
+                for i, s in enumerate(statements)
+                if s.lstrip().startswith(view + " AS")
+            )
+            if view.endswith("v_commune_synthese"):
+                expected.extend(statements[i : i + 3])
+            else:
+                expected.extend(statements[i - 1 : i + 2])
+        assert _sent(latest, step) == _locked(latest, *expected)
+        assert not any("%" in s for s in expected)
 
 
 def test_the_map_views_read_the_tables_never_a_view():

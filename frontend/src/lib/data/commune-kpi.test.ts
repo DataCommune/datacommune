@@ -313,6 +313,24 @@ describe('communeKpis — tendance non publiée (04.5-03, 4.9)', () => {
 });
 
 describe('communeKpis — ④ DPE dominant', () => {
+	it('shows the dated population of the flat median, including a single-day observation', () => {
+		const classe = { effectif: 1234, date_etablissement_min: '2021-07-01', date_etablissement_max: '2026-11-24', dates_etablissement_inconnues: 0 };
+		const marker = (values: Partial<typeof classe>) => kpi({
+			...FLAT, dpe_median: 'D',
+			contexte_dpe: { classe: { ...classe, ...values }, construction: { ...classe, effectif: 21 } }
+		}, 'dpe-dominant');
+		const median = marker({});
+		expect(median.libelle).toBe('Classe DPE médiane');
+		expect(median.lignes[0].effectif).toBe('1 234 diagnostics de classe connue');
+		expect(median.lignes[0].fenetre).toBe('du 1er juillet 2021 au 24 novembre 2026');
+		expect(median.volet).toContainEqual({ terme: 'Période', valeur: median.lignes[0].fenetre });
+		expect(median.volet).toContainEqual({ terme: 'Effectif', valeur: median.lignes[0].effectif });
+		const only = marker({ effectif: 1, date_etablissement_min: '2026-11-24' });
+		expect(only.lignes[0].fenetre).toBe('le 24 novembre 2026');
+		expect(only.lignes[0].effectif).toBe('1 diagnostic de classe connue');
+		expect(marker({ dates_etablissement_inconnues: 2 }).lignes[0].fenetre).toContain('2 dates inconnues');
+	});
+
 	it('gives the served modes in A→G order, the ordinal median and « sur {n} diagnostics »', () => {
 		const dpe = kpi(BLOCKS, 'dpe-dominant');
 		const [modes, mediane] = dpe.lignes;

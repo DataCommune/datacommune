@@ -26,6 +26,7 @@ from app.commune.schemas import (
     ResultatCommuneSynthese,
     apply_commune_coverage,
     commune_coverage,
+    commune_field_id,
 )
 from app.database import get_db
 from app.datasets.provenance import ProvenanceFacts
@@ -71,6 +72,36 @@ def test_every_column_has_a_source_or_is_declared_non_semantic():
     assert not set(COMMUNE_FIELD_SOURCES) & identity
     assert set(COMMUNE_FIELD_SOURCES.values()) <= set(COMMUNE_SOURCE_KEYS)
     assert set(COMMUNE_SOURCE_KEYS) <= set(DATASET_CATALOG)
+
+
+def test_dpe_context_respects_coverage_and_uses_the_diagnostic_contract():
+    known = {
+        "effectif": 17,
+        "date_etablissement_min": "2022-11-30",
+        "date_etablissement_max": "2026-10-30",
+        "dates_etablissement_inconnues": 1,
+    }
+    context = {"classe": known, "construction": {**known, "effectif": 13}}
+    row = {**ROW, "contexte_dpe": context}
+    scope = InstanceScope(frozenset(set(COMMUNE_SOURCE_KEYS) - {"dpe"}), ("44",))
+    assert (
+        apply_commune_coverage(row, commune_coverage(scope, "44109"))["contexte_dpe"]
+        is None
+    )
+    served = apply_commune_coverage(row, commune_coverage(WITH_EQUIPEMENTS, "44109"))
+    assert (
+        ResultatCommuneSynthese(**served).model_dump(mode="json")["contexte_dpe"]
+        == context
+    )
+    assert commune_field_id(("contexte_dpe", "classe", "effectif")) == (
+        "dpe.indicateurs.population.classes_connues"
+    )
+    assert commune_field_id(("contexte_dpe", "construction", "effectif")) == (
+        "dpe.construction.effectif"
+    )
+    assert commune_field_id(
+        ("contexte_dpe", "classe", "dates_etablissement_inconnues")
+    ) == ("dpe.indicateurs.dates_etablissement_inconnues")
 
 
 def test_a_non_hosted_source_is_null_with_its_reason_never_zero():

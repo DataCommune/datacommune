@@ -26,6 +26,20 @@ Le lecteur pressé lit les sections 1, 2, 4 et 5. La section 3 sert à vérifier
    commune) et un état : servi, zéro, manquant, hors couverture ou panne (section 4).
 6. **Ce qu'on refuse d'en conclure.** Un prix médian de commune n'est pas le prix d'un logement (section 5).
 
+### Périodes des ventes et des diagnostics
+
+La [livraison DVF d'octobre 2026](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees)
+couvre les ventes du 1er juillet 2021 au 30 juin 2026. Les prix sur douze mois vont du 30 juin 2025
+au 30 juin 2026 inclus. La courbe annuelle et la carte des années complètes utilisent 2022 à 2025.
+Le second semestre 2021 et le premier semestre 2026 restent dans l'historique des ventes.
+
+Le champ `contexte_dpe` de la fiche donne deux effectifs et les dates extrêmes d'établissement
+des diagnostics correspondants. La classe médiane et la part F/G utilisent les diagnostics
+classés de A à G (`classe`). L'année médiane de construction utilise ceux qui précisent cette année
+(`construction`). Un même logement peut avoir plusieurs diagnostics. Les documents retirés ou
+désactivés sont exclus. Un diagnostic sans date reste dans l'effectif et compte aussi dans
+`dates_etablissement_inconnues`. Les dates dépendent de la commune et de l'indicateur.
+
 ## 3. La vie d'un chiffre
 
 > Cette section s'adresse aux lecteurs techniques : elle donne, pour chaque étape, le fichier qui la fait et le
@@ -67,8 +81,8 @@ Les chemins partent de la racine du dépôt. Les tests Python sont nommés depui
 
 | Étape | Ce qui la fait | Test qui la prouve | Ce que le test refuse |
 |---|---|---|---|
-| 1. Télécharger les fichiers DVF | `api/backend/app/etl/download.py` (`verified_download_gz`), `api/backend/app/etl_dvf/pipeline.py` | `tests/test_etl.py::TestGzipIntegrity::test_truncated_gzip` ; `tests/etl/test_dvf_gate.py::TestDvfExpectedFileCount::test_outage_keeps_strict_denominator` | un fichier compressé tronqué ; une panne du serveur source (trop de fichiers introuvables) prise pour des années absentes, ce qui laisserait passer un import vide |
-| 2. Archiver la source telle que reçue | `api/backend/app/etl/source_archive.py` | `tests/etl/test_source_archive.py::test_existing_object_of_same_size_but_other_content_is_never_reused` ; `tests/integration/test_dvf_archive_replay.py::test_a_record_of_a_run_that_did_not_succeed_is_refused_before_any_write` | un fichier archivé remplacé par un contenu différent ; le rejeu d'un import qui n'avait pas réussi |
+| 1. Télécharger et vérifier les fichiers DVF | `api/backend/app/etl/download.py`, `api/backend/app/etl_dvf/pipeline.py` et `annual.py` | `tests/etl/test_dvf_annual.py` et `tests/test_etl.py::TestGzipIntegrity::test_truncated_gzip` | un fichier tronqué, absent, remplacé ou incomplet |
+| 2. Archiver les fichiers de traitement par département | `api/backend/app/etl/source_archive.py` | `tests/etl/test_source_archive.py::test_existing_object_of_same_size_but_other_content_is_never_reused` et `tests/integration/test_dvf_archive_replay.py::test_a_record_of_a_run_that_did_not_succeed_is_refused_before_any_write` | un fichier archivé remplacé par un contenu différent ou le rejeu d'un import qui n'avait pas réussi |
 | 3. Reprendre un import interrompu | `api/backend/app/etl/checkpoint.py` | `tests/etl/test_resume_contract.py::test_changed_source_bytes_with_same_name_rebuilds` ; `tests/etl/test_resume_contract.py::test_etl02_both_dvf_years_survive_resume` | une reprise sur un fichier qui a changé sous le même nom ; une année perdue à la reprise |
 | 4. Une ligne par vente, et sa classe | `api/backend/app/etl_dvf/reconstruction.py`, `api/backend/app/etl_dvf/qualification.py` | `tests/test_dvf_qualification.py::test_prix_compte_une_fois` ; `tests/test_dvf_qualification.py::test_pornichet_non_attribuable` ; `tests/test_dvf_qualification.py::test_vefa_avec_surface_reste_hors_stats` | un prix multiplié par le nombre de lignes d'une vente ; un prix au m² calculé pour une vente qui mêle logements et commerce ; une vente sur plan dans les statistiques |
 | 5. Contrôler avant de publier | `api/backend/app/etl/runner.py` (plancher de lignes), `api/backend/app/etl/publication_validation.py`, `api/backend/app/validation/validators/dvf.py` | `tests/etl/test_runner.py::TestGate01MinRowCount::test_base_default_applies_fallback_floor` ; `tests/integration/test_validator_dvf.py::test_a_loss_of_fourteen_percent_fails` | une table presque vide mise à la place de la table servie ; une perte de 14 % des lignes lues |
@@ -81,8 +95,6 @@ Les chemins partent de la racine du dépôt. Les tests Python sont nommés depui
 
 Trous connus, écrits plutôt que cachés :
 
-- Le contrôle des colonnes attendues d'un fichier DVF (`validate_schema` dans `api/backend/app/etl_dvf/pipeline.py`)
-  n'est pas couvert par un test propre au DVF.
 - Le test de bout en bout de l'étape 7 calcule la médiane des maisons. Pour les appartements, le seuil et l'état
   passent par l'API dans le test de l'étape 8, mais la valeur de la médiane n'y est comparée à aucun calcul fait à la
   main.

@@ -3044,6 +3044,27 @@
         "title": "ContexteCarte",
         "type": "object"
       },
+      "ContexteDpe": {
+        "description": "Populations of the class statistics and the construction year.",
+        "properties": {
+          "classe": {
+            "$ref": "#/components/schemas/PopulationStatistiqueDpe",
+            "description": "Diagnostics de classe connue (A à G).",
+            "x-source": "datacommune"
+          },
+          "construction": {
+            "$ref": "#/components/schemas/PopulationStatistiqueDpe",
+            "description": "Diagnostics avec année de construction.",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "classe",
+          "construction"
+        ],
+        "title": "ContexteDpe",
+        "type": "object"
+      },
       "ContoursMetropole": {
         "description": "The paths of metropolitan France for the shareable image (D-19).\n\nOne compact row per place (``colonnes`` names its cells): its code, its\nlevel and its SVG path in ``projection`` (Lambert-93), simplified to\n``tolerance_m`` metres and rounded to 100 m. SVG paths count their\nordinates downwards: a point of northing ``n`` is drawn at ``-n``.\nCommunes and arrondissements, and the departements for their boundaries.",
         "properties": {
@@ -7603,7 +7624,7 @@
         "type": "object"
       },
       "GenerationCarte": {
-        "description": "Pointer of the national map: what the files of values are keyed on.\n\n``generation`` keys the three files of values: a UUID derived from every\ninput of their content (the generations of DVF, DPE and the census, the\nversion of the contours, the form of the files); any of them changes, it\nchanges. ``generation_dvf`` and ``generation_dpe`` are the generations of\nthe latest publication of each source (``etl_publications``), which\nsurvive a dump and a restore; ``publie_le_*`` is when that publication\ncompleted. ``version_contours``\nkeys the tiles of contours and the paths of the image: a fingerprint of the\nreferential as they serve it. ``periode_5ans``: the five closed calendar\nyears; ``periode_12m``: the twelve months up to the latest sale;\n``periode_dpe``: the dates of the documents read. ``rattachements``: the\nformer codes of merged communes counted in their commune of today;\n``orphelins``: the codes of value left without a contour, each with why.",
+        "description": "Pointer of the national map: what the files of values are keyed on.\n\n``generation`` keys the three files of values: a UUID derived from every\ninput of their content (the generations of DVF, DPE and the census, the\nversion of the contours, the form of the files); any of them changes, it\nchanges. ``generation_dvf`` and ``generation_dpe`` are the generations of\nthe latest publication of each source (``etl_publications``), which\nsurvive a dump and a restore; ``publie_le_*`` is when that publication\ncompleted. ``version_contours``\nkeys the tiles of contours and the paths of the image: a fingerprint of the\nreferential as they serve it. ``periode_5ans``: up to five complete calendar\nyears (four with an October delivery); ``periode_12m``: the twelve months\nup to the latest sale;\n``periode_dpe``: the dates of the documents read. ``rattachements``: the\nformer codes of merged communes counted in their commune of today;\n``orphelins``: the codes of value left without a contour, each with why.",
         "properties": {
           "contours_sans_valeur": {
             "$ref": "#/components/schemas/ContoursSansValeur",
@@ -10046,6 +10067,58 @@
           "revision_non_verifiee"
         ],
         "title": "PopulationDpeIndicateur",
+        "type": "object"
+      },
+      "PopulationStatistiqueDpe": {
+        "description": "Dates and size of the document population of one commune statistic.",
+        "properties": {
+          "date_etablissement_max": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Etablissement Max",
+            "x-source": "datacommune"
+          },
+          "date_etablissement_min": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Etablissement Min",
+            "x-source": "datacommune"
+          },
+          "dates_etablissement_inconnues": {
+            "minimum": 0.0,
+            "title": "Dates Etablissement Inconnues",
+            "type": "integer",
+            "x-source": "datacommune"
+          },
+          "effectif": {
+            "description": "Nombre de diagnostics retenus.",
+            "minimum": 0.0,
+            "title": "Effectif",
+            "type": "integer",
+            "x-source": "datacommune"
+          }
+        },
+        "required": [
+          "effectif",
+          "date_etablissement_min",
+          "date_etablissement_max",
+          "dates_etablissement_inconnues"
+        ],
+        "title": "PopulationStatistiqueDpe",
         "type": "object"
       },
       "Position": {
@@ -15086,6 +15159,18 @@
             ],
             "description": "Code INSEE de la commune dont la zone est un arrondissement (75112 → 75056) ; null pour une commune.",
             "title": "Commune Parent",
+            "x-source": "datacommune"
+          },
+          "contexte_dpe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContexteDpe"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Effectifs et dates d'établissement pour la classe médiane et la part F/G, puis pour l'année de construction médiane. Plusieurs diagnostics peuvent concerner un même logement. Null en l'absence de données ou hors couverture.",
             "x-source": "datacommune"
           },
           "couverture": {

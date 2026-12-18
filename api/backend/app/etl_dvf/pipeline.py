@@ -8,11 +8,13 @@ into the partitioned staging table, and swaps atomically.
 
 import asyncio
 import csv
+import hashlib
 import json
 import logging
 import time
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import httpx
 import psycopg
@@ -24,7 +26,12 @@ from app.etl.base import (
     BasePipeline,
     check_millesime_label,
 )
-from app.etl.download import get_download_dir, verified_download_gz
+from app.etl.download import (
+    decompress_gz_bounded,
+    get_download_dir,
+    verified_download,
+    verified_download_gz,
+)
 from app.etl.errors import FatalInputError
 from app.etl.source_archive import (
     SourceArchiveError,
@@ -32,6 +39,7 @@ from app.etl.source_archive import (
     _check_names,
     compose_run_id,
 )
+from app.etl_dvf.annual import ANNUAL_FILES, VINTAGE, split_year
 from app.etl_dvf.config import (
     DOWNLOAD_TIMEOUT,
     EXPECTED_COLUMNS,
@@ -98,6 +106,7 @@ class DvfPipeline(BasePipeline):
         self._not_found_count: int = 0
         # Files of the archived record during a replay; None otherwise.
         self._replayed_file_count: int | None = None
+        self._annual_rows: int | None = None
         # Window of the mutation dates this run publishes, read at the swap
         # (C24); None until then.
         self._published_window: str | None = None
@@ -145,6 +154,7 @@ class DvfPipeline(BasePipeline):
         self._check_complete_edition(replay.run_id, pairs)
         self._check_lineage_succeeded(replay)
         paths = replay.link(directory)
+        self._annual_rows = None
         self._replayed_file_count = len(paths)
         return paths
 
@@ -285,7 +295,9 @@ class DvfPipeline(BasePipeline):
     def expected_file_count(self) -> int:
         """Files the success ratio divides by (read by the runner after download).
 
-        The `latest` mirror prunes old vintages and never publishes DVF for
+        National files yield exactly one part per hosted department and year.
+        No missing part is acceptable. For older explicit pins the historical
+        mirror prunes old vintages and never publishes DVF for
         Alsace-Moselle (57/67/68); both return 404 and produce no file.  Those
         legitimate absences are subtracted so a complete refresh is not failed
         by files that cannot exist.  A 5xx/timeout raises (not a 404) and stays
@@ -305,10 +317,19 @@ class DvfPipeline(BasePipeline):
         if self._replayed_file_count is not None:
             return self._replayed_file_count
         depts = self.expected_department_coverage
+        if self._annual_rows is not None:
+            return len(ANNUAL_FILES) * len(depts)
         theoretical = len(YEARS) * len(depts)
         if self._not_found_count > theoretical * _MAX_NOT_FOUND_RATIO:
             return theoretical
         return theoretical - self._not_found_count
+
+    @property
+    def min_success_ratio(self) -> float:
+        # A failed department would silently remove a year of its sales.
+        if self._annual_rows is not None or self._replayed_file_count is not None:
+            return 1.0
+        return super().min_success_ratio
 
     @property
     def min_staging_rows(self) -> int:
@@ -319,6 +340,8 @@ class DvfPipeline(BasePipeline):
         """The common resume identity plus the layout of the flat table."""
         identity = json.loads(super().checkpoint_identity(scope_key))
         identity["flat_layout"] = _FLAT_LAYOUT
+        if self.pinned_millesime in (None, VINTAGE):
+            identity["edition"] = [part.sha256 for part in ANNUAL_FILES]
         return json.dumps(identity, sort_keys=True, separators=(",", ":"))
 
     def checkpoint_file_id(self, file_path: Path) -> str:
@@ -332,16 +355,50 @@ class DvfPipeline(BasePipeline):
     # -- stage methods ---------------------------------------------------------
 
     def download(self) -> list[Path]:
-        """Download DVF CSV files for all years and departments.
-
-        Uses asyncio internally for HTTP requests with retry and
-        exponential backoff. Handles 404 gracefully (some departments
-        like Alsace-Moselle 57/67/68 have no DVF data).
-        """
+        """One complete delivery, or an explicitly pinned historical mirror."""
+        self._annual_rows = self._replayed_file_count = None
+        self._published_window = self._served_millesime = None
+        target = self.pinned_millesime or VINTAGE
+        if target == VINTAGE:
+            return asyncio.run(self._download_annual())
+        if target > VINTAGE:
+            raise FatalInputError(f"DVF: unknown edition {target}")
         return asyncio.run(self._async_download())
 
+    async def _download_annual(self) -> list[Path]:
+        """Verify national files before admitting any part to the runner."""
+        root = get_download_dir("dvf")
+        departments = self.expected_department_coverage
+        if not departments:
+            raise FatalInputError("DVF: no hosted department covered")
+        covered = frozenset(DEPARTEMENTS) - DVF_NO_DATA_DEPARTEMENTS
+        paths: list[Path] = []
+        total = 0
+        async with httpx.AsyncClient(timeout=DOWNLOAD_TIMEOUT) as client:
+            for source in ANNUAL_FILES:
+                year = source.first[:4]
+                with TemporaryDirectory(dir=root) as work:
+                    archive = Path(work) / "national.csv.gz"
+                    if not await verified_download(client, source.url, archive):
+                        raise FatalInputError(f"DVF {year}: national file returned 404")
+                    with archive.open("rb") as stream:
+                        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                    if digest != source.sha256:
+                        raise FatalInputError(f"DVF {year}: SHA-256 mismatch")
+                    csv_path = archive.with_suffix("")
+                    decompress_gz_bounded(archive, csv_path)
+                    parts, rows = split_year(
+                        source, csv_path, root / "raw", departments, covered
+                    )
+                    paths.extend(parts)
+                    total += rows
+                    logger.info("DVF %s: %d files, %d rows", year, len(parts), rows)
+        self._annual_rows = total
+        self._served_millesime = VINTAGE
+        return paths
+
     async def _async_download(self) -> list[Path]:
-        """Async implementation of the download stage."""
+        """Historical per-department files, with pruning at the edges."""
         raw_dir = get_download_dir("dvf") / "raw"
         raw_dir.mkdir(parents=True, exist_ok=True)
 
@@ -671,6 +728,10 @@ class DvfPipeline(BasePipeline):
 
                 cur.execute("SELECT count(*) FROM mutations_staging")
                 staging_count: int = cur.fetchone()[0]  # type: ignore[index]
+                if self._annual_rows is not None and staging_count != self._annual_rows:
+                    raise FatalInputError(
+                        f"DVF: {staging_count} rows staged, need {self._annual_rows}"
+                    )
                 cur.execute(DATE_WINDOW_SQL.format(table="mutations_staging"))
                 window = cur.fetchone()
                 self._published_window = window_label(*window) if window else None

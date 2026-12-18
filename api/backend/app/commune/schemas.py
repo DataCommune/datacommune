@@ -13,6 +13,7 @@ and exposed in percentage points — never as a 0-1 ratio. See
 
 import re
 from collections.abc import Mapping
+from datetime import date
 from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -61,6 +62,26 @@ class HeritageCommune(BaseModel):
     )
     nom: str | None = Field(
         description="Nom de la commune, tel que servi par sa ligne."
+    )
+
+
+class PopulationStatistiqueDpe(BaseModel):
+    """Dates and size of the document population of one commune statistic."""
+
+    effectif: int = Field(ge=0, description="Nombre de diagnostics retenus.")
+    date_etablissement_min: date | None
+    date_etablissement_max: date | None
+    dates_etablissement_inconnues: int = Field(ge=0)
+
+
+class ContexteDpe(BaseModel):
+    """Populations of the class statistics and the construction year."""
+
+    classe: PopulationStatistiqueDpe = Field(
+        description="Diagnostics de classe connue (A à G)."
+    )
+    construction: PopulationStatistiqueDpe = Field(
+        description="Diagnostics avec année de construction."
     )
 
 
@@ -242,6 +263,15 @@ class ResultatCommuneSynthese(BaseModel):
     # dpe (commune aggregate)
     dpe_passoires_pct: float | None = None
     dpe_median: str | None = None
+    contexte_dpe: ContexteDpe | None = Field(
+        default=None,
+        description=(
+            "Effectifs et dates d'établissement pour la classe médiane et "
+            "la part F/G, puis pour l'année de construction médiane. "
+            "Plusieurs diagnostics peuvent concerner "
+            "un même logement. Null en l'absence de données ou hors couverture."
+        ),
+    )
     annee_construction_mediane: int | None = None
     # equipements / scolaire / monuments (commune aggregate)
     nb_equipements: int | None = Field(
@@ -353,6 +383,7 @@ _HAND_FIELD_SOURCES: dict[str, str] = {
     "loyers_maison": "loyers",
     "indicateurs_dvf": "dvf",
     "indicateurs_dpe": "dpe",
+    "contexte_dpe": "dpe",
     "tendance_prix": "dvf",
     "annee_equipements": "equipements",
 }
@@ -440,6 +471,17 @@ _COLUMN_FIELD_IDS: dict[str, str] = {
 # meaning: both rent objects share their fields, dict keys naming a category
 # (a DPE class, a building type...) share the id of their dimension.
 _NESTED_FIELD_IDS: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
+    "contexte_dpe": (
+        (
+            re.compile(r"^classe\.effectif$"),
+            "dpe.indicateurs.population.classes_connues",
+        ),
+        (re.compile(r"^construction\.effectif$"), "dpe.construction.effectif"),
+        (
+            re.compile(r"^(?:classe|construction)\.dates_etablissement_inconnues$"),
+            "dpe.indicateurs.dates_etablissement_inconnues",
+        ),
+    ),
     "loyers_appartement": ((re.compile(r"^(\w+)$"), r"loyers.prediction.\1"),),
     "loyers_maison": ((re.compile(r"^(\w+)$"), r"loyers.prediction.\1"),),
     "indicateurs_dvf": (

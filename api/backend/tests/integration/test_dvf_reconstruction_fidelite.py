@@ -191,7 +191,9 @@ def importee(isolated_pg_dsn, tmp_path_factory):
         runner = PipelineRunner(
             [ValidationHook(), DependentMatviewHook()], scope_loader=_scope_loader
         )
-        result = runner.run(DvfPipeline())
+        pipeline = DvfPipeline()
+        pipeline.pin_millesime("2025-12")  # per-department fixture
+        result = runner.run(pipeline)
         assert result.success, result.error
         yield isolated_pg_dsn
 

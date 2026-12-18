@@ -394,9 +394,11 @@ def test_dvf_import_never_requests_67_or_976(migrated, monkeypatch, tmp_path):
     source = FakeDvfSource()
     monkeypatch.setattr("app.etl_dvf.pipeline.verified_download_gz", source)
 
+    pipeline = DvfPipeline()
+    pipeline.pin_millesime("2025-12")  # per-department fixture
     result = PipelineRunner(
         [ValidationHook(), DependentMatviewHook()], scope_loader=db_scope_loader
-    ).run(DvfPipeline())
+    ).run(pipeline)
 
     assert result.success, result.error
     assert source.departements == {"44"}

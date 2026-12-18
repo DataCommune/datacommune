@@ -192,7 +192,10 @@ def _referentiel(conn) -> None:
 
 
 def _ventes(conn) -> None:
-    # The latest sale closes 2025.
+    # This fixture compares migrations 117/118 and the current view over
+    # five whole years. Bound the delivery at both ends: the off-plan sale
+    # supplies the lower bound without adding any sale to the statistics.
+    _vente(conn, "DEBUT-VEFA", HOTE_A, 2500, date(2021, 1, 1), vefa=True)
     _vente(conn, "DERNIERE", HOTE_A, 2500, date(2026, 6, 30))
     ventes = {
         HOTE_A: 3,
@@ -378,6 +381,13 @@ def test_an_empty_passage_serves_the_counts_and_medians_of_117(etats):
         assert (ligne["n_rattaches_5ans"], ligne["n_rattaches_12m"]) == (0, 0)
         assert (ligne["n_rattaches_dpe"], ligne["rattachements"]) == (0, None)
         assert ligne["millesime_cog"] is None
+
+
+def test_comparison_uses_the_same_closed_years_before_and_after_attachment(etats):
+    for version in ("117", "vide", "charge"):
+        assert {
+            (row["debut_5ans"], row["fin_5ans"]) for row in etats[version].values()
+        } == {(date(2021, 1, 1), date(2025, 12, 31))}
 
 
 def test_an_empty_passage_says_why_for_every_orphan(etats):

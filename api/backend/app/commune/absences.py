@@ -268,14 +268,14 @@ COLUMN_ABSENCE_RULES: dict[str, ColumnAbsenceRule] = {
     "dpe_passoires_pct": ColumnAbsenceRule(
         source="dpe",
         not_reported=_NO_DPE,
-        presence=("annee_construction_mediane", "dpe_median"),
+        presence=("annee_construction_mediane", "dpe_median", "contexte_dpe"),
         zero_denominator=_NO_KNOWN_CLASS,
         block_state=("indicateurs_dpe", "resultat", "part_fg_pct"),
     ),
     "dpe_median": ColumnAbsenceRule(
         source="dpe",
         not_reported=_NO_DPE,
-        presence=("annee_construction_mediane", "dpe_passoires_pct"),
+        presence=("annee_construction_mediane", "dpe_passoires_pct", "contexte_dpe"),
         not_available=(
             "Aucune classe DPE connue parmi les diagnostics de la commune : "
             "pas de classe médiane."
@@ -284,7 +284,7 @@ COLUMN_ABSENCE_RULES: dict[str, ColumnAbsenceRule] = {
     "annee_construction_mediane": ColumnAbsenceRule(
         source="dpe",
         not_reported=_NO_DPE,
-        presence=("dpe_median", "dpe_passoires_pct"),
+        presence=("dpe_median", "dpe_passoires_pct", "contexte_dpe"),
         not_available=(
             "Aucune année de construction renseignée dans les diagnostics de "
             "la commune."

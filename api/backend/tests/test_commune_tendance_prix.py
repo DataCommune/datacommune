@@ -208,7 +208,8 @@ def test_the_yearly_view_serves_paris_lyon_marseille_at_the_commune():
 
 def test_the_yearly_view_keeps_closed_years_only_and_no_year_in_dur():
     assert "date_part('year', max(date_mutation) + 1)::int - 1" in ANNUEL_CREATE_SQL
-    assert f"derniere.annee - {ANNEES_TENDANCE - 1}" in ANNUEL_CREATE_SQL
+    assert "min(date_mutation) + INTERVAL '6 months'" in ANNUEL_CREATE_SQL
+    assert f"GREATEST(premiere, derniere - {ANNEES_TENDANCE - 1})" in ANNUEL_CREATE_SQL
     assert "INTERVAL '12 months'" not in ANNUEL_CREATE_SQL
     assert not re.search(r"\b(?:19|20)\d\d\b", ANNUEL_CREATE_SQL)
 

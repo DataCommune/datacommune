@@ -817,8 +817,9 @@ def test_migration_112_roundtrip_and_no_drift(migrated_dsn):  # noqa: F811
         assert not present(conn)
         # Only the departement view went, and the yearly series and the map
         # views migrations 115 and 117 added after it; the synthese is that of
-        # 111, before the census codes read their code of today (120).
+        # 111, before the code of today (120) and DPE context (122).
         assert commune_view_drift(conn) == [
+            "v_commune_dpe",
             "v_commune_synthese",
             "v_departement_synthese",
             "v_commune_dvf_annuel",

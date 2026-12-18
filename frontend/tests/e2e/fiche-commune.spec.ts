@@ -575,6 +575,44 @@ test.describe('Fiche Commune — synthèse et volet source (contrat mocké, dét
 		await source.assert();
 	});
 
+	test('the DPE median shows its own sample and dates on mobile, in the energy table and for search engines', async ({ page }, testInfo) => {
+		const classe = { effectif: 123456, date_etablissement_min: '2021-07-01', date_etablissement_max: '2026-11-24', dates_etablissement_inconnues: 0 };
+		const construction = { ...classe, effectif: 76543, date_etablissement_min: '2022-10-10' };
+		const source = await mockCommune(page, '85191', 200, {
+			statut: 'ok',
+			donnees: [{ ...COMMUNE_85191_OBSERVED, contexte_dpe: { classe, construction } }],
+			meta: { source: COMMUNE_85191_SOURCES }
+		});
+		await page.setViewportSize({ width: 375, height: 800 });
+		const response = await hydrate(page, '/commune/85191');
+		expect(response?.status()).toBe(200);
+		const card = page.locator('[data-kpi="dpe-dominant"]');
+		const period = 'du 1er juillet 2021 au 24 novembre 2026';
+		const count = '123 456 diagnostics de classe connue';
+		await expect(card.locator('.kpi-meta')).toHaveText(`${count} ${period}`, { useInnerText: true });
+		await expect(card.locator('.kpi-meta [data-periode]')).toHaveText(period);
+		await expect(card).not.toContainText('non renseigné');
+		const faq = page.locator('[data-faq-question]').filter({ hasText: 'classe DPE médiane' });
+		await expect(faq).toHaveCount(1);
+		await expect(faq.locator('p')).toContainText(`${count} établis ${period}`);
+		const answer = await faq.locator('p').textContent();
+		const json = await page.locator('script[type="application/ld+json"]').evaluateAll((scripts) =>
+			scripts.map(script => JSON.parse(script.textContent ?? '{}')).find(item => item['@type'] === 'FAQPage')
+		);
+		expect(json.mainEntity.map((item: { acceptedAnswer: { text: string } }) => item.acceptedAnswer.text)).toContain(answer);
+		await ouvrirCategories(page);
+		const energy = page.locator('#critere-dpe');
+		await expect(energy.locator('[data-field-id="dpe.dpe_passoires_pct"] .tab-note-texte')).toHaveText(period);
+		await expect(page.locator('#critere-construction [data-field-id="dpe.annee_construction_mediane"] .tab-note-texte')).toHaveText('du 10 octobre 2022 au 24 novembre 2026');
+		for (const width of [320, 375, 768, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			await noHorizontalOverflow(page);
+			await expect(card.locator('.kpi-meta')).toBeVisible();
+			await page.locator('dl.kpi-strip').screenshot({ path: testInfo.outputPath(`dpe-context-${width}.png`) });
+		}
+		await source.assert();
+	});
+
 	test('85191 historique : énergie, services et deux vacances gardent leur propre temps sans reprendre la date d’import', async ({ page }, testInfo) => {
 		test.setTimeout(60_000);
 		const source = await mockCommune(page, '85191', 200, {

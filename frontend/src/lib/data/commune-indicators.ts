@@ -5,6 +5,7 @@ import type {
 	IndicateurAbsent,
 	IndicateursDvf,
 	NombreOuAbsence,
+	PopulationStatistiqueDpe,
 	ProvenanceIndicateur,
 	QuantilesOuAbsence,
 	SourceAttribution,
@@ -56,7 +57,7 @@ export function flatCommunePeriod(
 	const label = period?.statut === 'connue' ? period.label?.trim() : null;
 	if (dataset === 'dvf') return commune.fenetre_mediane_dvf ?? 'Période de mesure non renseignée';
 	// A dataset publication does not bound the establishment dates of its documents.
-	if (dataset === 'dpe') return DPE_DATES_NOT_REPORTED;
+	if (dataset === 'dpe') return flatDpePeriod(commune, fieldId) ?? DPE_DATES_NOT_REPORTED;
 	if (dataset === 'vacance') {
 		const vacantYear = commune.annee_vacance == null ? 'année non renseignée' : String(commune.annee_vacance);
 		if (fieldId === 'vacance.nb_vacants_plus_2ans') return `Vacants : ${vacantYear}`;
@@ -165,6 +166,34 @@ function bornesDpe(min: string | null, max: string | null): string {
 }
 
 const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+/** Match each statistic to the documents it actually used, never a dwelling count. */
+function flatDpePopulation(commune: CommuneSynthese, fieldId: string | null): PopulationStatistiqueDpe | null {
+	if (fieldId === 'dpe.annee_construction_mediane') return commune.contexte_dpe?.construction ?? null;
+	if (fieldId === 'dpe.dpe_median' || fieldId === 'dpe.dpe_passoires_pct') return commune.contexte_dpe?.classe ?? null;
+	return null;
+}
+
+export function flatDpeEffectif(commune: CommuneSynthese, fieldId: string | null): string | null {
+	const n = flatDpePopulation(commune, fieldId)?.effectif;
+	if (n == null) return null;
+	const selection = fieldId === 'dpe.annee_construction_mediane' ? 'avec année de construction' : 'de classe connue';
+	return `${integer.format(n)} ${n === 1 ? 'diagnostic' : 'diagnostics'} ${selection}`;
+}
+
+export function flatDpePeriod(commune: CommuneSynthese, fieldId: string | null): string | null {
+	const population = flatDpePopulation(commune, fieldId);
+	if (!population?.effectif) return null;
+	const { date_etablissement_min: first, date_etablissement_max: last, dates_etablissement_inconnues: missing } = population;
+	if (!first || !last || first > last || missing >= population.effectif) return null;
+	const debut = dateEnLettres(first);
+	const fin = dateEnLettres(last);
+	if (!debut || !fin) return null;
+	const range = first === last ? `le ${debut}` : `du ${debut} au ${fin}`;
+	if (!missing) return range;
+	return `${range} · ${integer.format(missing)} ${missing === 1 ? 'date inconnue' : 'dates inconnues'}`;
+}
+
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const price = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 

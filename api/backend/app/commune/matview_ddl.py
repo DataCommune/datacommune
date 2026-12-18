@@ -45,8 +45,8 @@ row per code, and its contours, from the same referential. Migration 118
 rewrites ``v_carte_valeurs`` to attach the codes of merged communes to their
 commune of today through the INSEE passage (``cog_passage_communes``, D-23).
 
-Keep this in sync with the most recent matview migration: migration 118
-(after 098, 106, 111, 112, 115 and 117) freezes a copy of
+Keep this in sync with the most recent matview migration: migration 122
+(after 098, 106, 111, 112, 115, 117, 118 and 120) freezes a copy of
 commune_synthese_statements() and tests/test_commune_view_migration_snapshot.py
 fails on any divergence -- a change of this DDL needs a new migration shipping
 the new snapshot.
@@ -195,14 +195,30 @@ _DPE_POPULATION = """NOT is_tombstone
               'absent_from_complete_scope', 'explicitly_deactivated'
           )"""
 
-# Share of F and G among the known classes, in points (one decimal).
-_DPE_PART_FG = """ROUND(
+# The median, its dates, and the denominator of the F/G share must describe
+# exactly the same documents. A document without a date still has a class.
+_DPE_KNOWN = "etiquette_dpe IN ('A','B','C','D','E','F','G')"
+_DPE_PART_FG = f"""ROUND(
                 count(*) FILTER (WHERE etiquette_dpe IN ('F', 'G')) * 100.0
                 / NULLIF(count(*) FILTER (
-                    WHERE etiquette_dpe IN ('A','B','C','D','E','F','G')
+                    WHERE {_DPE_KNOWN}
                   ), 0),
                 1
             )"""
+
+
+def _dpe_context(predicate: str) -> str:
+    """Dates of the documents actually used in a statistic, including gaps."""
+    return f"""jsonb_build_object(
+                    'effectif', count(*) FILTER (WHERE {predicate}),
+                    'date_etablissement_min', min(date_etablissement_dpe)
+                        FILTER (WHERE {predicate}),
+                    'date_etablissement_max', max(date_etablissement_dpe)
+                        FILTER (WHERE {predicate}),
+                    'dates_etablissement_inconnues', count(*)
+                        FILTER (WHERE {predicate} AND date_etablissement_dpe IS NULL)
+                )"""
+
 
 # The aggregates of one group of diagnostics, shared by the two selects of
 # ``v_commune_dpe``.
@@ -212,9 +228,13 @@ _DPE_AGGREGATES = f"""
                 (percentile_disc(0.5) WITHIN GROUP (
                     ORDER BY position(etiquette_dpe IN 'ABCDEFG')
                 ) FILTER (
-                    WHERE etiquette_dpe IN ('A','B','C','D','E','F','G')
+                    WHERE {_DPE_KNOWN}
                 ))
             ] AS dpe_median,
+            jsonb_build_object(
+                'classe', {_dpe_context(_DPE_KNOWN)},
+                'construction', {_dpe_context("annee_construction IS NOT NULL")}
+            ) AS contexte_dpe,
             (percentile_disc(0.5) WITHIN GROUP (
                 ORDER BY annee_construction
             ))::int AS annee_construction_mediane"""
@@ -507,6 +527,7 @@ SELECT
         AS nb_mutations_12m_appartement,
     dpe.dpe_passoires_pct,
     dpe.dpe_median,
+    dpe.contexte_dpe,
     dpe.annee_construction_mediane,
     eq.nb_equipements::int AS nb_equipements,
     eq.annee_equipements,
@@ -551,6 +572,7 @@ GROUP BY
     dvf.prix_m2_median_maison, dvf.nb_mutations_12m_maison,
     dvf.prix_m2_median_appartement, dvf.nb_mutations_12m_appartement,
     dpe.dpe_passoires_pct, dpe.dpe_median, dpe.annee_construction_mediane,
+    dpe.contexte_dpe,
     eq.nb_equipements, eq.annee_equipements,
     sc.nb_etablissements_scolaires, mon.nb_monuments,
     fpm.nb_proprietaires_pm, fpm.surface_pm_ha, con.fibre_pct
@@ -679,8 +701,9 @@ WITH DATA
 #
 # A year is closed when the base holds it whole: the year of the latest sale
 # when that sale is a 31 December, the one before otherwise, so a half-year
-# delivery never enters the series. The window is the ``ANNEES_TENDANCE`` closed
-# years up to that one. Under ``SEUIL_ND_COMMUNE`` sales the median is null and
+# delivery never enters the series. October deliveries also start in July:
+# a year first observed in its second half is excluded. Keep at most
+# ``ANNEES_TENDANCE`` years. Under ``SEUIL_ND_COMMUNE`` sales the median is null and
 # the count stays the real one, as in ``v_commune_dvf``.
 ANNUEL_VIEW = "v_commune_dvf_annuel"
 _ANNUEL_AGGREGATES = f"""
@@ -701,12 +724,15 @@ _ANNUEL_PLM_SALES = _dvf_retained("g", one_commune=_PLM_SAME_COMMUNE, closed_yea
 # The closed calendar years, a CTE named ``annees``: shared by the yearly series
 # and the national map (one rule for what a closed year is).
 _ANNEES_CLOSES = f"""annees(debut, fin) AS (
-    SELECT make_date(derniere.annee - {ANNEES_TENDANCE - 1}, 1, 1),
-           make_date(derniere.annee + 1, 1, 1)
+    SELECT make_date(GREATEST(premiere, derniere - {ANNEES_TENDANCE - 1}), 1, 1),
+           make_date(derniere + 1, 1, 1)
     FROM (
-        SELECT date_part('year', max(date_mutation) + 1)::int - 1 AS annee
+        SELECT date_part('year', min(date_mutation) + INTERVAL '6 months')::int
+                   AS premiere,
+               date_part('year', max(date_mutation) + 1)::int - 1 AS derniere
         FROM mutations_grain
-    ) derniere
+    ) bornes
+    WHERE premiere <= derniere
 )"""
 ANNUEL_CREATE_SQL = f"""
 CREATE MATERIALIZED VIEW v_commune_dvf_annuel AS
