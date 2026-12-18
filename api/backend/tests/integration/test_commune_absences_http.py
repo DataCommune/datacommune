@@ -143,7 +143,18 @@ async def test_every_null_column_is_served_with_its_declared_state(
     for payload in payloads.values():
         assert audit_commune_payload(payload) == []
     # Identifier and object columns aside, no null escapes etats.
-    objects = {"indicateurs_dvf", "indicateurs_dpe", "loyers_appartement"}
+    objects = {
+        "indicateurs_dvf",
+        "indicateurs_dpe",
+        "loyers_appartement",
+        "contexte_dpe",
+    }
+    # No document: the context is absent, the three values each have a reason.
+    assert unhosted["contexte_dpe"] is None
+    assert "contexte_dpe" not in unhosted["etats"]
+    for column in ("dpe_median", "dpe_passoires_pct", "annee_construction_mediane"):
+        assert unhosted[column] is None
+        assert unhosted["etats"][column]["etat"] == "not_reported"
     contextual = {"fenetre_mediane_dvf"}
     assert unhosted["fenetre_mediane_dvf"] is None
     assert "fenetre_mediane_dvf" not in unhosted["etats"]
@@ -151,3 +162,52 @@ async def test_every_null_column_is_served_with_its_declared_state(
     skipped = {"code_region", "commune_parent", "loyers_maison", *objects, *contextual}
     nulls = {c for c, v in unhosted.items() if v is None and c not in skipped}
     assert nulls and nulls <= set(unhosted["etats"])
+
+
+@pytest.mark.asyncio
+async def test_dpe_document_samples_and_scope_are_served_together(
+    migrated,  # noqa: F811
+):
+    conn, dsn, _ = migrated
+    conn.execute("""
+        INSERT INTO diagnostics_dpe (
+            numero_dpe, code_departement, code_insee, etiquette_dpe,
+            date_etablissement_dpe, annee_construction
+        ) VALUES
+            ('TEST-CLASS', '44', '44991', 'C', '2022-10-10', NULL),
+            ('TEST-BUILT', '44', '44991', NULL, '2021-08-03', 1980),
+            ('TEST-NODATE', '44', '44991', 'F', NULL, 2000),
+            ('TEST-EMPTY', '44', '44992', NULL, '2023-02-15', NULL)
+    """)
+    payloads = await _serve(conn, dsn, ("44991", "44992"))
+    for payload in payloads.values():
+        assert audit_commune_payload(payload) == []
+    dated = payloads["44991"]["donnees"][0]
+    assert dated["dpe_passoires_pct"] == 50.0
+    for sample, day in (("classe", "2022-10-10"), ("construction", "2021-08-03")):
+        assert dated["contexte_dpe"][sample] == {
+            "effectif": 2,
+            "date_etablissement_min": day,
+            "date_etablissement_max": day,
+            "dates_etablissement_inconnues": 1,
+        }
+    empty = payloads["44992"]["donnees"][0]
+    for sample in ("classe", "construction"):
+        assert empty["contexte_dpe"][sample] == {
+            "effectif": 0,
+            "date_etablissement_min": None,
+            "date_etablissement_max": None,
+            "dates_etablissement_inconnues": 0,
+        }
+    assert empty["etats"]["dpe_passoires_pct"]["etat"] == "zero_denominator"
+    assert empty["etats"]["dpe_median"]["etat"] == "not_available"
+    assert empty["etats"]["annee_construction_mediane"]["etat"] == "not_available"
+
+    install_instance_scope(conn, set(COMMUNE_SOURCES) - {"dpe"}, ("44", "85"))
+    masked = await _serve(conn, dsn, ("44991",))
+    assert audit_commune_payload(masked["44991"]) == []
+    hidden = masked["44991"]["donnees"][0]
+    assert hidden["contexte_dpe"] is None
+    for column in ("dpe_median", "dpe_passoires_pct", "annee_construction_mediane"):
+        assert hidden[column] is None
+        assert hidden["etats"][column]["etat"] == "out_of_coverage"

@@ -59,7 +59,6 @@ from app.etl_cadastre import config as cadastre
 from app.etl_cog import config as cog
 from app.etl_copropriete import config as copropriete
 from app.etl_demographie import config as demographie
-from app.etl_dvf import config as dvf
 from app.etl_equipements import config as equipements
 from app.etl_fiscalite import config as fiscalite
 from app.etl_loyers import config as loyers
@@ -196,8 +195,9 @@ SONDES: tuple[Sonde, ...] = (
     ),
     Sonde(
         "dvf",
-        "head",
-        f"{dvf.BASE_URL}2025/departements/01.csv.gz",
+        "datagouv_dataset",
+        DATAGOUV_DATASET.format(ref="demandes-de-valeurs-foncieres-geolocalisees"),
+        motif=r"full-([0-9]{4}(?:-s[12])?)\.csv\.gz",
         note="lit geo-dvf (Etalab) ; l'édition DGFiP brute peut être plus récente",
     ),
     Sonde("dpe", "datafair", ADEME_DATASET.format(ref="dpe03existant")),

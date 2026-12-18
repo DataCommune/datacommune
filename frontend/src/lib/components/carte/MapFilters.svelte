@@ -44,7 +44,7 @@
 	const libelle5Ans = $derived(
 		pointeur
 			? formaterPeriodeDvf('5ans', pointeur.periode_5ans).puce
-			: remplirGabarit('T-84', { annee_debut: 2021, annee_fin: 2025 })
+			: 'Années complètes'
 	);
 	const periodeDpeTexte = $derived(pointeur ? formaterPeriodeDpe(pointeur.periode_dpe) : '—');
 	const seuilDpe = $derived(pointeur?.seuils.dpe ?? 30);
@@ -62,6 +62,7 @@
 	const aidePeriode = $derived.by(() => {
 		if (!pointeur) return '';
 		return remplirGabarit('T-07', {
+			periode: formaterPeriodeDvf('5ans', pointeur.periode_5ans).phrase,
 			n_12m: formaterEntier(pointeur.sous_le_seuil.periode_12m),
 			n_5ans: formaterEntier(pointeur.sous_le_seuil.periode_5ans)
 		});

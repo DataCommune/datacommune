@@ -1057,6 +1057,27 @@
       "description": "Classe DPE mediane de la commune (A a G)."
     },
     {
+      "field_id": "dpe.construction.effectif",
+      "value_type": "integer",
+      "unit": "count",
+      "precision": {
+        "fraction_digits": 0
+      },
+      "plausible_range": {
+        "min": 0,
+        "max": null
+      },
+      "zero_semantics": "measured_zero",
+      "formatter": "number",
+      "allowed_states": [
+        "value",
+        "not_reported",
+        "out_of_coverage",
+        "temporary_error"
+      ],
+      "description": "Nombre de diagnostics retenus pour le calcul de l'année de construction médiane."
+    },
+    {
       "field_id": "dpe.annee_construction_mediane",
       "value_type": "integer",
       "unit": "year",

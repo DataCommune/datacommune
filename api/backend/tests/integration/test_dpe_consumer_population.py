@@ -332,6 +332,46 @@ def test_commune_population_keeps_legacy_expired_replaced_and_unknown_label(
     assert _aggregates(commune_db, "v_commune_synthese") == _EXPECTED
 
 
+def test_dpe_context_uses_only_documents_in_the_median(commune_db):
+    _seed(commune_db)
+    commune_db.execute("""
+        UPDATE diagnostics_dpe SET date_etablissement_dpe =
+          CASE numero_dpe
+            WHEN 'legacy' THEN NULL
+            WHEN 'present-existing' THEN date '2022-01-02'
+            WHEN 'replacement' THEN date '2026-03-04'
+            WHEN 'expired' THEN date '2024-01-01'
+            WHEN 'present-new' THEN date '2025-01-01'
+            WHEN 'unknown-label' THEN date '2010-01-01'
+            ELSE date '2030-01-01'
+          END
+    """)
+    _hook()
+    for view in ("v_commune_dpe", "v_commune_synthese"):
+        contexts = dict(
+            commune_db.execute(f"SELECT code_insee, contexte_dpe FROM {view}")
+        )
+        assert contexts["44999"]["classe"] == {
+            "effectif": 5,
+            "date_etablissement_min": "2022-01-02",
+            "date_etablissement_max": "2026-03-04",
+            "dates_etablissement_inconnues": 1,
+        }
+        assert contexts["44999"]["construction"] == {
+            "effectif": 6,
+            "date_etablissement_min": "2010-01-01",
+            "date_etablissement_max": "2026-03-04",
+            "dates_etablissement_inconnues": 1,
+        }
+        assert contexts["85999"]["construction"]["effectif"] == 1
+        assert contexts["85999"]["classe"] == {
+            "effectif": 0,
+            "date_etablissement_min": None,
+            "date_etablissement_max": None,
+            "dates_etablissement_inconnues": 0,
+        }
+
+
 def _swap(conn: psycopg.Connection) -> tuple[int, int]:
     old_oid = conn.execute("SELECT 'diagnostics_dpe'::regclass::oid").fetchone()[0]
     conn.execute("CREATE TABLE diagnostics_dpe_new (LIKE diagnostics_dpe)")

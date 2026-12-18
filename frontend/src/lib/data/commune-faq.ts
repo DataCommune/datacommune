@@ -2,7 +2,7 @@
 // written by hand. Pure module, zero Svelte imports.
 //
 // SAME FIGURES AS THE MARKERS: the price answers read the lines of `communeKpis`, the DPE answers
-// the served block that the distribution chart reads, so a figure of the FAQ is the figure of the
+// the same median or the served block that the distribution chart reads. A figure in the FAQ is on the
 // card above it. A question whose value or period is not served (absence of any kind, null block,
 // no served window) is left out: it is never answered by a zero nor by « non renseigné ». The
 // JSON-LD repeats the visible text word for word (`faqJsonLd`).
@@ -14,13 +14,14 @@
 // The commune synthesis serves no risk data.
 import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
 import { communeKpis, type KpiCommune } from './commune-kpi';
+import { flatDpeEffectif, flatDpePeriod } from './commune-indicators';
 import { repartitionDpe, resultatDpeServi } from './commune-repartition-dpe';
 import { etatDeColonne } from './etats-colonnes';
 import { formatBareNumber } from './formatters';
 import { fragileEstimate } from './loyers-prediction';
 
 export interface QuestionFaq {
-	id: 'prix-maisons' | 'prix-appartements' | 'loyers' | 'part-fg' | 'classe-frequente' | 'population';
+	id: 'prix-maisons' | 'prix-appartements' | 'loyers' | 'part-fg' | 'classe-frequente' | 'classe-mediane' | 'population';
 	question: string;
 	reponse: string;
 }
@@ -114,6 +115,26 @@ function rentQuestion(commune: CommuneSynthese, name: string): QuestionFaq | nul
 	};
 }
 
+function medianDpeQuestion(commune: CommuneSynthese, name: string): QuestionFaq | null {
+	const stats = commune.contexte_dpe?.classe;
+	if (commune.indicateurs_dpe || !stats?.effectif || stats.dates_etablissement_inconnues !== 0) return null;
+	const classe = commune.dpe_median;
+	const period = flatDpePeriod(commune, 'dpe.dpe_median');
+	const count = flatDpeEffectif(commune, 'dpe.dpe_median');
+	if (!classe || !/^[A-G]$/.test(classe) || !period || !count) return null;
+	const answer = stats.effectif === 1
+		? `Le seul diagnostic de classe connue, établi ${period}, indique la classe ${classe}.`
+		: `La classe médiane est ${classe} sur les ${count} établis ${period}.`;
+	const share = commune.dpe_passoires_pct;
+	const fg = share == null || stats.effectif === 1 ? ''
+		: ` Les classes F et G représentent ${formatBareNumber('dpe.dpe_passoires_pct', share)}${NB}% de ces diagnostics.`;
+	return {
+		id: 'classe-mediane',
+		question: `Quelle est la classe DPE médiane pour ${name}${NNB}?`,
+		reponse: `${answer}${fg} Un même logement peut avoir plusieurs diagnostics.`
+	};
+}
+
 export function faqCommune(
 	commune: CommuneSynthese,
 	sources: SourceAttribution[] | null | undefined,
@@ -139,6 +160,8 @@ export function faqCommune(
 	if (rents) questions.push(rents);
 
 	const resultat = resultatDpeServi(commune);
+	const median = medianDpeQuestion(commune, nom);
+	if (median) questions.push(median);
 	if (repartitionDpe(commune) && resultat) {
 		const connues = `${formatBareNumber('dpe.indicateurs.population.total', resultat.population.classes_connues)}${NB}diagnostics`;
 		if (resultat.part_fg_pct.etat === 'value') {

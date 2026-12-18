@@ -271,6 +271,28 @@ def _refresh_dpe(conn) -> dict:
     }
 
 
+def test_dpe_dates_and_counts_follow_the_territory_of_the_median(migrated):  # noqa: F811
+    conn, _, _ = migrated
+    install_instance_scope(conn, sorted(HOSTABLE_KEYS), ("44", "75"))
+    _geo(conn)
+    _paris(conn)
+    conn.execute(
+        "UPDATE diagnostics_dpe SET date_etablissement_dpe = CASE "
+        "WHEN code_insee = '75056' THEN date '2022-03-01' "
+        "ELSE date '2025-12-12' END"
+    )
+    rows = documents(conn, "reconstruction")
+    assert rows["75056"]["contexte_dpe"]["classe"] == {
+        "effectif": 3,
+        "date_etablissement_min": "2022-03-01",
+        "date_etablissement_max": "2025-12-12",
+        "dates_etablissement_inconnues": 0,
+    }
+    local = rows["75112"]["contexte_dpe"]["classe"]
+    assert local["effectif"] == 2
+    assert local["date_etablissement_min"] == "2025-12-12"
+
+
 def test_paris_reads_the_documents_of_the_commune_and_of_its_arrondissements(paris):
     conn, _, synthese = paris
     # Fixture: A coded 75056, B and B coded 75112 -> the median class of the three

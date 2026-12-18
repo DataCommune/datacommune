@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.commune.matview_ddl import (
     annuel_statements,
+    carte_statements,
     commune_view_drift,
     recreate_commune_synthese,
 )
@@ -225,6 +226,28 @@ def test_a_year_enters_the_series_only_when_closed(migrated, latest, years):  # 
     assert {annee for code, _, annee in _rows(conn) if code == "44109"} == years
 
 
+def test_neither_partial_year_is_served_in_an_october_delivery(migrated):  # noqa: F811
+    conn, _, _ = migrated
+    conn.execute("TRUNCATE mutations_grain, mutations")
+    for day in (
+        date(2021, 7, 1),
+        date(2021, 12, 31),
+        date(2022, 1, 1),
+        date(2025, 12, 31),
+        date(2026, 6, 30),
+    ):
+        _sale(conn, day.isoformat(), "44109", 3000, day)
+    for statement in annuel_statements():
+        conn.execute(statement)
+    assert {year for _, _, year in _rows(conn)} == {2022, 2025}
+    for statement in carte_statements()[:3]:
+        conn.execute(statement)
+    assert conn.execute(
+        "SELECT debut_5ans, fin_5ans, n_5ans, n_12m FROM v_carte_valeurs "
+        "WHERE code = '44109' AND niveau = 'commune'"
+    ).fetchone() == (date(2022, 1, 1), date(2025, 12, 31), 2, 2)
+
+
 def test_an_empty_base_gives_an_empty_view(migrated):  # noqa: F811
     conn, _, _ = migrated
     conn.execute("TRUNCATE mutations_grain, mutations")
@@ -305,6 +328,38 @@ async def test_an_empty_view_is_an_absence(migrated):  # noqa: F811
 # --------------------------------------------------- migration 115 itself --
 
 
+def test_122_restores_previous_ddl_and_rebuilds_only_changed_views(migrated_dsn):  # noqa: F811
+    from alembic import command
+
+    def identities():
+        with psycopg.connect(migrated_dsn, autocommit=True) as conn:
+            return dict(
+                conn.execute(
+                    "SELECT relname, oid FROM pg_class WHERE relkind = 'm' "
+                    "AND relnamespace = current_schema()::regnamespace"
+                )
+            )
+
+    expected = [
+        "v_commune_dpe",
+        "v_commune_synthese",
+        "v_commune_dvf_annuel",
+        "v_carte_valeurs",
+    ]
+    before = identities()
+    _migrate(migrated_dsn, command.downgrade, "121_dpe_remplacant_index")
+    try:
+        after = identities()
+        assert before.keys() == after.keys()
+        assert {k for k in before if before[k] != after[k]} == set(expected)
+        with psycopg.connect(migrated_dsn, autocommit=True) as conn:
+            assert commune_view_drift(conn) == expected
+    finally:
+        _migrate(migrated_dsn, command.upgrade, "head")
+    with psycopg.connect(migrated_dsn, autocommit=True) as conn:
+        assert commune_view_drift(conn) == []
+
+
 def test_migration_115_roundtrip_and_no_drift(migrated_dsn):  # noqa: F811
     from alembic import command
 
@@ -325,8 +380,9 @@ def test_migration_115_roundtrip_and_no_drift(migrated_dsn):  # noqa: F811
         assert not present(conn)
         # Only the yearly view went, and the map views migration 117 added
         # after it; the synthese is that of 112, before the census codes read
-        # their code of today (120). The other views are untouched.
+        # their code of today (120) and DPE context (122).
         assert commune_view_drift(conn) == [
+            "v_commune_dpe",
             "v_commune_synthese",
             "v_commune_dvf_annuel",
             "v_carte_valeurs",

@@ -270,7 +270,8 @@ PRODUCERS = {
     "dvf": (
         "2025-12",
         "https://files.data.gouv.fr/geo-dvf/2025-12/csv/2025/departements/44.csv.gz",
-        "https://files.data.gouv.fr/geo-dvf/latest/csv/2025/departements/44.csv.gz",
+        "https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees/"
+        "20261020-113024/full-2021-s2.csv.gz",
         ["2025-12-01", "2025-13", "latest", "2025_12"],
     ),
     "connectivite": (

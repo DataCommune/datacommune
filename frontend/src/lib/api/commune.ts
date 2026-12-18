@@ -43,6 +43,13 @@ export interface TendancePrix {
 	types: TendancePrixType[];
 }
 
+export interface PopulationStatistiqueDpe {
+	effectif: number;
+	date_etablissement_min: string | null;
+	date_etablissement_max: string | null;
+	dates_etablissement_inconnues: number;
+}
+
 export interface CommuneSynthese {
 	code_insee: string;
 	/** `arrondissement` for the 45 municipal arrondissements of Paris, Lyon and Marseille; null or absent: a commune. */
@@ -109,6 +116,8 @@ export interface CommuneSynthese {
 	// dpe (commune aggregate)
 	dpe_passoires_pct: number | null;
 	dpe_median: string | null;
+	/** Counts of documents, each restricted to the values used in the statistic. */
+	contexte_dpe?: { classe: PopulationStatistiqueDpe; construction: PopulationStatistiqueDpe } | null;
 	annee_construction_mediane: number | null;
 	// equipements / scolaire / monuments (commune aggregate)
 	nb_equipements: number | null;

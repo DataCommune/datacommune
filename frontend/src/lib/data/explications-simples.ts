@@ -202,8 +202,10 @@ export const EN_CLAIR_CHAMPS = {
 		'Part des diagnostics de performance énergétique (DPE) classés F ou G, les plus énergivores ; un DPE est un document, pas tout le parc.',
 	'dpe.dpe_median':
 		'Classe énergie du milieu des diagnostics de performance énergétique (DPE) dont la classe est connue, de A très performant à G très énergivore.',
+	'dpe.construction.effectif':
+		'Nombre de diagnostics de performance énergétique (DPE) qui précisent l’année de construction du bâtiment.',
 	'dpe.annee_construction_mediane':
-		'Année du milieu de construction des logements ayant un diagnostic de performance énergétique (DPE) ; ce n’est pas tout le bâti de la commune.',
+		'Année du milieu quand on classe les diagnostics de performance énergétique (DPE) par année de construction connue.',
 	// --- equipements ---
 	'equipements.nb_equipements':
 		'Somme des effectifs d’équipements publiés pour la commune ; c’est un compte observé, qui ne prouve pas que la liste est complète.',

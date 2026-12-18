@@ -277,6 +277,38 @@ def test_a_served_dataset_without_probe_is_listed_not_hidden():
     assert lignes[0]["preuve"] == "aucune sonde déclarée"
 
 
+def test_dvf_watch_follows_the_annual_files_including_half_years():
+    from app.etl_dvf.annual import ANNUAL_FILES
+
+    sonde = _sonde("dvf")
+    resources = [
+        {"url": part.url, "last_modified": "2026-10-20T11:48:28+00:00"}
+        for part in ANNUAL_FILES
+    ]
+    resources.append({"url": "https://example.org/doc.pdf", "last_modified": IMPORT})
+    for day, expected in (("2026-10-19", "plus_recente"), ("2026-10-21", "a_jour")):
+        rows = _run(
+            (sonde,),
+            {"dvf": _row("dvf", started=f"{day}T08:00:00+00:00")},
+            {sonde.url: httpx.Response(200, json={"resources": resources})},
+        )
+        assert rows[0]["verdict"] == expected
+
+    # A new half-year, even when the previous full year is unchanged.
+    resources.append(
+        {
+            "url": "https://example.org/full-2027-s1.csv.gz",
+            "last_modified": "2027-10-20T00:00:00+00:00",
+        }
+    )
+    updated = _run(
+        (sonde,),
+        {"dvf": _row("dvf")},
+        {sonde.url: httpx.Response(200, json={"resources": resources})},
+    )
+    assert updated[0]["verdict"] == "plus_recente"
+
+
 def test_a_new_cog_millesime_is_seen_with_the_url_it_is_published_under():
     # The URL of a millesime has a page number the code cannot derive: the
     # watch says a new one is out and where (docs/PASSAGE-COG.md).

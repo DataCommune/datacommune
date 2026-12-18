@@ -360,8 +360,9 @@ class GenerationCarte(BaseModel):
     survive a dump and a restore; ``publie_le_*`` is when that publication
     completed. ``version_contours``
     keys the tiles of contours and the paths of the image: a fingerprint of the
-    referential as they serve it. ``periode_5ans``: the five closed calendar
-    years; ``periode_12m``: the twelve months up to the latest sale;
+    referential as they serve it. ``periode_5ans``: up to five complete calendar
+    years (four with an October delivery); ``periode_12m``: the twelve months
+    up to the latest sale;
     ``periode_dpe``: the dates of the documents read. ``rattachements``: the
     former codes of merged communes counted in their commune of today;
     ``orphelins``: the codes of value left without a contour, each with why.

@@ -81,7 +81,9 @@ def imported(migrated):
         runner = PipelineRunner(
             [ValidationHook(), DependentMatviewHook()], scope_loader=_db_scope_loader
         )
-        result = runner.run(DvfPipeline())
+        pipeline = DvfPipeline()
+        pipeline.pin_millesime("2025-12")  # per-department fixture
+        result = runner.run(pipeline)
     assert result.success, result.error
     return migrated
 

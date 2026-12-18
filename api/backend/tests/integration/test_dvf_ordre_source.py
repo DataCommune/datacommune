@@ -123,6 +123,10 @@ class _ReorderingDvfPipeline(DvfPipeline):
 
     physical_orders: ClassVar[list[list[str]]] = []
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.pin_millesime("2025-12")  # per-department fixture
+
     def swap(self) -> None:
         with psycopg.connect(self.get_sync_dsn()) as conn:
             moved = conn.execute(
@@ -311,6 +315,7 @@ def test_a_flat_table_left_by_the_previous_code_is_rebuilt_not_resumed(
     ordinal and a checkpoint of the former identity: it is rebuilt."""
     _interrupted_run(imported)
     pipeline = DvfPipeline()
+    pipeline.pin_millesime("2025-12")
     pipeline.bind_scope(_scope_loader(imported))
     checkpoint = CheckpointManager(pipeline.dataset_name, pipeline.staging_table_name)
     data = json.loads(checkpoint.path.read_text(encoding="utf-8"))

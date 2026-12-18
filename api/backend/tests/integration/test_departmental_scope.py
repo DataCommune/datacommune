@@ -7,7 +7,11 @@ records every requested URL and writes a minimal valid geo-DVF CSV instead.
 """
 
 import csv
+import gzip
+import hashlib
+import io
 import re
+from dataclasses import replace
 
 import psycopg
 import pytest
@@ -17,6 +21,7 @@ from alembic.config import Config
 from app.config import settings
 from app.etl.hooks import DependentMatviewHook, ValidationHook
 from app.etl.runner import PipelineRunner
+from app.etl_dvf import pipeline as dvf
 from app.etl_dvf.config import COLUMNS_TO_KEEP, MARQUEUR_ADRESSE_SUFFIXE, YEARS
 from app.etl_dvf.pipeline import DvfPipeline
 from app.scope import load_scope_sync
@@ -119,7 +124,9 @@ def run_dvf(monkeypatch, source):
     runner = PipelineRunner(
         [ValidationHook(), DependentMatviewHook()], scope_loader=db_scope_loader
     )
-    return runner.run(DvfPipeline())
+    pipeline = DvfPipeline()
+    pipeline.pin_millesime("2025-12")  # per-department fixture
+    return runner.run(pipeline)
 
 
 def published(dsn):
@@ -211,3 +218,69 @@ def test_c_missing_configured_departement_refuses_swap(
     assert "swap" not in {stage.stage_name for stage in result.stages}
     _, after = published(env)
     assert after == before
+
+
+def test_annual_delivery_reaches_scoped_grain_and_publication(
+    env, monkeypatch, instance_scope
+):
+    instance_scope(env, ["dvf"], ["44", "57", "85"])
+    resources = {}
+    edition = []
+    for source in dvf.ANNUAL_FILES:
+        contents = io.StringIO()
+        writer = csv.DictWriter(
+            contents, fieldnames=[*COLUMNS_TO_KEEP, "code_departement"]
+        )
+        writer.writeheader()
+        for dept in ("44", "85"):
+            for i, day in enumerate((source.first, source.last), start=1):
+                row = _dvf_row(int(day[:4]), dept, i)
+                row.update(code_departement=dept, date_mutation=day)
+                if i == 1:
+                    row.update(longitude="", latitude="")
+                writer.writerow(row)
+        payload = gzip.compress(contents.getvalue().encode(), mtime=0)
+        resources[source.url] = payload
+        edition.append(replace(source, sha256=hashlib.sha256(payload).hexdigest()))
+
+    async def download(client, url, path):
+        path.write_bytes(resources[url])
+        return True
+
+    monkeypatch.setattr(dvf, "ANNUAL_FILES", tuple(edition))
+    monkeypatch.setattr(dvf, "verified_download", download)
+    runner = PipelineRunner(
+        [ValidationHook(), DependentMatviewHook()], scope_loader=db_scope_loader
+    )
+    result = runner.run(DvfPipeline())
+    assert result.success, result.error
+    assert published(env)[0] == [
+        ("mutations_44", "44", 12),
+        ("mutations_85", "85", 12),
+    ]
+    with psycopg.connect(env) as conn:
+        assert conn.execute(
+            "SELECT count(*), count(*) FILTER (WHERE date_mutation >= '2026-01-01') "
+            "FROM mutations_grain"
+        ).fetchone() == (24, 4)
+        assert conn.execute(
+            "SELECT source_period_label FROM dataset_metadata WHERE dataset_name='dvf'"
+        ).fetchone() == ("2021-07-01 → 2026-06-30",)
+
+    # All parts still exist and each has data. Even losing just one row
+    # during transformation must keep the previous publication intact.
+    before = published(env)
+
+    class LostRow(DvfPipeline):
+        def transform(self, file_path):
+            output = super().transform(file_path)
+            if file_path.parent.name == "2026" and file_path.name == "44.csv":
+                lines = output.read_bytes().splitlines(keepends=True)
+                assert len(lines) == 3
+                output.write_bytes(b"".join(lines[:2]))
+            return output
+
+    failed = runner.run(LostRow())
+    assert not failed.success
+    assert "23 rows staged, need 24" in str(failed.error)
+    assert published(env) == before

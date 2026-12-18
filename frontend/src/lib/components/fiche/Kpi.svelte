@@ -4,10 +4,11 @@
 	// each served line with its value (or the badge of its served state, SEM-01) and ONE short line, then
 	// the « i » in the corner of the tile, which opens the panel in one action (definition, source, period,
 	// qualification, sentence of the state, caveats; 4.9, lot 3, review of 06/11). On a commune the short line
-	// shows the count, the period being in the panel and on paper. No tile writes its source on its face (a
+	// shows the count and, for the DPE median, the dates observed. No tile writes its source on its face (a
 	// DPE document landmark did until P4 of the document page, 2026-11-10). DPE classes are shown as tags in the served A→G order. A line whose absence
 	// the API did not declare is not in the model at all.
 	import { fragmentsDeDates, type EtatKpi, type KpiCommune, type KpiLigne } from '#lib/data/commune-kpi.ts';
+	import { DPE_DATES_NOT_REPORTED } from '#lib/data/commune-indicators.ts';
 	import type { KpiDocument } from '#lib/data/document-dpe.ts';
 	import CourbeAnnuelle from './CourbeAnnuelle.svelte';
 	import DpeTag from './DpeTag.svelte';
@@ -46,7 +47,8 @@
 	};
 	const meta = (ligne: KpiLigne) => [ligne.effectif, ligne.fenetre].filter(Boolean).join(' · ');
 	// Keep each date legible on phones, served or spelled; wrapping may occur between dates, never within one.
-	// A commune tile says its period in the panel: the value reads with its count alone.
+	// DPE dates vary from one commune to another. Keep them next to the document count.
+	const datesDpe = $derived(kpi.id === 'dpe-dominant' && affichees.some(ligne => ligne.fenetre && ligne.fenetre !== DPE_DATES_NOT_REPORTED));
 	const periodeAuVolet = $derived('definition' in kpi);
 </script>
 
@@ -77,7 +79,12 @@
 				</div>
 					{#if ligne.serie?.length}<CourbeAnnuelle points={ligne.serie} />{/if}
 					{#if ligne.periodeVisible}<p class="kpi-meta" data-periode>{ligne.periodeVisible}</p>{/if}
-					{#if meta(ligne)}
+					{#if datesDpe && ligne.fenetre}
+						<p class="kpi-meta kpi-documents">
+							{ligne.effectif}
+							<span data-periode>{@render dates(ligne.fenetre)}</span>
+						</p>
+					{:else if meta(ligne)}
 						<p class="kpi-meta" class:kpi-au-volet={periodeAuVolet && !ligne.effectif}
 							>{#if periodeAuVolet && ligne.effectif && ligne.fenetre}{ligne.effectif}<span class="kpi-au-volet">{' · '}{@render dates(ligne.fenetre)}</span
 								>{:else}{@render dates(meta(ligne))}{/if}</p
@@ -222,6 +229,14 @@
 
 	.kpi-date {
 		white-space: nowrap;
+	}
+
+	.kpi-documents {
+		text-wrap: balance;
+	}
+
+	.kpi-documents [data-periode] {
+		display: block;
 	}
 
 	/* A month in full may wrap inside its day rather than overflow a narrow tile (04.7-15 review). */

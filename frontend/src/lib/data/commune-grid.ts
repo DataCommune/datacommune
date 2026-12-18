@@ -21,6 +21,7 @@ import { enrichCommuneIndicatorPresentation } from './commune-indicator-presenta
 import {
 	AUCUNE_VENTE,
 	flatCommunePeriod,
+	flatDpeEffectif,
 	LIBELLE_PERIODE_ENTAMEE,
 	LIBELLE_TENDANCE,
 	LIBELLES_MEDIANE,
@@ -868,19 +869,20 @@ export function themesCommune(
 				? dateFr((bloc?.provenance ?? []).map((item) => item.date_import).filter((d): d is string => Boolean(d)).sort().at(-1))
 				: dataset ? importationServie(sources, dataset) : null;
 			const brut = etat.kind === 'valeur' ? (colonne ? commune[colonne] ?? null : bloc?.brut ?? null) : null;
+			const dpeEffectif = !estBloc && etat.kind === 'valeur' ? flatDpeEffectif(commune, fieldId) : null;
 			lignes.get(theme)!.push({
 				...base,
 				...(heritage ? { echelle: { ...ECHELLE_COMMUNE } } : {}),
 				...(renvoi ? { renvoi: { href: renvoi.href, texte: renvoi.texte } } : {}),
 				libelleExport,
-				volet: voletDeLigne(base, importation, effectifTexte(bloc?.effectif ?? null), bloc?.complement),
+				volet: voletDeLigne(base, importation, dpeEffectif ?? effectifTexte(bloc?.effectif ?? null), bloc?.complement),
 				brut: fieldId ? [{
 					fieldId,
 					valeur: JSON.stringify(brut),
 					etat: etat.kind === 'absence' ? { kind: 'absence', etat: etat.etat, motif: etat.motif } : { kind: 'valeur' }
 				}] : [],
 				contexteExport: [
-					...(estBloc ? [] : [periode, source ? `Source : ${source.nom}` : null].filter((item): item is string => Boolean(item))),
+					...(estBloc ? [] : [periode, dpeEffectif, source ? `Source : ${source.nom}` : null].filter((item): item is string => Boolean(item))),
 					...(etat.kind === 'absence' && etat.etat !== 'out_of_coverage' && etat.motif.trim() ? [`Motif : ${etat.motif}`] : []),
 					...cell.reserves
 				]
