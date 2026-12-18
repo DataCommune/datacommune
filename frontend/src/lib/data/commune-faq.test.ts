@@ -3,6 +3,7 @@ import type { CommuneSynthese, IndicateursDpe, ResultatDpeIndicateur } from '#li
 import { COMMUNE_DPE_15, DPE_BLOCK_15 } from './__fixtures__/commune-indicateurs-dpe-15';
 import { communeKpis } from './commune-kpi';
 import { faqCommune, faqJsonLd } from './commune-faq';
+import rentFixture from './__fixtures__/loyers-cor06-api.json';
 
 const NOM = 'Challans';
 const RESULTAT = DPE_BLOCK_15.resultat as ResultatDpeIndicateur;
@@ -59,6 +60,61 @@ describe('faqCommune — computed answers (04.7-15 T4)', () => {
 		expect(faqCommune(sansFenetre, null, NOM).map((item) => item.id)).not.toContain('prix-maisons');
 		for (const commune of [sansPrix, sansPart, sansDpe, sansPopulation, sansFenetre]) {
 			for (const item of faqCommune(commune, null, NOM)) expect(item.reponse).not.toMatch(/non renseigné|indisponible|\b0 €/i);
+		}
+	});
+});
+
+describe('rent estimates in the commune FAQ', () => {
+	const commune = rentFixture.communes['05066'].donnees[0] as CommuneSynthese;
+	const flat = commune.loyers_appartement!;
+	const answer = (values: Partial<typeof flat>) => reponse({
+		...commune, loyers_maison: null, loyers_appartement: { ...flat, ...values }
+	}, 'loyers')?.replace(/\s+/g, ' ');
+
+	it('keeps the estimate at its actual scale, using the same rounding as the grid', () => {
+		const text = answer({});
+		for (const part of ['appartement non meublé de 52 m²', '3ᵉ trimestre 2025', '9,8 €/m²/mois', 'charges comprises',
+			'zone', '7,58', '12,56', '95 %', 'aucune observation', 'prudence']) {
+			expect(text).toContain(part);
+		}
+		expect(answer({ type_prediction: 'epci' })).toContain('intercommunalité');
+		expect(answer({ type_prediction: 'commune', nb_observations_commune: 50 })).toContain('la commune');
+		expect(answer({ type_prediction: 'commune', nb_observations_commune: 50 })).not.toContain('prudence');
+	});
+
+	it('keeps the observation counts separate and repeats a different scope or period', () => {
+		const house = rentFixture.communes['37014'].donnees[0].loyers_maison;
+		const withHouse = (type_prediction: string, trimestre_reference: number) => reponse({
+			...commune, loyer_m2_maison: house.loyer_m2,
+			loyers_maison: { ...house, code_insee: commune.code_insee, type_prediction, trimestre_reference }
+		}, 'loyers')!.replace(/\s+/g, ' ');
+		const common = withHouse('maille', 3);
+		expect(common.match(/trimestre/g)).toHaveLength(1);
+		expect(common).toContain('484 observations dans la zone');
+		expect(common).toContain('Pour une maison non meublée de 92 m²');
+		expect(common).toContain('494 observations dans la zone');
+		expect(common).toContain('177 observations dans la commune');
+		const mixed = withHouse('commune', 1);
+		expect(mixed).toContain('1ᵉʳ trimestre 2025');
+		expect(mixed).toContain('dans la commune pour une maison');
+		expect(mixed).toContain('9,2 €/m²/mois');
+	});
+
+	it('explains both area samples instead of quoting amounts when neither has local observations', () => {
+		const house = rentFixture.communes['37014'].donnees[0].loyers_maison;
+		const text = reponse({
+			...commune, loyer_m2_maison: house.loyer_m2,
+			loyers_maison: { ...house, code_insee: commune.code_insee, type_prediction: 'maille', nb_observations_commune: 0 }
+		}, 'loyers')!;
+		expect(text).toContain('aucune observation dans la commune');
+		expect(text).toContain('484 dans la zone des appartements et 494 dans celle des maisons');
+		expect(text).not.toContain('€');
+	});
+
+	it('omits a prediction without scope, period, uncertainty or a matching displayed amount', () => {
+		for (const missing of [{ type_prediction: 'unknown' }, { trimestre_reference: null }, { charges_comprises: null },
+			{ loyer_m2_bas: null }, { loyer_m2: 99 }, { code_insee: '99999' }, { surface_reference_m2: null }]) {
+			expect(answer(missing)).toBeUndefined();
 		}
 	});
 });

@@ -4,6 +4,11 @@ import type { KvRow } from '#lib/types/fiche.ts';
 const fmt = (v: number | null | undefined, digits = 2): string =>
 	v == null ? 'inconnu' : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(v);
 
+export function fragileEstimate(detail: LoyerPrediction): boolean {
+	return (detail.nb_observations_commune != null && detail.nb_observations_commune < 30) ||
+		(detail.r2_ajuste != null && detail.r2_ajuste < 0.5);
+}
+
 /** Context remains in the normal rows, including CSV/print exports. No trend is inferred. */
 export function contexteLoyer(
 	type: 'appartement' | 'maison',
@@ -21,8 +26,7 @@ export function contexteLoyer(
 		}];
 	}
 	const scope = ({ commune: 'Commune / arrondissement', epci: 'EPCI', maille: 'Maille', maile: 'Maille' } as Record<string, string>)[detail.type_prediction ?? ''] ?? 'Maille inconnue';
-	const prudence = (detail.nb_observations_commune != null && detail.nb_observations_commune < 30) ||
-		(detail.r2_ajuste != null && detail.r2_ajuste < 0.5);
+	const prudence = fragileEstimate(detail);
 	return [
 		{
 			kind: 'context',

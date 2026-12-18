@@ -114,6 +114,7 @@ test.describe('pages.xml', () => {
 		expect(locs(xml)).toEqual([
 			'https://datacommune.fr/',
 			'https://datacommune.fr/communes',
+			'https://datacommune.fr/carte',
 			'https://datacommune.fr/datasets',
 			'https://datacommune.fr/couverture',
 			'https://datacommune.fr/departements',

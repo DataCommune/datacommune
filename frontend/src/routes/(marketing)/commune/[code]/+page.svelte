@@ -51,7 +51,7 @@
 	import { comparisonSelection, confirmationAjout, type ConfirmationAjout } from '#lib/stores/comparison-selection.svelte.ts';
 	import { SITE_URL, OG_IMAGE_URL } from '#lib/config.ts';
 	import { carteCommune, OG_HAUTEUR, OG_LARGEUR, urlImageOg } from '#lib/seo/og-carte.ts';
-	import { nomDepartementDuFil } from '#lib/data/departement-presentation.ts';
+	import { nomDepartementDuFil, urlLicence } from '#lib/data/departement-presentation.ts';
 	import { liensVoisines } from '#lib/data/communes-voisines.ts';
 	import { jsonLdScript } from '#lib/seo/json-ld.ts';
 	import { developperParCle } from '#lib/utils/sigles.ts';
@@ -213,7 +213,7 @@
 
 	// Meta description carries the figures the page shows, nothing else (its served prices first).
 	const metaDescription = $derived(descriptionCommune(nom, departementCode, synthese, kpis));
-	const pageTitle = $derived(titreCommune(nom, departementCode, synthese !== null));
+	const pageTitle = $derived(titreCommune(nom, departementCode, synthese, kpis));
 	// The fiche's own link preview: its served figures, drawn by /og/commune/{code}.png (generic without).
 	const carteOg = $derived(data.etat === 'fiche' ? carteCommune(data) : null);
 	const imageOg = $derived(carteOg ? { url: urlImageOg(SITE_URL, carteOg), alt: carteOg.alt } : null);
@@ -275,6 +275,12 @@
 		}
 		return zoneDepartement ? { containedInPlace: zoneDepartement } : {};
 	});
+	// Each source keeps its own terms. Only a known licence shared by all sources applies here.
+	const sharedLicense = $derived.by(() => {
+		if (!sources?.length) return null;
+		const license = urlLicence(sources[0].licence);
+		return license && sources.every((s) => urlLicence(s.licence) === license) ? license : null;
+	});
 	const structuredData = $derived({
 		'@context': 'https://schema.org',
 		'@type': 'Dataset',
@@ -283,6 +289,7 @@
 		url: canonicalUrl,
 		inLanguage: 'fr',
 		isAccessibleForFree: true,
+		...(sharedLicense ? { license: sharedLicense } : {}),
 		creator: { '@type': 'Organization', name: 'DataCommune', url: SITE_URL },
 		spatialCoverage: {
 			'@type': 'Place',

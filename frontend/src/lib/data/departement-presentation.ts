@@ -381,7 +381,7 @@ export const URL_LICENCES: Readonly<Record<string, string>> = {
 	'ODbL 1.0': 'https://opendatacommons.org/licenses/odbl/1-0/'
 };
 
-const urlLicence = (libelle: string | undefined): string | null =>
+export const urlLicence = (libelle: string | undefined): string | null =>
 	libelle && Object.hasOwn(URL_LICENCES, libelle) ? URL_LICENCES[libelle] : null;
 
 interface DonneesStructureesEntree {
@@ -429,7 +429,8 @@ export function donneesStructurees({ synthese, sources, siteUrl }: DonneesStruct
 			inLanguage: 'fr',
 			isAccessibleForFree: true,
 			creator: { '@type': 'Organization', name: 'DataCommune', url: siteUrl },
-			spatialCoverage: { '@type': 'AdministrativeArea', name: synthese.nom, identifier: synthese.code, url },
+			// Spell out the Place expected by Google Dataset while retaining the administrative type.
+			spatialCoverage: { '@type': ['Place', 'AdministrativeArea'], name: synthese.nom, identifier: synthese.code, url },
 			...(fenetreServie && fenetre ? { temporalCoverage: `${fenetre.debut}/${fenetre.fin}` } : {}),
 			variableMeasured: mesures,
 			...(licences.length ? { license: licences.length === 1 ? licences[0] : licences } : {}),

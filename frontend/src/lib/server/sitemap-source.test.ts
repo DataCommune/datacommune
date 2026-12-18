@@ -87,8 +87,10 @@ describe('pages statiques', () => {
 			const fichier = resolve(ROUTES, dossier, '+page.svelte');
 			expect(existsSync(fichier), chemin).toBe(true);
 			const source = readFileSync(fichier, 'utf8');
-			// The directory is noindex only for a search query (`{#if data.q}`), never as a page.
-			const sansRecherche = source.replace(/\{#if data\.q\}[\s\S]*?\{\/if\}/g, '');
+			// Exempt only the search/filter branch. The indexable branch must stay in the check.
+			const sansRecherche = chemin === '/communes'
+				? source.replace(/\{#if data\.q \|\| alternateView\}\s*<MetaPartage \{\.\.\.partage\} robots="noindex, follow" \/>\s*\{:else\}/, '')
+				: source;
 			expect(/noindex/.test(sansRecherche), chemin).toBe(false);
 		}
 	});

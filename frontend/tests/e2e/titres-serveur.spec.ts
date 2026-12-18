@@ -10,14 +10,63 @@
 // `document.title`), the searchable title of a served commune fiche and one own <title> on every public page.
 import { test, expect } from '@playwright/test';
 import { configureSsrSource } from './fixtures/bien-ssr-source';
-import { COMMUNE_FLAT_85047 } from './fixtures/commune-indicators';
+import { COMMUNE_FLAT_85047_WITH_DVF_WINDOW } from './fixtures/commune-indicators';
 import { PAGES_PUBLIQUES } from './fixtures/pages-publiques';
 
 const titres = (html: string) => [...html.matchAll(/<title>([^<]*)<\/title>/g)].map((m) => m[1]);
 
-const NANTES = { ...COMMUNE_FLAT_85047, code_insee: '44109', nom_commune: 'Nantes', code_departement: '44', code_region: '52' };
+const NANTES = { ...COMMUNE_FLAT_85047_WITH_DVF_WINDOW, code_insee: '44109', nom_commune: 'Nantes', code_departement: '44', code_region: '52' };
 
 test.describe('titres au rendu serveur', () => {
+	test('home: the server title names the three topics before any search', async ({ request }) => {
+		const response = await request.get('/');
+		expect(response.status()).toBe(200);
+		expect(titres(await response.text())).toEqual(['DataCommune — Prix au m², loyers et DPE par commune']);
+	});
+
+	test('a fiche without a dated median never promises a price', async ({ page }) => {
+		const source = await configureSsrSource(page.request, [{
+			method: 'GET', pathname: '/v1/commune', query: { code_insee: '44109' }, minCalls: 1, maxCalls: 1,
+			responses: [{ status: 200, body: { statut: 'ok', donnees: [{ ...NANTES, fenetre_mediane_dvf: null }], meta: { source: [] } } }]
+		}]);
+		const response = await page.request.get('/commune/44109');
+		expect(response.status()).toBe(200);
+		expect(titres(await response.text())).toEqual(['Nantes (44) : loyers estimés et DPE — DataCommune']);
+		await source.assert();
+	});
+
+	test('a local price and an area rent stay separate in the server HTML and structured data', async ({ page }) => {
+		const flat = {
+			code_insee: '44109', type_habitat: 'appartement', type_prediction: 'maille',
+			annee: NANTES.annee_loyers, trimestre_reference: 3, charges_comprises: true, meuble: false,
+			surface_reference_m2: 52, surface_piece_reference_m2: 22, id_zone: '1',
+			loyer_m2: NANTES.loyer_m2_appartement, loyer_m2_bas: 7, loyer_m2_haut: 12,
+			nb_observations_commune: 0, nb_observations_maille: 125, r2_ajuste: 0.8
+		};
+		const body = { statut: 'ok', donnees: [{ ...NANTES, loyers_appartement: flat }],
+			meta: { source: [{ nom: 'Fixture', licence: 'Licence Ouverte 2.0' }] } };
+		const source = await configureSsrSource(page.request, [{
+			method: 'GET', pathname: '/v1/commune', query: { code_insee: '44109' }, minCalls: 1, maxCalls: 1,
+			responses: [{ status: 200, body }]
+		}]);
+		const response = await page.request.get('/commune/44109');
+		expect(response.status()).toBe(200);
+		const html = await response.text();
+		const [title] = titres(html);
+		expect(title).toContain('prix au m², loyers estimés et DPE');
+		expect(html).toContain(`property="og:title" content="${title}"`);
+		expect(html).toContain(`name="twitter:title" content="${title}"`);
+		const visible = html.split('data-faq-question="loyers"')[1].split('</details>')[0];
+		expect(visible).toContain('aucune observation dans la commune');
+		expect(visible).toContain('125 observations dans la zone');
+		const schemas = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map((m) => JSON.parse(m[1]));
+		const faq = schemas.find((s) => s['@type'] === 'FAQPage');
+		const rent = faq.mainEntity.find((q: { name: string }) => q.name.includes('loyers'));
+		expect(visible).toContain(rent.acceptedAnswer.text);
+		expect(schemas.find((s) => s['@type'] === 'Dataset').license).toBe('https://www.data.gouv.fr/pages/legal/licences/etalab-2.0');
+		await source.assert();
+	});
+
 	test('/commune/44109 : le HTML serveur porte le titre de la commune, une seule fois', async ({ page }) => {
 		const source = await configureSsrSource(page.request, [
 			{
@@ -31,7 +80,7 @@ test.describe('titres au rendu serveur', () => {
 		]);
 		const reponse = await page.request.get('/commune/44109');
 		expect(reponse.status()).toBe(200);
-		expect(titres(await reponse.text())).toEqual(['Nantes (44) : prix immobilier, loyers, DPE et services — DataCommune']);
+		expect(titres(await reponse.text())).toEqual(['Nantes (44) : prix au m², loyers estimés et DPE — DataCommune']);
 		await source.assert();
 	});
 

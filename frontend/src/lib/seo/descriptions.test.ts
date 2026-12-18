@@ -55,7 +55,7 @@ describe('descriptionCommune — the figures the fiche serves, within the snippe
 	it('without any served price, the population leads and no price is announced as a figure', () => {
 		const sansPrix = { ...COMMUNE_DPE_15, fenetre_mediane_dvf: null, population: 2052, annee_demographie: 2022 } as CommuneSynthese;
 		const texte = decrire(sansPrix, 'Abbaretz', '44');
-		expect(espaces(texte)).toBe('Abbaretz (44) : 2 052 habitants (2022, INSEE). DPE, loyers, revenus et services, avec leurs sources et leurs limites.');
+		expect(espaces(texte)).toBe('Abbaretz (44) : 2 052 habitants (2022, INSEE). Loyers estimés et DPE, avec leurs sources et leurs limites.');
 		expect(texte).not.toMatch(/€/);
 		expect(texte.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
 	});
@@ -63,13 +63,38 @@ describe('descriptionCommune — the figures the fiche serves, within the snippe
 	it('a served zero population is worded, never « 0 habitants »', () => {
 		const morte = { ...COMMUNE_DPE_15, fenetre_mediane_dvf: null, population: 0, annee_demographie: 2022 } as CommuneSynthese;
 		const texte = decrire(morte, 'Beaumont-en-Verdunois', '55');
-		expect(espaces(texte)).toBe('Beaumont-en-Verdunois (55) : aucun habitant recensé (2022, INSEE). DPE, loyers, revenus et services, avec leurs sources et leurs limites.');
+		expect(espaces(texte)).toBe('Beaumont-en-Verdunois (55) : aucun habitant recensé (2022, INSEE). Loyers estimés et DPE, avec leurs sources et leurs limites.');
 		expect(texte).not.toMatch(/\b0\s*habitants/);
+	});
+
+	it('does not advertise missing diagnostics or rents in the snippet, even with a price', () => {
+		const sparse = { ...COMMUNE_DPE_15, indicateurs_dpe: null, dpe_median: null, dpe_passoires_pct: null, loyer_m2_maison: null };
+		expect(decrire({ ...sparse, prix_m2_median_maison: null }, 'A', '01')).not.toMatch(/loyer|DPE/i);
+		expect(decrire({ ...sparse, fenetre_mediane_dvf: null })).not.toMatch(/loyer|DPE|prix/i);
 	});
 
 	it('a page without figures names the commune with the right elision', () => {
 		expect(descriptionCommune('Abbaretz', '44', null, [])).toBe('Fiche publique DataCommune d’Abbaretz.');
 		expect(descriptionCommune('Les Sorinières', '44', null, [])).toBe('Fiche publique DataCommune des Sorinières.');
+	});
+
+	it('identifies a sparse place by its own INSEE code in a complete Dataset description', () => {
+		const sparse = {
+			...COMMUNE_DPE_15, fenetre_mediane_dvf: null, indicateurs_dpe: null, dpe_median: null,
+			dpe_passoires_pct: null, loyer_m2_maison: null, loyer_m2_appartement: null,
+			annee_demographie: null, population: 1
+		};
+		for (const type_zone of ['commune', 'arrondissement'] as const) {
+			const code_insee = type_zone === 'commune' ? '80829' : '75101';
+			const place = type_zone === 'commune' ? 'Y' : '1er arrondissement de Paris';
+			const text = decrire({ ...sparse, code_insee, type_zone }, place, null);
+			expect(text).toContain(place);
+			expect(text).toContain(code_insee);
+			expect(text).toContain(type_zone === 'commune' ? 'la commune' : 'l’arrondissement');
+			expect(text).not.toMatch(/loyer|DPE|prix/i);
+			expect(text.length).toBeGreaterThanOrEqual(50);
+			expect(text.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+		}
 	});
 
 	it('a long name still fits: the closing sentence, then the population, give way', () => {

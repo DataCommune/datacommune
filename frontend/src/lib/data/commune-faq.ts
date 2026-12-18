@@ -10,16 +10,17 @@
 // The name of the commune opens the question (« Le Mans : … ») and is the subject of a sentence,
 // never after « à » or « de », which would need an elision (« à Le Mans »).
 //
-// Not asked: the rent (a prediction whose grain varies, commune, EPCI or mesh: a short answer would
-// read as a commune fact) and the risks (the commune synthesis serves none).
+// A rent prediction is only quoted alongside its scale, period, reference dwelling and interval.
+// The commune synthesis serves no risk data.
 import type { CommuneSynthese, SourceAttribution } from '#lib/api/commune.ts';
 import { communeKpis, type KpiCommune } from './commune-kpi';
 import { repartitionDpe, resultatDpeServi } from './commune-repartition-dpe';
 import { etatDeColonne } from './etats-colonnes';
 import { formatBareNumber } from './formatters';
+import { fragileEstimate } from './loyers-prediction';
 
 export interface QuestionFaq {
-	id: 'prix-maisons' | 'prix-appartements' | 'part-fg' | 'classe-frequente' | 'population';
+	id: 'prix-maisons' | 'prix-appartements' | 'loyers' | 'part-fg' | 'classe-frequente' | 'population';
 	question: string;
 	reponse: string;
 }
@@ -56,6 +57,63 @@ export function prixServi(commune: CommuneSynthese, kpis: KpiCommune[], type: Ty
 	return { valeur: [ligne.etat.texte, ligne.etat.unite].filter(Boolean).join(NB), effectif: ligne.effectif, fenetre: ligne.fenetre };
 }
 
+const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
+/** Match the displayed column before describing a prediction. A mesh can have no local observations. */
+function rentEstimate(commune: CommuneSynthese, type: TypeBien) {
+	const detail = commune[`loyers_${type}`];
+	const value = commune[`loyer_m2_${type}`];
+	if (!detail || value == null || value !== detail.loyer_m2 || detail.code_insee !== commune.code_insee
+		|| detail.type_habitat !== type || detail.annee !== commune.annee_loyers) return null;
+	const { trimestre_reference: quarter, surface_reference_m2: area, meuble, charges_comprises: charges,
+		loyer_m2_bas: low, loyer_m2_haut: high, type_prediction: scale } = detail;
+	if (!quarter || ![1, 2, 3, 4].includes(quarter) || !area || meuble == null || charges == null ||
+		low == null || high == null || low > value || high < value) return null;
+	const local = commune.type_zone === 'arrondissement' ? 'l’arrondissement' : 'la commune';
+	const scope = scale === 'commune' ? local : scale === 'epci' ? 'l’intercommunalité'
+		: scale === 'maille' || scale === 'maile' ? 'la zone d’estimation' : null;
+	if (!scope) return null;
+	const period = `${quarter === 1 ? '1ᵉʳ' : quarter + 'ᵉ'} trimestre ${detail.annee}`;
+	const dwelling = `${type === 'maison' ? 'une maison' : 'un appartement'} ${meuble ? '' : 'non '}meublé${type === 'maison' ? 'e' : ''} de ${decimal.format(area)}${NB}m²`;
+	const amount = formatBareNumber(`loyers.loyer_m2_${type}`, value);
+	const range = `intervalle de prédiction à 95${NB}% de ${decimal.format(low)} à ${decimal.format(high)}`;
+	const count = (n: number) => n === 0 ? 'aucune observation' : `${decimal.format(n)}${NB}observation${n === 1 ? '' : 's'}`;
+	const observations = detail.nb_observations_commune;
+	const areaCount = detail.nb_observations_maille;
+	const sample = scope !== local && areaCount != null && observations != null
+		? ` La source compte ${count(areaCount)} dans ${scope} et ${count(observations)} dans ${local}.`
+		: '';
+	const price = `${amount}${NB}€/m²/mois ${charges ? 'charges comprises' : 'hors charges'}`;
+	const estimate = `${price} (${range}${NB}€/m²/mois).`;
+	return { period, scope, dwelling, estimate, sample, observations, areaCount, caution: fragileEstimate(detail) };
+}
+
+function rentQuestion(commune: CommuneSynthese, name: string): QuestionFaq | null {
+	const estimates = [rentEstimate(commune, 'appartement'), rentEstimate(commune, 'maison')].filter((e) => e !== null);
+	if (!estimates.length) return null;
+	const [first, second] = estimates;
+	// With no local sample for either dwelling, explain both zones instead of quoting two
+	// area predictions as a local rent. The full estimates remain in the rent section.
+	if (second && first.period === second.period && first.scope === 'la zone d’estimation' && second.scope === first.scope
+		&& first.observations === 0 && second.observations === 0 && first.areaCount != null && second.areaCount != null) {
+		const local = commune.type_zone === 'arrondissement' ? 'l’arrondissement' : 'la commune';
+		return {
+			id: 'loyers',
+			question: `${name}${NB}: pourquoi des loyers estimés sans observation locale${NNB}?`,
+			reponse: `Au ${first.period}, la source ne recense aucune observation dans ${local}. Elle en compte ${decimal.format(first.areaCount)} dans la zone des appartements et ${decimal.format(second.areaCount)} dans celle des maisons. Les loyers au m² de la fiche sont des estimations pour ces zones, à lire avec prudence.`
+		};
+	}
+	const lead = (e: typeof first) => `Au ${e.period}, le loyer d’annonce estimé dans ${e.scope} pour ${e.dwelling} est de ${e.estimate}${e.sample}`;
+	const text = second && first.period === second.period && first.scope === second.scope
+		? `${lead(first)} Pour ${second.dwelling}, l’estimation est de ${second.estimate}${second.sample}`
+		: estimates.map(lead).join(' ');
+	return {
+		id: 'loyers',
+		question: `${name}${NB}: quels sont les loyers d’annonce estimés au m²${NNB}?`,
+		reponse: estimates.some((e) => e.caution) ? `${text} Ces chiffres sont à lire avec prudence.` : text
+	};
+}
+
 export function faqCommune(
 	commune: CommuneSynthese,
 	sources: SourceAttribution[] | null | undefined,
@@ -76,6 +134,9 @@ export function faqCommune(
 	};
 	prix('prix-maisons', 'maison', 'maisons vendues');
 	prix('prix-appartements', 'appartement', 'appartements vendus');
+
+	const rents = rentQuestion(commune, nom);
+	if (rents) questions.push(rents);
 
 	const resultat = resultatDpeServi(commune);
 	if (repartitionDpe(commune) && resultat) {

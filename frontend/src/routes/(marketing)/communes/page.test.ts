@@ -1098,6 +1098,37 @@ describe('/communes — forme v4 (04.8-07)', () => {
 		expect(contenu('meta[property="og:url"]')).toEqual([document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')]);
 	});
 
+	it('names the department and page in the title and snippet, preserving their canonical URL', () => {
+		const data = pageAnnuaire(reponseAnnuaire([communeAnnuaire({ code_insee: '35238', nom: 'Rennes' })],
+			{ page: 2, total_count: 51 }), { departement: '35', page: 2 });
+		render(Page, { props: { data } });
+		expect(document.title).toBe('Ille-et-Vilaine (35) : annuaire des communes, page 2 — DataCommune');
+		const snippet = document.head.querySelector('meta[name="description"]')!.getAttribute('content')!;
+		expect(snippet).toContain('Ille-et-Vilaine');
+		expect(snippet).toContain('page 2');
+		expect(snippet).toContain('prix médians au m²');
+		const url = new URL(document.head.querySelector('link[rel="canonical"]')!.getAttribute('href')!);
+		expect(url.pathname + url.search).toBe('/communes?departement=35&page=2');
+		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+	});
+
+	it('normalises the directory canonical and avoids advertising unavailable prices', () => {
+		const data = pageAnnuaire(reponseAnnuaire([communeAnnuaire({ code_insee: '35238', nom: 'Rennes', prix: null })],
+			{ prix: { etat: 'indisponible', motif: null, fenetre_mediane_dvf: null } }));
+		render(Page, { props: { data } });
+		expect(document.head.querySelector('meta[name="description"]')!.getAttribute('content')).not.toContain('prix');
+		expect(document.head.querySelector('link[rel="canonical"]')!.getAttribute('href')).toMatch(/\/communes$/);
+	});
+
+	it.each([{ nom: 'ren' }, { tri: 'nom-asc' as const }, { population: '0-499' }, { couverture: 'toutes' as const }])(
+		'keeps alternate directory views out of the index while keeping their links: %o', (filter) => {
+			const data = pageAnnuaire(reponseAnnuaire([communeAnnuaire({ code_insee: '35238', nom: 'Rennes' })]), filter);
+			const { container } = render(Page, { props: { data } });
+			expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+			expect(container.querySelector('a[href="/commune/35238"]')).not.toBeNull();
+		}
+	);
+
 	// Provenance by channel (2026-11-11): `?src=<canal>` is no part of the address of the page.
 	it('opened by a channel link, the canonical and the card address drop the channel and keep the rest', async () => {
 		const { definirPage } = await import('../../../tests/app-state.svelte.ts');

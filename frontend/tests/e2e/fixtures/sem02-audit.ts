@@ -669,6 +669,7 @@ const REGLES: Record<Surface, Record<string, Regle>> = {
 		'donnees.statut.validite': METADONNEE,
 		'donnees.statut.date': semantique(document('dpe.document.date_fin_validite')),
 		'donnees.statut.remplace_par': TECHNIQUE,
+		'donnees.statut.remplace_par_indisponible': METADONNEE,
 		'donnees.statut.remplace': TECHNIQUE,
 		'donnees.adresse_declaree': ABSENCE,
 		'donnees.adresse_declaree.texte': semantique(document('dpe.document.adresse_declaree', (contexte) => objet(contexte.lire('donnees.adresse_declaree')).motif ?? null)),

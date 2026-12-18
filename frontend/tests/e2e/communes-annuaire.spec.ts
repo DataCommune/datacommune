@@ -161,6 +161,8 @@ test.describe('Sans JavaScript', () => {
 		]);
 
 		await page.goto('/communes');
+		await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/communes$/);
 
 		// D4 (4.9 lot 7, amends UI-SPEC § 6.5): the h1 names the directory, the panel its list.
 		await expect(page.getByRole('heading', { level: 1, name: 'Annuaire des communes' })).toBeVisible();
@@ -188,6 +190,8 @@ test.describe('Sans JavaScript', () => {
 		const url = new URL(page.url());
 		expect(url.searchParams.get('nom')).toBe('ren');
 		expect(url.searchParams.get('population')).toBe('10000-49999');
+		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/communes\?nom=ren&population=10000-49999$/);
 		await expect(rangee(page, '35047')).toBeVisible();
 		// An active filter keeps « Filtrer » open (UI-SPEC § 6.5).
 		await expect(page.locator('main details.det')).toHaveAttribute('open', '');

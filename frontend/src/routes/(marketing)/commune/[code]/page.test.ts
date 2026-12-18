@@ -535,7 +535,7 @@ describe('/commune/[code] — arrondissement (04.7-09)', () => {
 	it('is titled « 12e arrondissement de Paris », not the served name', () => {
 		const { container } = render(Page, { props: { data: arrondissement } });
 		expect(container.querySelector('h1')?.textContent).toBe('12e arrondissement de Paris');
-		expect(document.title).toBe('12e arrondissement de Paris (75) : prix immobilier, loyers, DPE et services — DataCommune');
+		expect(document.title).toBe('12e arrondissement de Paris (75) : loyers estimés et DPE — DataCommune');
 		expect(container.querySelector('.fiche-overline')?.textContent).toBe('Fiche arrondissement');
 	});
 
@@ -551,6 +551,18 @@ describe('/commune/[code] — arrondissement (04.7-09)', () => {
 		// WCAG 2.4.4: two links of the same name must not lead to two targets (Opus P3-4).
 		expect(new Set(liens.map(([nom]) => nom)).size).toBe(liens.length);
 		expect(fil.querySelector('[aria-current="page"]')?.textContent).toBe('12e arrondissement');
+	});
+
+	it('marks the dataset with the shared source licence, never guessing an unknown or mixed licence', () => {
+		for (const licences of [['Licence Ouverte 2.0', 'Licence Ouverte 2.0'], ['Licence Ouverte 2.0', 'inconnue'], ['Licence Ouverte 2.0', 'ODbL 1.0'], []]) {
+			const data = { ...arrondissement, sources: licences.map((licence) => ({ licence })) };
+			const view = render(Page, { props: { data } });
+			const dataset = [...document.head.querySelectorAll('script[type="application/ld+json"]')]
+				.map((s) => JSON.parse(s.textContent!)).find((v) => v['@type'] === 'Dataset');
+			expect(dataset.license).toBe(licences.length && new Set(licences).size === 1
+				? 'https://www.data.gouv.fr/pages/legal/licences/etalab-2.0' : undefined);
+			view.unmount();
+		}
 	});
 
 	it('is canonical to itself, never to Paris', () => {

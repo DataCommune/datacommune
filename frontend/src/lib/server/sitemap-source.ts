@@ -38,7 +38,7 @@ import {
 
 /**
  * The static pages of the site that are indexable (none is `noindex`; the directory only is for a
- * search query, `sitemap-source.test.ts`). Not the directory filtered by departement, which stays
+ * search or alternative filter view, `sitemap-source.test.ts`). Not the directory filtered by departement, which stays
  * indexable and linked from the departement page but is not listed here.
  */
 export const PAGES_STATIQUES: readonly string[] = [

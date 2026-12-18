@@ -48,6 +48,7 @@
 	import type { CommuneAnnuaireRow } from '#lib/api/communes.ts';
 	import type { ResultatRechercheAdresse } from '#lib/api/adresses.ts';
 	import {
+		FILTRES_PAR_DEFAUT,
 		TRANCHES_POPULATION,
 		TRIS,
 		celluleDePrix,
@@ -280,19 +281,41 @@
 
 	// Client navigation towards this page: the results region is busy and shows skeletons.
 	const chargement = $derived(navigating?.to?.url.pathname === '/communes');
-	const partage = $derived({
-		titre: titrePage(titre),
-		description: 'Rechercher une commune française par son nom ou son code postal, distinguer les homonymes et ouvrir sa fiche.',
-		// The channel of a spread link (`?src=`) is no part of the address of the page.
-		chemin: page.url.pathname + rechercheSansCanal(new URL(page.url.href))
+	// Only the directory, a department and their numbered pages are independent index entries.
+	const alternateView = $derived.by(() => {
+		if (!annuaire) return false;
+		const { nom, population, couverture, tri } = annuaire.filtres;
+		return Boolean(nom || population || couverture !== FILTRES_PAR_DEFAUT.couverture
+			|| tri !== FILTRES_PAR_DEFAUT.tri || reponse?.results.length === 0);
+	});
+	const partage = $derived.by(() => {
+		if (!annuaire) return {
+			titre: titrePage(titre),
+			description: 'Rechercher une commune française par son nom ou son code postal, distinguer les homonymes et ouvrir sa fiche.',
+			chemin: page.url.pathname + rechercheSansCanal(new URL(page.url.href))
+		};
+		const filters = annuaire.filtres;
+		const place = filters.departement ? nomDepartement(filters.departement) : '';
+		const number = filters.page > 1 ? `, page ${filters.page}` : '';
+		const heading = place ? `${place} : annuaire des communes` : titre;
+		const prices = reponse?.prix.etat === 'servi' && fenetre && reponse.results.some(({ prix }) =>
+			prix?.maison.mediane_m2 != null || prix?.appartement.mediane_m2 != null
+		);
+		const details = prices ? 'Comparez les prix médians au m² des ventes et consultez les fiches locales.'
+			: 'Consultez les fiches locales et leurs sources.';
+		return {
+			titre: titrePage(heading + number),
+			description: `${heading}${number}. ${details}`,
+			// Drop unrecognised parameters and defaults, preserving the served filters and page.
+			chemin: hrefAnnuaire(filters)
+		};
 	});
 </script>
 
 <!-- The directory is the indexable view of this page: its document keeps its own name. A search query
      produces an arbitrary number of near-identical URLs; only the directory (departement + pagination) is
      worth an index slot. Title, description, canonical and the card of a shared link (T1). -->
-<!-- The robots meta stays inside `{#if data.q}`: sitemap-source.test.ts reads the page for it there only. -->
-{#if data.q}
+{#if data.q || alternateView}
 	<MetaPartage {...partage} robots="noindex, follow" />
 {:else}
 	<MetaPartage {...partage} />

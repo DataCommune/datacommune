@@ -161,7 +161,12 @@ test.describe('44 : hébergé et importé, maisons sous le seuil', () => {
 		expect(dataset.description.length).toBeGreaterThanOrEqual(50);
 		expect(dataset.description.length).toBeLessThanOrEqual(5000);
 		expect(dataset.temporalCoverage).toBe('2024-06-30/2025-06-30');
-		expect(dataset.spatialCoverage).toMatchObject({ '@type': 'AdministrativeArea', name: 'Loire-Atlantique', identifier: '44' });
+		expect(dataset.spatialCoverage).toEqual({
+			'@type': ['Place', 'AdministrativeArea'],
+			name: 'Loire-Atlantique',
+			identifier: '44',
+			url: 'https://datacommune.fr/departement/44'
+		});
 		for (const phrase of [/1\s450\s000\shab\./, /3\s480\s€\/m²/, /15,7\s%/]) expect(dataset.description).toMatch(phrase);
 		expect(dataset.description).not.toContain('maisons à');
 	});

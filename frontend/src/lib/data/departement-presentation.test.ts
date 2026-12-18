@@ -407,7 +407,7 @@ describe('donneesStructurees', () => {
 		expect(dataset.isAccessibleForFree).toBe(true);
 		expect(dataset.creator).toMatchObject({ '@type': 'Organization', name: 'DataCommune' });
 		expect(dataset.spatialCoverage).toEqual({
-			'@type': 'AdministrativeArea',
+			'@type': ['Place', 'AdministrativeArea'],
 			name: 'Loire-Atlantique',
 			identifier: '44',
 			url: `${SITE}/departement/44`

@@ -37,9 +37,9 @@
 	const exemple = $derived(EXEMPLES_FICHES[choisi]);
 	// Doubled class: it outranks the scoped rule of the group.
 	const STYLE_SANS_SCRIPT = '<noscript><style>.choix-exemple.choix-exemple{display:none}</style></noscript>';
-	const TITLE = 'DataCommune — rechercher une commune ou une adresse';
+	const TITLE = 'DataCommune — Prix au m², loyers et DPE par commune';
 	const DESCRIPTION =
-		'Rechercher une commune ou une adresse, puis consulter les prix de vente, les documents DPE et les données locales disponibles.';
+		'Comparez les prix de vente au m², les loyers estimés et les DPE par commune. Recherchez aussi une adresse et consultez les sources de chaque chiffre.';
 
 	// The page is its own canonical (04.7-10, decision 8): `/?q=…` (legacy `/bien` link) is a reading
 	// state of the same page. The WebSite names the site; its SearchAction is the GET form below

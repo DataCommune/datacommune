@@ -7,6 +7,7 @@ import { prixServi, type PrixServi } from '#lib/data/commune-faq.ts';
 import type { KpiCommune } from '#lib/data/commune-kpi.ts';
 import { etatDeColonne } from '#lib/data/etats-colonnes.ts';
 import { formatBareNumber } from '#lib/data/formatters.ts';
+import { housingTopics } from './titres';
 
 /** Past this length the snippet is cut in the results; the served test refuses more than 160. */
 export const DESCRIPTION_MAX = 155;
@@ -68,13 +69,17 @@ export function descriptionCommune(
 		const servi = prixServi(commune, kpis, type);
 		if (servi) prix.push([objet, servi]);
 	}
-	const suite = 'Loyers, DPE et services, avec leurs sources.';
+	const topics = majuscule(housingTopics(commune, kpis));
+	const suite = topics ? `${topics}, avec leurs sources.` : '';
 
 	if (prix.length === 0) {
 		const tete = population ? `${territoire}${NB}: ${population}.` : `Fiche publique ${deNom(territoire)}.`;
+		// With no housing topic, a precise identifier distinguishes namesakes and describes the Dataset.
+		const place = commune.type_zone === 'arrondissement' ? 'l’arrondissement' : 'la commune';
 		return premiereQuiTient([
-			`${tete} DPE, loyers, revenus et services, avec leurs sources et leurs limites.`,
-			`${tete} DPE, loyers, revenus et services, avec leurs sources.`,
+			topics && `${tete} ${topics}, avec leurs sources et leurs limites.`,
+			suite && `${tete} ${suite}`,
+			`${tete} L’INSEE identifie ${place} par le code ${commune.code_insee}.`,
 			tete
 		]);
 	}
@@ -91,7 +96,7 @@ export function descriptionCommune(
 	const habitants = population ? ` ${majuscule(population)}.` : '';
 	const habitantsCourt = population ? ` ${majuscule(population.replace(/ \(.*\)$/, ''))}.` : '';
 	return premiereQuiTient([
-		`${phrasePrix(true)}${habitants} ${suite}`,
+		suite && `${phrasePrix(true)}${habitants} ${suite}`,
 		`${phrasePrix(true)}${habitants}`,
 		`${phrasePrix(true)}${habitantsCourt}`,
 		phrasePrix(true),
